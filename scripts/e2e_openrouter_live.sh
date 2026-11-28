@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Live E2E: kian-server ↔ OpenRouter 3-slot chain — proves Slot 1 wins with a
+# MAIRON — Sovereign Intelligence, Quantitative Execution & Autonomous Capital OS
+# Live E2E: the MAIRON kernel ↔ OpenRouter 3-slot chain — proves Slot 1 wins with a
 # real LLM HTML artifact (usedFallback: false, provider=primary).
 # Boot the kernel against a COPY of the migrated production DB, then run:
 #   preflight slot-1 liveness → dev-login → builder session → chat

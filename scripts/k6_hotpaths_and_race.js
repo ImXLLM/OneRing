@@ -1,3 +1,4 @@
+// MAIRON — Sovereign Intelligence, Quantitative Execution & Autonomous Capital OS
 /**
  * Pillar 3 - MAIRON k6 hotpath, Telegram-HMAC and SQLite-WAL race suite
  * (scripts/k6_hotpaths_and_race.js).

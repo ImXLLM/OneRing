@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# MAIRON — Sovereign Intelligence, Quantitative Execution & Autonomous Capital OS
 """inject_step4_and_genome_gems.py — inject the six phase-4 gems into MAIRON (phase 2, wave of 2026-11).
 
 Sections:

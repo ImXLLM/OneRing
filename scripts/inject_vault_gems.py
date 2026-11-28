@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# MAIRON — Sovereign Intelligence, Quantitative Execution & Autonomous Capital OS
 """inject_vault_gems.py — inject the Hidden Gems vault into MAIRON (the 9-folder mission, phase 2).
 
 Sections:

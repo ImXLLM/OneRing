@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# MAIRON — Sovereign Intelligence, Quantitative Execution & Autonomous Capital OS
 # e2e_verify_migrated.sh — live verification of the kernel against the migrated database (Mission 2)
 # One foreground run: boot → curl suite → kill → cleanup
 set -u

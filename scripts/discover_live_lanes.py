@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# MAIRON — Sovereign Intelligence, Quantitative Execution & Autonomous Capital OS
 """Discover which 9router provider lanes have active credentials for this key.
 
 One tiny chat request per lane (first owner segment). Output: /tmp/live_lanes.json

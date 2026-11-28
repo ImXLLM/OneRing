@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# MAIRON — Sovereign Intelligence, Quantitative Execution & Autonomous Capital OS
 """9router live benchmark for MAIRON Studio model selection.
 
 Probe A: Persian reasoning speed/stability (3 rounds per candidate, concurrent).

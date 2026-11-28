@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# MAIRON — Sovereign Intelligence, Quantitative Execution & Autonomous Capital OS
 """inject_copilotkit_gems.py — inject the six selected CopilotKit/OpenBot vault gems into MAIRON (phase 2, wave of 2026-11).
 
 Sections:

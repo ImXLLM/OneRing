@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# MAIRON — Sovereign Intelligence, Quantitative Execution & Autonomous Capital OS
 """inject_nousresearch_gems.py — inject the 10 flagship NousResearch/hermes-agent vault gems into MAIRON (phase 2, wave of 2026-11).
 
 Sections:

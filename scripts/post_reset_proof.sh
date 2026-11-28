@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# MAIRON — Sovereign Intelligence, Quantitative Execution & Autonomous Capital OS
 # Post-reset live proof for the OpenRouter 3-slot MAIRON Sovereign Gateway.
 #
 # 1. Polls GET /auth/key (costs zero model requests) until the free-model

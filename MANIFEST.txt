@@ -2,10 +2,12 @@
  MAIRON — Sovereign Intelligence, Quantitative Execution & Autonomous Capital OS
  Remediation Seal v2: 7 zero-trust runtime defects fixed + 3-pillar test suite
 ===============================================================================
- Packaged: 2026-11-28 · base 04572ef — this commit fixes the 7 runtime/audit
- defects (all-or-nothing 12.5/12.5 gates) and permanently installs the
- proptest + Playwright + k6 test suites, then re-seals every tracked file.
-
+ Packaged: 2026-11-29 · base 6d532cf — surgical patch on Seal v2: syncs the
+ FounderWarRoomTick tick-1 message_fa test count to the verified 826 total,
+ unifies every scripts/* header comment block to the canonical MAIRON banner
+ and repairs the probe_hermes_lanes.py quote-syntax defect; re-seals every
+ tracked file (no Rust rebuild — cargo test --workspace remains 826 passed
+ / 0 failed).
  1) SCOPE OF THE SEAL
     Fix 1   README test-sum table (badge = prose = per-crate rows = total)
     Fix 2   scripts/* KIAN gateway descriptions -> MAIRON Sovereign Gateway
@@ -736,28 +738,28 @@
     b48ae2464c8da5139ab12e9677cfd1313d27cea831c76ca00331a6fa6b160df5  packages/widget/package.json
 
     ── scripts (19 files)
-    3135abb4bd89fe5fc33bda1048419f9ea664dbb5faad1e2b9a8435f94736b429  scripts/benchmark_9router.py
-    7226de3b43744519eaca994801448c04beb61ecea7bdda8a3f71d5a1d7fb7b0e  scripts/benchmark_openrouter.py
-    4c2ccaa6724f888957a221884f2ccbf792ecb8e09c693528f2bf1eea8c85dfbe  scripts/broadcast_relaunch.py
-    7fdb38cf8eb0932656046de9e831b90424a27913d7e57f77d18ac168af372be7  scripts/discover_live_lanes.py
-    cbe444728d82aaab86b8e26a25796872b00a141e3a65a9b19ac8e59bb4c238ba  scripts/e2e_builder_live.sh
-    e515224246047de892f12ad98d2fba90b07c1107ccbede7ddf012d36e2dc1233  scripts/e2e_openrouter_live.sh
-    aed0f0f41acab39108cda396b07736d17a2e4caa61b8698b20de1da1a5aeacbe  scripts/e2e_verify_migrated.sh
+    65b769a7afbb26eb0c8f2643eef41dbb9276bdceba6ba8482664621fe6279877  scripts/benchmark_9router.py
+    d3cf9ccaa0376ab5d7f11364c6bc6812ad997f4a26641aebfb6cf49c1b641a37  scripts/benchmark_openrouter.py
+    13825dcc1c53cb7c0f3820b714488300dda582842c3bf32bd171bec80e816c73  scripts/broadcast_relaunch.py
+    a32761551b0b15fc3b0939197390f6c5c9a945295ff1c6847883e0698911ba50  scripts/discover_live_lanes.py
+    dd00cfbe9c108c08f66d1d1cd8d31e1c9b379f07fc7dc9a5047983a2e996f4be  scripts/e2e_builder_live.sh
+    ba7ce4b61d93c81c1dc4dc5220919c51a48223bb56a1e9bed5b6d22ac08ad563  scripts/e2e_openrouter_live.sh
+    729d2bd5545e571322b6e553830cc48d7982ec62ac716c5df75948e462af36d9  scripts/e2e_verify_migrated.sh
     3af6ec9cbdeecff5ee24e4760479cffacd29e97458d8c0ba0baeced223431502  scripts/hermes_lane_probe.json
-    656fe371e90fee3ca4ee0340c1b6d8ec96ff37abab70929514576bdd09421db8  scripts/inject_copilotkit_gems.py
-    7c4d58cdecb2dff36116cd2ad9b1dc8fea67420ff70ab21563bb07ee7be53ef2  scripts/inject_nousresearch_gems.py
-    d944c994da216ef5907a2d3f2607c3d9f8b325548e519517b652beebd97b8676  scripts/inject_step4_and_genome_gems.py
-    7e3f5c7da7130d6fd635c7e5c61122a8d07029b066b675cfac5b9e6033811c7f  scripts/inject_trinity_dna12.py
-    64261c8f132871ab9ce17e384a3d8422e0782ddbccb41e0866d53642736704e1  scripts/inject_vault_gems.py
-    8df48957673492e4c3cb9e4bb80e43bedc45ce528ccfbdc3e910de50f5f10618  scripts/k6_hotpaths_and_race.js
-    799fe3341b473c43245db8790e90f3ac681cafada30c3bec8aa92284d9344123  scripts/migrate_dropagent_to_kian.py
-    2c2eb41e8804566e21df71bbcf94e7044e584afdf74f43c0f802375b85cf9833  scripts/mount_nousresearch_vault.sh
-    a94de32d0e6e7a9e6fed3fe0399454e0ff3231efea90313bd877f4d0edf04c31  scripts/post_reset_proof.sh
-    8afd13b8fb3572ab8d39301f77ca132d88f6dacdf4fe542b5107d5a128c98e78  scripts/probe_hermes_lanes.py
-    19d3f42e116fbc6b5f1df069b07d852a738cf6b3180271a127293e0f989e4b4f  scripts/smoke_vault.sh
+    00ab92b686c7c91f45f6fa4c3ace25a14bf9d438c57ff73dbe34b134e692dcbc  scripts/inject_copilotkit_gems.py
+    bb847b64452929c64f658d6e74278089c9f253e909d593903d62f6441ed8c3a5  scripts/inject_nousresearch_gems.py
+    47b1947e6717745c199bd58360b130d0f0907a4fc2fbbffa8ea2d6b2f2dbe103  scripts/inject_step4_and_genome_gems.py
+    538ede9101d8e2fa4c75e71f2da37c8b423bdaec84d0ab7825ba94ba9927ce50  scripts/inject_trinity_dna12.py
+    a77e29805e8f702bef96fee1747a4083d69246adbdf4b079421f61605f8a84be  scripts/inject_vault_gems.py
+    a8bd0c3a13fd9b2d0974e1c4a2e46ca6d9a01ff4e22067afb164e12f36713dba  scripts/k6_hotpaths_and_race.js
+    ac8963597a5a47a47c10b43a9eeb6017b472c5c1247e7a978b20ea3ba38944ff  scripts/migrate_dropagent_to_kian.py
+    9772bce7053d4f6aff300712bb5a6e2ca4b28385ff123daa6f05fa1acf9d7ee7  scripts/mount_nousresearch_vault.sh
+    2b917c92df0d34ea7c4c5583d1c33340174b195ebf42e4471ded12c7a1e85981  scripts/post_reset_proof.sh
+    44cbd776c4b68cfb3a9c43584ebba92f9647440682bc21636d23573d16eafa69  scripts/probe_hermes_lanes.py
+    2e84128eb66e16e8041c71d3e405fde2e1e7123f1dd204a750bf91365c259d83  scripts/smoke_vault.sh
 
     ── seed (1 files)
-    c73bf19b59951fa1e10b7392b0f3ce4ea7e14356835d9e9caa690afad4b76528  seed/kian-production.db
+    61f4d1e1deb81806dd4681525fea67e23f08d1e942b7faa00398fded47fedfcf  seed/kian-production.db
 
     ── tests (3 files)
     e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  tests/e2e/.gitkeep

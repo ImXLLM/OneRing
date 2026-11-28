@@ -1,8 +1,9 @@
 #!/bin/bash
+# MAIRON — Sovereign Intelligence, Quantitative Execution & Autonomous Capital OS
 # ═══════════════════════════════════════════════════════════════════════════
 #  smoke_vault.sh — MAIRON live smoke (canonical kernel-surface verification).
 #
-#  Boots kian-server on a throwaway copy of seed/kian-production.db and
+#  Boots the MAIRON sovereign kernel on a throwaway copy of seed/kian-production.db and
 #  verifies the sovereign public surface:
 #    Ledger & market · /api/v1/market/products, /api/v1/economy, /api/v1/agents/fleet
 #    AI gateway & quant · /api/v1/ai/status, /api/v1/quant/venues (8 keyless venues)

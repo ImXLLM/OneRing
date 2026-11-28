@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# MAIRON — Sovereign Intelligence, Quantitative Execution & Autonomous Capital OS
 """
 broadcast_relaunch.py — the safe relaunch broadcast script for the entire migrated MAIRON community
 ==============================================================================

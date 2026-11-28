@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# MAIRON — Sovereign Intelligence, Quantitative Execution & Autonomous Capital OS
 """inject_trinity_dna12.py — inject creator-brain DNA #12 (the Trinity Studio Pipeline) into MAIRON.
 
 Sections:

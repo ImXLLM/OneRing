@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# MAIRON — Sovereign Intelligence, Quantitative Execution & Autonomous Capital OS
 # mount_nousresearch_vault.sh — mounting a selected subset of the NousResearch/hermes-agent vault
 # (the phase-2 vault drop) under docs/vault/nousresearch_hermes/ with secret sanitization.
 #

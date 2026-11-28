@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# MAIRON — Sovereign Intelligence, Quantitative Execution & Autonomous Capital OS
 """OpenRouter live benchmark for MAIRON Studio 3-slot wiring.
 
 Discovers every live :free text model on https://openrouter.ai/api/v1

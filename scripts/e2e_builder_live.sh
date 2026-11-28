@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Live E2E: kian-server ↔ 9router — proves the complete AI fallback chain.
+# MAIRON — Sovereign Intelligence, Quantitative Execution & Autonomous Capital OS
+# Live E2E: the MAIRON kernel ↔ 9router — proves the complete AI fallback chain.
 # Boot the kernel against a COPY of the migrated production DB, wire both AI
 # slots to the user's 9router, then run: dev-login → builder session → chat
 # (primary 404 → secondary 404 → deterministic local HTML synthesizer) → publish.

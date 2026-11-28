@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# MAIRON — Sovereign Intelligence, Quantitative Execution & Autonomous Capital OS
 """probe_hermes_lanes.py — live probe of the extra free lanes discovered in
 KiaAgentX/ShopifyHermes (brain.py v1.2 + models_report.csv evidence).
 
@@ -36,7 +37,7 @@ OC_MODELS = [
     "oc/glm-5.3-flash-free",
     "oc/longcat-2.5-free",
 ]
-PING = "Write only the word "hello"."
+PING = 'Write only the word "hello".'
 TIMEOUT = 90.0
 
 
