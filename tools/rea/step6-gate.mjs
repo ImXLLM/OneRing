@@ -144,14 +144,16 @@ say("════ 4) whole-workspace tests green ════");
   const failed = [...t.out.matchAll(/test result: FAILED/g)].length;
   const err = /error\[E|error: could not compile/.test(t.out);
   check("cargo test --workspace", !err && failed === 0, `${passed} tests passed, ${failed} failing suites`);
-  // kian-server surface = lib unit tests (131) + m2_gateway_tests integration (7) = 138.
+  // kian-server surface = lib unit tests (148) + m2_gateway_tests integration (7) = 155.
   // The suite is split across two test binaries, so the count must be summed — no
-  // single `test result` line ever reads "138 passed".
+  // single `test result` line ever reads "155 passed". History: Seal v6 sealed
+  // 131+7=138; Seal v7 Part 1 landed the fast_boot/channels gem tests (144 lib)
+  // and Part 2 the grok-lab fail-closed hardening tests (148 lib).
   const ks = run("cargo", ["test", "-p", "kian-server"], { timeout: 300_000 });
   const ksTotal = [...ks.out.matchAll(/test result: (?:ok|FAILED)\. (\d+) passed/g)].reduce((a, m) => a + Number(m[1]), 0);
   const ksFailed = [...ks.out.matchAll(/test result: FAILED/g)].length;
   check("server integration surface covers M6 flows",
-    ksFailed === 0 && ksTotal === 138, `kian-server lib + integration = ${ksTotal} tests`);
+    ksFailed === 0 && ksTotal === 155, `kian-server lib + integration = ${ksTotal} tests`);
 }
 say("");
 
@@ -164,14 +166,17 @@ say("════ 5) clippy -D warnings = 0 errors ════");
 }
 say("");
 
-/* ── 6) No credentials in source ─────────────────────────────────────────── */
-say("════ 6) no credential markers in source ════");
+/* ── 6) No credentials in source + Seal v7 scrubbed telemetry ────────────── */
+say("════ 6) no credential markers in source — grok-lab scrub fail-closed ════");
 {
   let hits = 0;
   const scan = [
     "crates/bot/src",
     "crates/server/src/handlers/bot.rs",
+    "crates/server/src/handlers/grok_lab.rs",
     "crates/contracts/src/security.rs",
+    "crates/hermes/src/eigen_bench_and_corpus.rs",
+    "crates/ai/src/gemini_adapter.rs",
     "apps/web/src",
     "apps/admin/app",
   ];
@@ -183,6 +188,15 @@ say("════ 6) no credential markers in source ════");
     if (out.trim()) { hits += out.trim().split("\n").length; say(`    HIT in ${rel}: ${out.trim().split("\n")[0]}`); }
   }
   check("no literal keys/tokens in M6 sources and frontends", hits === 0, `${hits} hits`);
+  // Seal v7 — the grok-lab telemetry row is scrubbed against raw credentials
+  // before storage and usable_for_training is fail-closed on trace validation.
+  const grokLab = read("crates/server/src/handlers/grok_lab.rs");
+  const eigen = read("crates/hermes/src/eigen_bench_and_corpus.rs");
+  check("grok-lab telemetry scrubbed + fail-closed (Seal v7 eigen-bench)",
+    /scrub_trajectory_secrets/.test(grokLab) &&
+      /trace_valid/.test(grokLab) &&
+      /usable_for_training: is_admin && trace_valid/.test(grokLab) &&
+      /ARENA_TRAJECTORY_CORPUS_V2_AUDIT/.test(eigen));
 }
 say("");
 

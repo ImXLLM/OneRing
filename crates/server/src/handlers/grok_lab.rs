@@ -18,6 +18,7 @@ use axum::http::{HeaderMap, StatusCode};
 
 use kian_contracts::HttpFailure;
 use kian_contracts::grok_lab::{GrokLabSummaryResponse, GrokLabTelemetryRequest};
+use kian_hermes::eigen_bench_and_corpus::scrub_trajectory_secrets;
 
 use crate::error::{ApiFailure, ApiResult};
 use crate::handlers::hermes::load_lab_telemetry_entries;
@@ -30,6 +31,9 @@ pub const GROK_LAB_SUMMARY_SIGNATURE: &str = "MAIRON-GROK-LAB";
 
 /// The export REA floor — identical to the admin dataset export default.
 const EXPORT_MIN_REA_SCORE: u8 = 85;
+
+/// The hard thinking-trace ceiling — a larger trace is invalid for training.
+const MAX_THINKING_TRACE_BYTES: usize = 65_536;
 
 /// `POST /grok-lab/telemetry` — persist one 10-DNA telemetry row (session-gated).
 ///
@@ -50,36 +54,7 @@ pub async fn insert_telemetry(
         .or_else(|| headers.get("x-admin-key"))
         .and_then(|v| v.to_str().ok());
     let is_admin = kian_contracts::verify_kian_key(admin_header, state.config.admin_key.as_deref());
-    let row = kian_db::UserLabTelemetryLogRow {
-        id: body.id.clone(),
-        dna_code: body.dna_code.clone(),
-        user_handle: body.user_handle.clone(),
-        hour_offset: body.hour_offset,
-        ux_tier: body.ux_tier.clone(),
-        locale: body.locale.clone(),
-        grok_persona: body.grok_persona.clone(),
-        model_slug: if body.model_slug.trim().is_empty() {
-            "05-glm-5.3-flash-max".to_owned()
-        } else {
-            body.model_slug.clone()
-        },
-        routing_mode: body.routing_mode.clone(),
-        prompt_text: body.prompt_text.clone(),
-        thinking_trace_json: if body.thinking_trace_json.trim().is_empty() {
-            "{}".to_owned()
-        } else {
-            body.thinking_trace_json.clone()
-        },
-        response_text: body.response_text.clone(),
-        rea_score: body.rea_score,
-        latency_ms: body.latency_ms,
-        usable_for_training: if is_admin {
-            body.usable_for_training
-        } else {
-            false
-        },
-        created_at: kian_db::now_iso(),
-    };
+    let row = harden_telemetry_row(&body, is_admin, kian_db::now_iso());
     state
         .store
         .insert_lab_telemetry_log(&row)
@@ -143,6 +118,55 @@ pub async fn summary(
         dna_cohorts: 10,
         usable_for_training: usable,
     }))
+}
+
+/// Deterministic trace validation — a thinking trace is valid for training
+/// only when it is bounded by [`MAX_THINKING_TRACE_BYTES`] and parses as a
+/// JSON value. Anything else fails closed.
+fn thinking_trace_is_valid(trace: &str) -> bool {
+    trace.len() <= MAX_THINKING_TRACE_BYTES
+        && serde_json::from_str::<serde_json::Value>(trace).is_ok()
+}
+
+/// Assembles the persisted telemetry row — fail-closed: the thinking trace is
+/// scrubbed against raw credentials via
+/// `kian_hermes::eigen_bench_and_corpus::scrub_trajectory_secrets` before it
+/// ever reaches the store, and `usable_for_training` stays `false` unless an
+/// admin flagged it AND the trace validated.
+fn harden_telemetry_row(
+    body: &GrokLabTelemetryRequest,
+    is_admin: bool,
+    created_at: String,
+) -> kian_db::UserLabTelemetryLogRow {
+    let trace_raw = if body.thinking_trace_json.trim().is_empty() {
+        "{}".to_owned()
+    } else {
+        body.thinking_trace_json.clone()
+    };
+    let trace_valid = thinking_trace_is_valid(&trace_raw);
+    let (thinking_trace_json, _redactions) = scrub_trajectory_secrets(&trace_raw);
+    kian_db::UserLabTelemetryLogRow {
+        id: body.id.clone(),
+        dna_code: body.dna_code.clone(),
+        user_handle: body.user_handle.clone(),
+        hour_offset: body.hour_offset,
+        ux_tier: body.ux_tier.clone(),
+        locale: body.locale.clone(),
+        grok_persona: body.grok_persona.clone(),
+        model_slug: if body.model_slug.trim().is_empty() {
+            "05-glm-5.3-flash-max".to_owned()
+        } else {
+            body.model_slug.clone()
+        },
+        routing_mode: body.routing_mode.clone(),
+        prompt_text: body.prompt_text.clone(),
+        thinking_trace_json,
+        response_text: body.response_text.clone(),
+        rea_score: body.rea_score,
+        latency_ms: body.latency_ms,
+        usable_for_training: is_admin && trace_valid && body.usable_for_training,
+        created_at,
+    }
 }
 
 /// Body validation — honest 400s before the store ever sees a row.
@@ -272,5 +296,56 @@ mod tests {
     fn constants_are_locked() {
         assert_eq!(GROK_LAB_SUMMARY_SIGNATURE, "MAIRON-GROK-LAB");
         assert_eq!(EXPORT_MIN_REA_SCORE, 85);
+    }
+
+    /// The thinking trace is scrubbed against raw credentials before storage.
+    #[test]
+    fn thinking_trace_is_scrubbed_before_storage() {
+        let mut body = sample();
+        body.thinking_trace_json = format!(
+            "{{\"steps\":[\"{}\"]}}",
+            concat!("gh", "p_", "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789")
+        );
+        let row = harden_telemetry_row(&body, true, "now".to_owned());
+        assert!(row.thinking_trace_json.contains("<REDACTED:GITHUB_PAT>"));
+        assert!(!row.thinking_trace_json.contains("ghp_"));
+    }
+
+    /// Trace validation fails closed: a non-JSON trace never trains.
+    #[test]
+    fn invalid_json_trace_fails_training_closed() {
+        let mut body = sample();
+        body.thinking_trace_json = "not json at all".to_owned();
+        let row = harden_telemetry_row(&body, true, "now".to_owned());
+        assert!(!row.usable_for_training);
+        assert!(!thinking_trace_is_valid("not json at all"));
+        assert!(!thinking_trace_is_valid(""));
+        assert!(thinking_trace_is_valid("{\"steps\":[]}"));
+    }
+
+    /// An oversize trace fails training closed; a bounded trace passes.
+    #[test]
+    fn oversize_trace_fails_training_closed() {
+        let mut body = sample();
+        body.thinking_trace_json = format!(
+            "{{\"pad\":\"{}\"}}",
+            "x".repeat(MAX_THINKING_TRACE_BYTES + 1)
+        );
+        let row = harden_telemetry_row(&body, true, "now".to_owned());
+        assert!(!row.usable_for_training);
+        let mut body = sample();
+        body.thinking_trace_json = format!("{{\"pad\":\"{}\"}}", "x".repeat(1_024));
+        let row = harden_telemetry_row(&body, true, "now".to_owned());
+        assert!(row.usable_for_training);
+    }
+
+    /// Non-admin callers never train; the valid admin flag survives hardening.
+    #[test]
+    fn non_admin_callers_never_train() {
+        let body = sample();
+        let row = harden_telemetry_row(&body, false, "now".to_owned());
+        assert!(!row.usable_for_training);
+        let row = harden_telemetry_row(&body, true, "now".to_owned());
+        assert!(row.usable_for_training);
     }
 }

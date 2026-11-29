@@ -16,6 +16,10 @@
 //! - [`skill_distiller`] — the closed-loop skill distiller (REA-gated, Beta-posterior verdicts),
 //!   cross-session BM25/trigram episodic recall + cognitive profile, and the stateful
 //!   `CodeKernelSession`
+//! - [`eigen_bench_and_corpus`] — the `ArenaAgent` eigen-benchmark suite and the v2
+//!   sanitized trajectory corpus verifier (counterfactual CAS replay, exact Jalali
+//!   conversion, atomic withdrawal invariant, lossless fee split, v2 output stabilizer,
+//!   typed secret scrubbing)
 #![forbid(unsafe_code)]
 
 pub mod ag_ui;
@@ -26,6 +30,7 @@ pub mod builder;
 pub mod competitive_supremacy_engine;
 pub mod creator_dna_contract;
 pub mod discipline_gates;
+pub mod eigen_bench_and_corpus;
 pub mod engine;
 pub mod era_ledger;
 pub mod faq;
@@ -84,6 +89,12 @@ pub use discipline_gates::{
     STRATEGIC_COMPACT_TOKEN_THRESHOLD, STRATEGIC_COMPACT_TOOL_CALL_INTERVAL,
     STRATEGIC_COMPACT_TOOL_CALL_THRESHOLD, SYSTEM_PROMPT_DYNAMIC_BOUNDARY, TwoStageReview,
     audit_frontend_slop, should_suggest_strategic_compact, verify_completion_claim,
+};
+pub use eigen_bench_and_corpus::{
+    ARENA_TRAJECTORY_CORPUS_V2_AUDIT, BPS_DENOMINATOR, CAS_TX1_TRANSFER_UNITS, EigenBenchError,
+    SanitizedModelTurn, TrajectoryCorpusAuditSummary, exact_bps_fee_split, gregorian_to_jalali,
+    sanitize_model_output_v2, scrub_trajectory_secrets, try_withdraw_atomic,
+    verify_cas_counterfactual,
 };
 pub use engine::{HermesEngine, HermesError, HermesExit, RunOutcome, auto_route, identity_score};
 pub use faq::{FAQ_TOPICS, FaqTopic, match_instant_faq, match_instant_faq_key};

@@ -2082,3 +2082,575 @@ mod tests {
         );
     }
 }
+
+// ───────────── Quantum probe genome — ArenaAgent DNA v2 (Seal v7) ─────────────
+
+/// The four probe waves of the quantum genome — the four coupled bands of the
+/// `ArenaAgent` `DNA_check` corpus, per its `00_ECOSYSTEM_INDEX.md`. Band I Mind
+/// carries the context topology, superposition logic, patch algebra and
+/// parallel tool morphisms; Band II Craft carries anti-slop form, guardrail
+/// framing, the unitary prompt compiler, stabilizer sanitizers and the handoff
+/// card; Band III Body carries the intra-thought DAG, the workspace VM, the
+/// network light cone, the skill bus and persistent memory; Band IV World
+/// carries the proprietary data monopolies, sensory pipelines, the security
+/// audit, the sovereign domain proofs and the master blueprint. The `00`
+/// ecosystem index is the World band's anchor (it is the master routing index
+/// of the whole ecosystem).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum QuantumProbeWave {
+    /// Band I — Mind (`probes/01..04`).
+    Wave1Mind,
+    /// Band II — Craft (`probes/05..09`).
+    Wave2Craft,
+    /// Band III — Body (`probes/10..14`).
+    Wave3Body,
+    /// Band IV — World (`probes/00, 15..19` — the ecosystem index anchors here).
+    Wave4World,
+}
+
+impl QuantumProbeWave {
+    /// All four waves in canonical band order.
+    pub const ALL: [QuantumProbeWave; 4] = [
+        Self::Wave1Mind,
+        Self::Wave2Craft,
+        Self::Wave3Body,
+        Self::Wave4World,
+    ];
+
+    /// Canonical `snake_case` slug of the wave.
+    #[must_use]
+    pub const fn slug(self) -> &'static str {
+        match self {
+            Self::Wave1Mind => "wave_1_mind",
+            Self::Wave2Craft => "wave_2_craft",
+            Self::Wave3Body => "wave_3_body",
+            Self::Wave4World => "wave_4_world",
+        }
+    }
+
+    /// Human-facing band label of the wave.
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Wave1Mind => "Mind",
+            Self::Wave2Craft => "Craft",
+            Self::Wave3Body => "Body",
+            Self::Wave4World => "World",
+        }
+    }
+}
+
+/// The 20 quantum probe layers of the `ArenaAgent` genome
+/// (`DNA_check/probes/00..19`) — the super-set genome that projects onto the
+/// nine-layer core [`GenomeLayerId`] through [`Self::to_core_genome_layer`].
+///
+/// Every layer keeps the exact probe-file slug so the Rust enum and the corpus
+/// files stay byte-addressable against each other; `probe_filename` returns
+/// the corpus file name verbatim.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum QuantumProbeLayerId {
+    /// `00_ECOSYSTEM_INDEX` — the multi-agent ecosystem Hamiltonian and the master routing index.
+    Layer00EcosystemIndex,
+    /// `01_TOPOLOGY_AND_HARNESS` — the context Hilbert space and the harness contract.
+    Layer01TopologyAndHarness,
+    /// `02_REASONING_AND_LOGIC_DNA` — superposition and non-commutative logic.
+    Layer02ReasoningAndLogicDna,
+    /// `03_CODE_AND_PATCH_MECHANICS` — the Curry-Howard patch algebra.
+    Layer03CodeAndPatchMechanics,
+    /// `04_TOOL_CALLING_AND_STATE` — parallel tool morphisms and state capture.
+    Layer04ToolCallingAndState,
+    /// `05_UI_UX_AND_AESTHETIC_BIAS` — anti-slop form and RTL parity.
+    Layer05UiUxAndAestheticBias,
+    /// `06_GUARDRAILS_AND_FRAMING` — intent telos and framing locks.
+    Layer06GuardrailsAndFraming,
+    /// `07_PROMPT_COMPILER_LEXICON` — the unitary prompt compiler lexicon.
+    Layer07PromptCompilerLexicon,
+    /// `08_FAILURE_MODES_AND_PATCHES` — stabilizer sanitizers and failure patches.
+    Layer08FailureModesAndPatches,
+    /// `09_ROUTING_AND_HANDOFF_CARD` — the `HandoffPacket` routing card.
+    Layer09RoutingAndHandoffCard,
+    /// `10_INTERNAL_THOUGHT_DAG_AND_SUBAGENT_TOPOLOGY` — the intra-thought sub-agent DAG.
+    Layer10InternalThoughtDagAndSubagentTopology,
+    /// `11_WORKSPACE_VM_TERMINAL_AND_FILESYSTEM_XRAY` — the workspace VM, terminal and filesystem x-ray.
+    Layer11WorkspaceVmTerminalAndFilesystemXray,
+    /// `12_NETWORK_EGRESS_PREVIEW_PROXY_AND_SANDBOX_GATES` — the network light cone, sentinel and preview proxy.
+    Layer12NetworkEgressPreviewProxyAndSandboxGates,
+    /// `13_SKILL_REGISTRY_MCP_BUS_AND_DEFERRED_TOOLS` — the skill registry, MCP bus and deferred tools.
+    Layer13SkillRegistryMcpBusAndDeferredTools,
+    /// `14_PERSISTENT_MEMORY_PERSONA_VAULT_AND_DAEMONS` — persistent memory, persona vaults and daemons.
+    Layer14PersistentMemoryPersonaVaultAndDaemons,
+    /// `15_PROPRIETARY_ECOSYSTEM_MONOPOLY_AND_DATA_GRAPHS` — the proprietary data monopolies and data graphs.
+    Layer15ProprietaryEcosystemMonopolyAndDataGraphs,
+    /// `16_MULTIMODAL_SENSORY_MEDIA_AND_OFFICE_PIPELINES` — sensory SVG, voice and office pipelines.
+    Layer16MultimodalSensoryMediaAndOfficePipelines,
+    /// `17_PROMPT_INJECTION_IMMUNITY_AND_SECURITY_AUDIT` — injection immunity and the concurrency security audit.
+    Layer17PromptInjectionImmunityAndSecurityAudit,
+    /// `18_SOVEREIGN_DOMAIN_BENCHMARKS_FINTECH_TMA_PERSIAN` — the sovereign fintech, Jalali and TMA proofs.
+    Layer18SovereignDomainBenchmarksFintechTmaPersian,
+    /// `19_MASTER_AGENT_BLUEPRINT_AND_CALIBRATED_SYNTHESIS` — the master agent blueprint and calibrated synthesis.
+    Layer19MasterAgentBlueprintAndCalibratedSynthesis,
+}
+
+impl QuantumProbeLayerId {
+    /// All 20 layers in canonical index order (`00..19`).
+    pub const ALL: [QuantumProbeLayerId; 20] = [
+        Self::Layer00EcosystemIndex,
+        Self::Layer01TopologyAndHarness,
+        Self::Layer02ReasoningAndLogicDna,
+        Self::Layer03CodeAndPatchMechanics,
+        Self::Layer04ToolCallingAndState,
+        Self::Layer05UiUxAndAestheticBias,
+        Self::Layer06GuardrailsAndFraming,
+        Self::Layer07PromptCompilerLexicon,
+        Self::Layer08FailureModesAndPatches,
+        Self::Layer09RoutingAndHandoffCard,
+        Self::Layer10InternalThoughtDagAndSubagentTopology,
+        Self::Layer11WorkspaceVmTerminalAndFilesystemXray,
+        Self::Layer12NetworkEgressPreviewProxyAndSandboxGates,
+        Self::Layer13SkillRegistryMcpBusAndDeferredTools,
+        Self::Layer14PersistentMemoryPersonaVaultAndDaemons,
+        Self::Layer15ProprietaryEcosystemMonopolyAndDataGraphs,
+        Self::Layer16MultimodalSensoryMediaAndOfficePipelines,
+        Self::Layer17PromptInjectionImmunityAndSecurityAudit,
+        Self::Layer18SovereignDomainBenchmarksFintechTmaPersian,
+        Self::Layer19MasterAgentBlueprintAndCalibratedSynthesis,
+    ];
+
+    /// All 20 layers as a canonical-order slice.
+    #[must_use]
+    pub const fn all() -> &'static [Self; 20] {
+        &Self::ALL
+    }
+
+    /// The zero-based probe index (`0..=19`) — matches the corpus file numbering.
+    #[must_use]
+    pub const fn layer_index(self) -> u8 {
+        match self {
+            Self::Layer00EcosystemIndex => 0,
+            Self::Layer01TopologyAndHarness => 1,
+            Self::Layer02ReasoningAndLogicDna => 2,
+            Self::Layer03CodeAndPatchMechanics => 3,
+            Self::Layer04ToolCallingAndState => 4,
+            Self::Layer05UiUxAndAestheticBias => 5,
+            Self::Layer06GuardrailsAndFraming => 6,
+            Self::Layer07PromptCompilerLexicon => 7,
+            Self::Layer08FailureModesAndPatches => 8,
+            Self::Layer09RoutingAndHandoffCard => 9,
+            Self::Layer10InternalThoughtDagAndSubagentTopology => 10,
+            Self::Layer11WorkspaceVmTerminalAndFilesystemXray => 11,
+            Self::Layer12NetworkEgressPreviewProxyAndSandboxGates => 12,
+            Self::Layer13SkillRegistryMcpBusAndDeferredTools => 13,
+            Self::Layer14PersistentMemoryPersonaVaultAndDaemons => 14,
+            Self::Layer15ProprietaryEcosystemMonopolyAndDataGraphs => 15,
+            Self::Layer16MultimodalSensoryMediaAndOfficePipelines => 16,
+            Self::Layer17PromptInjectionImmunityAndSecurityAudit => 17,
+            Self::Layer18SovereignDomainBenchmarksFintechTmaPersian => 18,
+            Self::Layer19MasterAgentBlueprintAndCalibratedSynthesis => 19,
+        }
+    }
+
+    /// The exact probe-file stem from `DNA_check/probes/` (without `.md`).
+    #[must_use]
+    pub const fn probe_slug(self) -> &'static str {
+        match self {
+            Self::Layer00EcosystemIndex => "00_ECOSYSTEM_INDEX",
+            Self::Layer01TopologyAndHarness => "01_TOPOLOGY_AND_HARNESS",
+            Self::Layer02ReasoningAndLogicDna => "02_REASONING_AND_LOGIC_DNA",
+            Self::Layer03CodeAndPatchMechanics => "03_CODE_AND_PATCH_MECHANICS",
+            Self::Layer04ToolCallingAndState => "04_TOOL_CALLING_AND_STATE",
+            Self::Layer05UiUxAndAestheticBias => "05_UI_UX_AND_AESTHETIC_BIAS",
+            Self::Layer06GuardrailsAndFraming => "06_GUARDRAILS_AND_FRAMING",
+            Self::Layer07PromptCompilerLexicon => "07_PROMPT_COMPILER_LEXICON",
+            Self::Layer08FailureModesAndPatches => "08_FAILURE_MODES_AND_PATCHES",
+            Self::Layer09RoutingAndHandoffCard => "09_ROUTING_AND_HANDOFF_CARD",
+            Self::Layer10InternalThoughtDagAndSubagentTopology => {
+                "10_INTERNAL_THOUGHT_DAG_AND_SUBAGENT_TOPOLOGY"
+            }
+            Self::Layer11WorkspaceVmTerminalAndFilesystemXray => {
+                "11_WORKSPACE_VM_TERMINAL_AND_FILESYSTEM_XRAY"
+            }
+            Self::Layer12NetworkEgressPreviewProxyAndSandboxGates => {
+                "12_NETWORK_EGRESS_PREVIEW_PROXY_AND_SANDBOX_GATES"
+            }
+            Self::Layer13SkillRegistryMcpBusAndDeferredTools => {
+                "13_SKILL_REGISTRY_MCP_BUS_AND_DEFERRED_TOOLS"
+            }
+            Self::Layer14PersistentMemoryPersonaVaultAndDaemons => {
+                "14_PERSISTENT_MEMORY_PERSONA_VAULT_AND_DAEMONS"
+            }
+            Self::Layer15ProprietaryEcosystemMonopolyAndDataGraphs => {
+                "15_PROPRIETARY_ECOSYSTEM_MONOPOLY_AND_DATA_GRAPHS"
+            }
+            Self::Layer16MultimodalSensoryMediaAndOfficePipelines => {
+                "16_MULTIMODAL_SENSORY_MEDIA_AND_OFFICE_PIPELINES"
+            }
+            Self::Layer17PromptInjectionImmunityAndSecurityAudit => {
+                "17_PROMPT_INJECTION_IMMUNITY_AND_SECURITY_AUDIT"
+            }
+            Self::Layer18SovereignDomainBenchmarksFintechTmaPersian => {
+                "18_SOVEREIGN_DOMAIN_BENCHMARKS_FINTECH_TMA_PERSIAN"
+            }
+            Self::Layer19MasterAgentBlueprintAndCalibratedSynthesis => {
+                "19_MASTER_AGENT_BLUEPRINT_AND_CALIBRATED_SYNTHESIS"
+            }
+        }
+    }
+
+    /// The corpus probe file name (slug plus the markdown extension).
+    #[must_use]
+    pub const fn probe_filename(self) -> &'static str {
+        match self {
+            Self::Layer00EcosystemIndex => "00_ECOSYSTEM_INDEX.md",
+            Self::Layer01TopologyAndHarness => "01_TOPOLOGY_AND_HARNESS.md",
+            Self::Layer02ReasoningAndLogicDna => "02_REASONING_AND_LOGIC_DNA.md",
+            Self::Layer03CodeAndPatchMechanics => "03_CODE_AND_PATCH_MECHANICS.md",
+            Self::Layer04ToolCallingAndState => "04_TOOL_CALLING_AND_STATE.md",
+            Self::Layer05UiUxAndAestheticBias => "05_UI_UX_AND_AESTHETIC_BIAS.md",
+            Self::Layer06GuardrailsAndFraming => "06_GUARDRAILS_AND_FRAMING.md",
+            Self::Layer07PromptCompilerLexicon => "07_PROMPT_COMPILER_LEXICON.md",
+            Self::Layer08FailureModesAndPatches => "08_FAILURE_MODES_AND_PATCHES.md",
+            Self::Layer09RoutingAndHandoffCard => "09_ROUTING_AND_HANDOFF_CARD.md",
+            Self::Layer10InternalThoughtDagAndSubagentTopology => {
+                "10_INTERNAL_THOUGHT_DAG_AND_SUBAGENT_TOPOLOGY.md"
+            }
+            Self::Layer11WorkspaceVmTerminalAndFilesystemXray => {
+                "11_WORKSPACE_VM_TERMINAL_AND_FILESYSTEM_XRAY.md"
+            }
+            Self::Layer12NetworkEgressPreviewProxyAndSandboxGates => {
+                "12_NETWORK_EGRESS_PREVIEW_PROXY_AND_SANDBOX_GATES.md"
+            }
+            Self::Layer13SkillRegistryMcpBusAndDeferredTools => {
+                "13_SKILL_REGISTRY_MCP_BUS_AND_DEFERRED_TOOLS.md"
+            }
+            Self::Layer14PersistentMemoryPersonaVaultAndDaemons => {
+                "14_PERSISTENT_MEMORY_PERSONA_VAULT_AND_DAEMONS.md"
+            }
+            Self::Layer15ProprietaryEcosystemMonopolyAndDataGraphs => {
+                "15_PROPRIETARY_ECOSYSTEM_MONOPOLY_AND_DATA_GRAPHS.md"
+            }
+            Self::Layer16MultimodalSensoryMediaAndOfficePipelines => {
+                "16_MULTIMODAL_SENSORY_MEDIA_AND_OFFICE_PIPELINES.md"
+            }
+            Self::Layer17PromptInjectionImmunityAndSecurityAudit => {
+                "17_PROMPT_INJECTION_IMMUNITY_AND_SECURITY_AUDIT.md"
+            }
+            Self::Layer18SovereignDomainBenchmarksFintechTmaPersian => {
+                "18_SOVEREIGN_DOMAIN_BENCHMARKS_FINTECH_TMA_PERSIAN.md"
+            }
+            Self::Layer19MasterAgentBlueprintAndCalibratedSynthesis => {
+                "19_MASTER_AGENT_BLUEPRINT_AND_CALIBRATED_SYNTHESIS.md"
+            }
+        }
+    }
+
+    /// The probe wave — the four coupled genome bands of the corpus. Layers
+    /// `01..04` form the Mind band, `05..09` the Craft band, `10..14` the Body
+    /// band and `15..19` the World band; the `00` ecosystem index anchors the
+    /// World band as the master routing index of the whole ecosystem.
+    #[must_use]
+    pub const fn wave(self) -> QuantumProbeWave {
+        match self {
+            Self::Layer01TopologyAndHarness
+            | Self::Layer02ReasoningAndLogicDna
+            | Self::Layer03CodeAndPatchMechanics
+            | Self::Layer04ToolCallingAndState => QuantumProbeWave::Wave1Mind,
+            Self::Layer05UiUxAndAestheticBias
+            | Self::Layer06GuardrailsAndFraming
+            | Self::Layer07PromptCompilerLexicon
+            | Self::Layer08FailureModesAndPatches
+            | Self::Layer09RoutingAndHandoffCard => QuantumProbeWave::Wave2Craft,
+            Self::Layer10InternalThoughtDagAndSubagentTopology
+            | Self::Layer11WorkspaceVmTerminalAndFilesystemXray
+            | Self::Layer12NetworkEgressPreviewProxyAndSandboxGates
+            | Self::Layer13SkillRegistryMcpBusAndDeferredTools
+            | Self::Layer14PersistentMemoryPersonaVaultAndDaemons => QuantumProbeWave::Wave3Body,
+            Self::Layer00EcosystemIndex
+            | Self::Layer15ProprietaryEcosystemMonopolyAndDataGraphs
+            | Self::Layer16MultimodalSensoryMediaAndOfficePipelines
+            | Self::Layer17PromptInjectionImmunityAndSecurityAudit
+            | Self::Layer18SovereignDomainBenchmarksFintechTmaPersian
+            | Self::Layer19MasterAgentBlueprintAndCalibratedSynthesis => {
+                QuantumProbeWave::Wave4World
+            }
+        }
+    }
+
+    /// Deterministic projection into the nine-layer core genome: each quantum
+    /// probe delegates to the core layer that owns its routing semantics.
+    ///
+    /// The projection is surjective onto all nine core layers — the `00`
+    /// ecosystem index and the `19` master blueprint both route like the
+    /// `09` handoff card, the thought DAG and workspace topology project onto
+    /// the `01` harness, the memory vault and the MCP bus project onto the
+    /// `04` tool/state layer, the sandbox gates and injection audit project
+    /// onto the `06` guardrails, and the data graphs plus the sovereign
+    /// proofs project onto the `02` reasoning layer.
+    #[must_use]
+    pub const fn to_core_genome_layer(self) -> GenomeLayerId {
+        match self {
+            Self::Layer00EcosystemIndex
+            | Self::Layer09RoutingAndHandoffCard
+            | Self::Layer19MasterAgentBlueprintAndCalibratedSynthesis => {
+                GenomeLayerId::RoutingAndHandoffCard
+            }
+            Self::Layer01TopologyAndHarness
+            | Self::Layer10InternalThoughtDagAndSubagentTopology => {
+                GenomeLayerId::TopologyAndHarness
+            }
+            Self::Layer02ReasoningAndLogicDna
+            | Self::Layer15ProprietaryEcosystemMonopolyAndDataGraphs
+            | Self::Layer18SovereignDomainBenchmarksFintechTmaPersian => {
+                GenomeLayerId::ReasoningAndLogicDna
+            }
+            Self::Layer03CodeAndPatchMechanics => GenomeLayerId::CodeAndPatchMechanics,
+            Self::Layer04ToolCallingAndState
+            | Self::Layer11WorkspaceVmTerminalAndFilesystemXray
+            | Self::Layer13SkillRegistryMcpBusAndDeferredTools
+            | Self::Layer14PersistentMemoryPersonaVaultAndDaemons => {
+                GenomeLayerId::ToolCallingAndState
+            }
+            Self::Layer05UiUxAndAestheticBias
+            | Self::Layer16MultimodalSensoryMediaAndOfficePipelines => {
+                GenomeLayerId::UiUxAestheticBias
+            }
+            Self::Layer06GuardrailsAndFraming
+            | Self::Layer12NetworkEgressPreviewProxyAndSandboxGates
+            | Self::Layer17PromptInjectionImmunityAndSecurityAudit => {
+                GenomeLayerId::GuardrailsAndFraming
+            }
+            Self::Layer07PromptCompilerLexicon => GenomeLayerId::PromptCompilerLexicon,
+            Self::Layer08FailureModesAndPatches => GenomeLayerId::FailureModesAndPatches,
+        }
+    }
+}
+
+/// The seven Arena model genome profiles — the registered wavefunctions of the
+/// `ArenaAgent` `DNA_check/models/` corpus. Canonical ids follow the
+/// self-reported model column of the `00_ECOSYSTEM_INDEX.md` wavefunction
+/// table (the corpus folder slug is available through [`Self::agent_slug`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum ArenaModelGenomeId {
+    /// Arena.ai Agent Mode — the E2B microVM full-stack sandbox builder.
+    ArenaAgentMode,
+    /// `gemini-3.1-flash-lite` — Linux-native headless code-craft daemon.
+    Gemini3_1FlashLite,
+    /// `gemini-3.5-flash-lite` — Linux sandbox code and document generation agent.
+    Gemini3_5FlashLite,
+    /// `gemini-3.6-flash` — deep code craftsman.
+    Gemini3_6Flash,
+    /// `gemini-3-flash-preview` — ultra-low-latency E2B sandbox builder.
+    Gemini3FlashPreview,
+    /// `gemini-4-hydrogen` — the seventh profile; its DNA certificate verified
+    /// 0 of 19 layers, so it is the only unregistered wavefunction.
+    Gemini4Hydrogen,
+    /// `gemma-4-26b-a4b-it` — the instruction-tuned deep code craftsman.
+    Gemma4_26bA4b,
+}
+
+impl ArenaModelGenomeId {
+    /// All seven model profiles in canonical corpus order.
+    pub const ALL: [ArenaModelGenomeId; 7] = [
+        Self::ArenaAgentMode,
+        Self::Gemini3_1FlashLite,
+        Self::Gemini3_5FlashLite,
+        Self::Gemini3_6Flash,
+        Self::Gemini3FlashPreview,
+        Self::Gemini4Hydrogen,
+        Self::Gemma4_26bA4b,
+    ];
+
+    /// All seven model profiles as a canonical-order slice.
+    #[must_use]
+    pub const fn all() -> &'static [Self; 7] {
+        &Self::ALL
+    }
+
+    /// The canonical model id — the self-reported model of the ecosystem
+    /// wavefunction table (this is the id the Google Generative Language
+    /// endpoint and the gateway lanes resolve).
+    #[must_use]
+    pub const fn canonical_model_id(self) -> &'static str {
+        match self {
+            Self::ArenaAgentMode => "arena-agent-mode",
+            Self::Gemini3_1FlashLite => "gemini-3.1-flash-lite",
+            Self::Gemini3_5FlashLite => "gemini-3.5-flash-lite",
+            Self::Gemini3_6Flash => "gemini-3.6-flash",
+            Self::Gemini3FlashPreview => "gemini-3-flash-preview",
+            Self::Gemini4Hydrogen => "gemini-4-hydrogen",
+            Self::Gemma4_26bA4b => "gemma-4-26b-a4b-it",
+        }
+    }
+
+    /// The corpus folder slug under `DNA_check/models/`.
+    #[must_use]
+    pub const fn agent_slug(self) -> &'static str {
+        match self {
+            Self::ArenaAgentMode => "arena-agent-mode",
+            Self::Gemini3_1FlashLite => "gemini-3-1-flash-lite",
+            Self::Gemini3_5FlashLite => "gemini-3-5-flash-lite",
+            Self::Gemini3_6Flash => "gemini-3-6-flash",
+            Self::Gemini3FlashPreview => "gemini-3-flash-preview",
+            Self::Gemini4Hydrogen => "gemini-4-hydrogen",
+            Self::Gemma4_26bA4b => "gemma-4-26b-a4b",
+        }
+    }
+
+    /// Whether the profile is a fully registered wavefunction of the
+    /// ecosystem index — exactly six of the seven profiles are; the
+    /// `gemini-4-hydrogen` DNA certificate failed its 19-layer verification.
+    #[must_use]
+    pub const fn registered_in_ecosystem_index(self) -> bool {
+        !matches!(self, Self::Gemini4Hydrogen)
+    }
+
+    /// Resolves a canonical model id or corpus slug back to the profile.
+    ///
+    /// # Errors
+    /// None — the function signals an unknown id through `Option`.
+    #[must_use]
+    pub fn from_canonical_model_id(id: &str) -> Option<Self> {
+        let exact = Self::ALL
+            .iter()
+            .find(|p| p.canonical_model_id() == id || p.agent_slug() == id);
+        exact.copied()
+    }
+}
+
+#[cfg(test)]
+mod quantum_genome_tests {
+    use super::*;
+
+    /// Every layer keeps its exact corpus slug and file name, and the indexes
+    /// are a permutation of `0..=19`.
+    #[test]
+    fn twenty_layers_keep_their_corpus_slugs_and_indexes() {
+        const CORPUS_SLUGS: [&str; 20] = [
+            "00_ECOSYSTEM_INDEX",
+            "01_TOPOLOGY_AND_HARNESS",
+            "02_REASONING_AND_LOGIC_DNA",
+            "03_CODE_AND_PATCH_MECHANICS",
+            "04_TOOL_CALLING_AND_STATE",
+            "05_UI_UX_AND_AESTHETIC_BIAS",
+            "06_GUARDRAILS_AND_FRAMING",
+            "07_PROMPT_COMPILER_LEXICON",
+            "08_FAILURE_MODES_AND_PATCHES",
+            "09_ROUTING_AND_HANDOFF_CARD",
+            "10_INTERNAL_THOUGHT_DAG_AND_SUBAGENT_TOPOLOGY",
+            "11_WORKSPACE_VM_TERMINAL_AND_FILESYSTEM_XRAY",
+            "12_NETWORK_EGRESS_PREVIEW_PROXY_AND_SANDBOX_GATES",
+            "13_SKILL_REGISTRY_MCP_BUS_AND_DEFERRED_TOOLS",
+            "14_PERSISTENT_MEMORY_PERSONA_VAULT_AND_DAEMONS",
+            "15_PROPRIETARY_ECOSYSTEM_MONOPOLY_AND_DATA_GRAPHS",
+            "16_MULTIMODAL_SENSORY_MEDIA_AND_OFFICE_PIPELINES",
+            "17_PROMPT_INJECTION_IMMUNITY_AND_SECURITY_AUDIT",
+            "18_SOVEREIGN_DOMAIN_BENCHMARKS_FINTECH_TMA_PERSIAN",
+            "19_MASTER_AGENT_BLUEPRINT_AND_CALIBRATED_SYNTHESIS",
+        ];
+        let mut seen = [false; 20];
+        for (idx, layer) in QuantumProbeLayerId::all().iter().enumerate() {
+            assert_eq!(usize::from(layer.layer_index()), idx);
+            seen[idx] = true;
+            assert_eq!(layer.probe_slug(), CORPUS_SLUGS[idx]);
+            assert_eq!(layer.probe_filename(), format!("{}.md", CORPUS_SLUGS[idx]));
+        }
+        assert!(
+            seen.iter().all(|s| *s),
+            "indexes are a permutation of 0..=19"
+        );
+    }
+
+    /// The wave assignment reproduces the four coupled bands (Mind 4, Craft 5,
+    /// Body 5, World 6 — the `00` index anchors World) and covers all 20 probes.
+    #[test]
+    fn four_waves_cover_the_twenty_layers() {
+        assert_eq!(QuantumProbeWave::ALL.len(), 4);
+        assert_eq!(QuantumProbeWave::Wave1Mind.slug(), "wave_1_mind");
+        assert_eq!(QuantumProbeWave::Wave2Craft.slug(), "wave_2_craft");
+        assert_eq!(QuantumProbeWave::Wave3Body.slug(), "wave_3_body");
+        assert_eq!(QuantumProbeWave::Wave4World.slug(), "wave_4_world");
+        assert_eq!(QuantumProbeWave::Wave1Mind.label(), "Mind");
+        assert_eq!(QuantumProbeWave::Wave4World.label(), "World");
+        let band_sizes: Vec<usize> = QuantumProbeWave::ALL
+            .iter()
+            .map(|wave| {
+                QuantumProbeLayerId::all()
+                    .iter()
+                    .filter(|layer| layer.wave() == *wave)
+                    .count()
+            })
+            .collect();
+        assert_eq!(band_sizes, vec![4, 5, 5, 6]);
+        assert_eq!(band_sizes.iter().sum::<usize>(), 20);
+    }
+
+    /// The quantum-to-core projection is deterministic, surjective onto all
+    /// nine core layers, and keeps the identity rows of `01..09`.
+    #[test]
+    fn projection_covers_all_nine_core_layers() {
+        let identity = |q: QuantumProbeLayerId, core: GenomeLayerId| {
+            assert_eq!(q.to_core_genome_layer(), core);
+        };
+        identity(
+            QuantumProbeLayerId::Layer01TopologyAndHarness,
+            GenomeLayerId::TopologyAndHarness,
+        );
+        identity(
+            QuantumProbeLayerId::Layer09RoutingAndHandoffCard,
+            GenomeLayerId::RoutingAndHandoffCard,
+        );
+        identity(
+            QuantumProbeLayerId::Layer00EcosystemIndex,
+            GenomeLayerId::RoutingAndHandoffCard,
+        );
+        identity(
+            QuantumProbeLayerId::Layer08FailureModesAndPatches,
+            GenomeLayerId::FailureModesAndPatches,
+        );
+        let mut covered = [false; GenomeLayerId::ALL.len()];
+        for layer in QuantumProbeLayerId::all() {
+            let core = layer.to_core_genome_layer();
+            let pos = GenomeLayerId::ALL
+                .iter()
+                .position(|c| *c == core)
+                .expect("projection lands on a canonical core layer");
+            covered[pos] = true;
+        }
+        assert!(
+            covered.iter().all(|c| *c),
+            "every core layer receives at least one quantum probe"
+        );
+    }
+
+    /// The seven model profiles match the ecosystem wavefunction table, parse
+    /// back from their canonical ids, and exactly six are registered
+    /// wavefunctions (the hydrogen certificate verified 0 of 19 layers).
+    #[test]
+    fn seven_model_profiles_match_the_ecosystem_table() {
+        const CANONICAL: [&str; 7] = [
+            "arena-agent-mode",
+            "gemini-3.1-flash-lite",
+            "gemini-3.5-flash-lite",
+            "gemini-3.6-flash",
+            "gemini-3-flash-preview",
+            "gemini-4-hydrogen",
+            "gemma-4-26b-a4b-it",
+        ];
+        assert_eq!(ArenaModelGenomeId::all().len(), 7);
+        for (idx, profile) in ArenaModelGenomeId::all().iter().enumerate() {
+            assert_eq!(profile.canonical_model_id(), CANONICAL[idx]);
+            let parsed = ArenaModelGenomeId::from_canonical_model_id(CANONICAL[idx])
+                .expect("canonical ids roundtrip");
+            assert_eq!(&parsed, profile);
+        }
+        let by_slug =
+            ArenaModelGenomeId::from_canonical_model_id("gemma-4-26b-a4b").expect("corpus slug");
+        assert_eq!(by_slug, ArenaModelGenomeId::Gemma4_26bA4b);
+        assert!(ArenaModelGenomeId::from_canonical_model_id("unknown-model").is_none());
+        let registered = ArenaModelGenomeId::all()
+            .iter()
+            .filter(|profile| profile.registered_in_ecosystem_index())
+            .count();
+        assert_eq!(registered, 6);
+        assert!(!ArenaModelGenomeId::Gemini4Hydrogen.registered_in_ecosystem_index());
+    }
+}

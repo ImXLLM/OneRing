@@ -21,6 +21,7 @@ pub mod client;
 pub mod compressor;
 pub mod free_llm_registry;
 pub mod gateway;
+pub mod gemini_adapter;
 pub mod history_repair;
 pub mod media_loop;
 pub mod omni_genome_router;
@@ -54,14 +55,23 @@ pub use gateway::{
     ROUTER9_BASE_URL, SLOT_NAMES, SlotConfig, expand_models_times_keys, looks_broken,
     persian_char_count, strip_fenced_code_blocks,
 };
+pub use gemini_adapter::{
+    API_KEY_HEADER, GENERATIVE_LANGUAGE_BASE_URL, GeminiAdapterError, GeminiAdapterRequest,
+    GeminiFunctionCall, GeminiFunctionDeclaration, GeminiGenerationConfig, GeminiParsedResponse,
+    GeminiPreparedRequest, GeminiRole, GeminiTurn, GeminiWireUsage, build_generate_content_body,
+    endpoint_never_leaks_api_key, extract_think_blocks, generate_content_endpoint,
+    generate_content_endpoint_for_profile, generate_content_headers,
+    parse_generate_content_response, prepare_generate_content,
+};
 pub use history_repair::{
     MAX_A2UI_ATTEMPTS, RepairedMessage, StudioDefect, ToolCallDecl, ToolCallTurn, UNANSWERED,
     is_settled_stream_arg, is_valid_studio_output, repair_unanswered_tool_calls, studio_defects,
     unanswered_tool_calls, validate_and_build_self_healing_feedback,
 };
 pub use omni_genome_router::{
-    CavemanIntensity, DualModeDecision, EngineeringWorkload, GEMINI_ARAGON_MODEL_ID, GenomeError,
-    GenomeLayerId, HandoffPacket, ModelGenomeProfile, ModelSelectionMode, RouterModeError,
+    ArenaModelGenomeId, CavemanIntensity, DualModeDecision, EngineeringWorkload,
+    GEMINI_ARAGON_MODEL_ID, GenomeError, GenomeLayerId, HandoffPacket, ModelGenomeProfile,
+    ModelSelectionMode, QuantumProbeLayerId, QuantumProbeWave, RouterModeError,
     SOVEREIGN_MODEL_DIRS, agent_auto_decision, build_caveman_directive,
     builtin_claude_sonnet_55_extra_profile, builtin_deepseek_32_think_profile,
     builtin_ecosystem_profiles, builtin_gemini_aragon_high_profile,
