@@ -1,38 +1,41 @@
 ===============================================================================
  MAIRON — Sovereign Intelligence, Quantitative Execution & Autonomous Capital OS
- Remediation Seal v3: test-count truth sync 826 -> 828 + fail-closed proof tests
+ Remediation Seal v4: international-English metadata + step6-gate truth fixes
 ===============================================================================
- Packaged: 2026-11-29 · base ab0f129 — surgical patch on Seal v2: adds two
- fail-closed deposit-proof unit tests to crates/server (proof length ceiling,
- hostile-character rejection, malformed txHash -> 400 before any ledger write),
- re-verifies the whole workspace live at exactly 828 passed / 0 failed and
- syncs every shipped test-count reference from 826 to 828 — README badge,
- prose and per-crate table, MAIRON alignment audit, hermes war-room simulation
- engine constants, db wave10 seed row, FounderWarRoomTick +
- WarRoomTickEvent seed cells and the rendered war-room deck — then re-seals
- every tracked file.
+ Packaged: 2026-11-29 · base 137fa99 — surgical patch on Seal v3: purges every
+ Arabic-block escape from the zero-test-coupling static metadata — the 10 crate
+ Cargo.toml description strings, both shipped PWA webmanifests (name,
+ description, shortcuts, lang fa→en, dir rtl→ltr) and all 59 Persian strings
+ plus 2 Persian-bearing keys of railway-env-v1.0.0.json — into clean
+ International English; upgrades the step6-gate row-2.5 identity regex to
+ accept verify_telegram_init_data(?:_at)?\(&init_data (the webhook handler
+ verifies through the injected-clock _at variant) and resyncs its stale
+ kian-server lib threshold 48 -> 138 to the verified per-crate table.
+ Test-coupled artifacts keep their escaped bytes by design
+ (crates/tooling/vault_pro/tests/golden/*.json, fuzz_suite corpus). No runtime
+ behavior changed; the workspace remains at 828 passed / 0 failed.
  1) SCOPE OF THE SEAL
-    Fix 1   crates/server deposits proof validation: 2 new unit tests
-            (136 -> 138) — 128-char ceiling, hostile characters rejected,
-            400 INVALID_REQUEST with zero ledger persistence
-    Fix 2   README test-sum table (badge = prose = per-crate rows = total)
-    Fix 3   crates/hermes war-room simulation engine + crates/db wave10
-            constants synced to the verified 828 total
-    Fix 4   seed/kian-production.db FounderWarRoomTick (0000/0001/0005/0022)
-            + WarRoomTickEvent (0000/0001/0022) counts synced to 828
-    Fix 5   tools/war-room/render_war_room.py template + regenerated
-            byte-identical tools/war-room/war_room.html (828 everywhere)
-
+    Fix 1   10 crate Cargo.toml descriptions -> clean International English
+    Fix 2   apps/web/public/manifest.webmanifest + the DropAgentX product one
+            -> English name/description/shortcuts, lang en, dir ltr
+    Fix 3   railway-env-v1.0.0.json -> 59 English strings + 2 English keys;
+            69-key P0→P5 parity unit test unaffected (keys/order/sentinels
+            byte-identical, verified by parse + order probe)
+    Fix 4   tools/rea/step6-gate.mjs row 2.5 regex accepts the _at variant;
+            kian-server lib threshold 48 -> 138 tests
  2) VERIFICATION RESULTS (this seal)
-    cargo test --workspace                 -> 828 passed / 0 failed (exit 0)
-    per-crate rows sum (README table)      -> 265+103+77+138+55+55+42+23+14+13+43 = 828
-    render_war_room.py --check             -> exit 0 (byte-identical)
-    SQLite integrity_check                 -> ok; 0 '826' cells left in
-                                             FounderWarRoomTick/WarRoomTickEvent
-    MANIFEST completeness                  -> 0 unlisted / 0 mismatches
-
+    Arabic-block scan of scoped metadata   -> 0 chars / 0 \u06 escapes in
+                                             all 14 changed files
+    10/10 Cargo.toml tomllib parse         -> valid TOML
+    railway-env json parse                 -> valid; 69 env keys; P0→P5 order
+                                             + KIAN_DEV_MODE=0 + admin-key
+                                             placeholder sentinels intact
+    2/2 webmanifests json parse            -> valid
+    node --check tools/rea/step6-gate.mjs  -> syntax OK
+    row-2.5 regex vs live bot.rs           -> matches
+                                             verify_telegram_init_data_at(&init_data
+    MANIFEST completeness                  -> 706 entries / 0 mismatches
  3) ARTIFACT SHA-256 — EVERY TRACKED FILE (grouped by area)
-
     ── repository root (30 files)
     6ad5538644789372404f5222c4224ee000be61c39eff2387aa1455e8baa86855  .dockerignore
     1f98bc5873749c9d28c7b50265ed4867627ead377a5eddb152b2177c244060c5  .env.example
@@ -54,7 +57,7 @@
     1db7aaef3dca38335654d5e61ec57e470aed850151dbdcfd00799849a1e3e076  pnpm-lock.yaml
     cfa5ff1eff2a964bdb221f8212c57a4bcc1dde5f3e4d613909db1ae100e3ed74  pnpm-workspace.yaml
     e1b62bc4aa38363f800e95ce759ba0118a3386f1b27361e2a0105c6bf8f59324  railpack.json
-    369f096483d76d21b8c12b94c2ffc0808f4feea11d598bda2fd6e99a30fadb85  railway-env-v1.0.0.json
+    ffc36b76d018fa4a217d59314e9c7d1e81679f978046e671fd713a96bc30e1ce  railway-env-v1.0.0.json
     d7f2a105517ed7a696a1e8cc705e1e905cf205423783f03666845a9b99cd061b  railway.env.example
     7dcd07cf413c4d8c75d04852dd9476b7bc99f7adb447cb2573f601db0f6dd9df  railway.json
     cd9ac38abaa52d65130a064a7f70f655299406745313a9107751a29985c21805  rea-scorecard.json
@@ -263,7 +266,7 @@
     6f31b25234b02bbed1cf0042420835d81d2b62d59653ddf1e39b68a715ffa852  apps/web/public/icons/icon-64.png
     1fc902ab267c382b0c7181dda988675bbe88a36403c1445e9d17e67cffa04b20  apps/web/public/icons/maskable-512.png
     bf6cf2bd0566f9c54fbe316820f9010ec833462990c475efd8cebebe011b3cb6  apps/web/public/logo-badge.png
-    e3e7f1a7e06b287947252cf7cc08a1116058d947270ec36aab3886cd86771c16  apps/web/public/manifest.webmanifest
+    3c1fd29510650688431b1b193cdfa614588e5308689c1f79e0b4f5b63b87591d  apps/web/public/manifest.webmanifest
     2d8e9cfc8700ed98ef31fb09378ddc719209e82139dee741f26dbde0828b8d89  apps/web/public/mascot.png
     be3f0a76c49a06f5db0784ff1b356e2738f637c3dfc18af6e32b8a842c788691  apps/web/public/og-image.png
     393f329ebf896ddc9cbe1de8f88a4f7d774c76488af755a0b128e445b6c9c740  apps/web/public/products/trinity/dropagentx/admin.html
@@ -311,7 +314,7 @@
     0a1f7add5732c5a52c2c8cf237879039c6dfd224cb468cad833f0e8a4c053971  apps/web/public/products/trinity/dropagentx/links.html
     3c5b45ae8e6a36f025f9358a4256fe49666c7c292625eed6f30c40566b7b1fae  apps/web/public/products/trinity/dropagentx/live.html
     5b32d632f5536813ba66ab02670ca610cb670be1f379e7012bec9bdb6ddc0384  apps/web/public/products/trinity/dropagentx/login.html
-    e8016b7d14b1d29548800c96748ab1a73efcba319fd35b7ae399b7eb2cb0e2a8  apps/web/public/products/trinity/dropagentx/manifest.webmanifest
+    beb3f2eba1e2eb01fd99ce7b51a018b2330c39c0d115f5ac109bdc875017bbd7  apps/web/public/products/trinity/dropagentx/manifest.webmanifest
     50932ff2408b81a7eb9fe06fca77af15128b5d077b3eef5e09f8b8e1cd1baf31  apps/web/public/products/trinity/dropagentx/offline.html
     ff845ff0dbfbe2003d96651a2a55bcb1a24e2850c81819625e5f2341cf2e51db  apps/web/public/products/trinity/dropagentx/senpai/app.css
     7ecd925846bac1db1067cddee2955cfd6f683a2a8060a943604cc57e575e8626  apps/web/public/products/trinity/dropagentx/senpai/app.html
@@ -366,14 +369,14 @@
     77cd8c6ba32f0928eea0989b4bd2f9a4beb858504f673ca614b7ccd12d1ab46e  contracts/base/ZeroXKiaToken.sol
 
     ── crates (246 files)
-    b291cbe8e322965fbbc8db2230f0774546e7eb60298663b7bd90b4abc7579cb9  crates/agents/Cargo.toml
+    65cbf10168143a977015df6d45f00fe6ac9e30655a0904e029988d9c0018ce2c  crates/agents/Cargo.toml
     a501d8f2dded130d7ed7b10d47d4a3d71ed197524a753b2b86ab944bf0e9a253  crates/agents/src/agent_reach.rs
     413f6ce5566ed936f9103a8eadee846f70c396a6b7634531596e2fe1217ccf82  crates/agents/src/card.rs
     d6f163b1df64021bac1d7333e6f975bd71d7f12db43be05a0297f752d23bd9e6  crates/agents/src/kya.rs
     cfbdf072a47e7209f1c17532bbc1761491fce3a1ca7846c95e8b1c60db37cab1  crates/agents/src/lib.rs
     61f32ada1ab1c0aaaa93c2a0846545d90f7758694fc9c708f0997ff7fd388b3f  crates/agents/src/mcp.rs
     146582b76de3a04ba981deee2bf039ba31de830b0971b136cfb92199fc68c19c  crates/agents/src/roles.rs
-    57b13653ef283fe6837a7cbbf393869e5482feed1f5cf52e5cc83206d1ec0418  crates/ai/Cargo.toml
+    f0437db1e690e0fbc71359daa4250575a08cca8e35f8afe34481bbdef7a25561  crates/ai/Cargo.toml
     dcd561d82925c2403800c32132d8e2c1978cf4566893b94dd7737dc1e29c91a0  crates/ai/src/budget.rs
     7697234723c3445fe810c1503041419cbf63980290d424d8662ebd8ffe71732f  crates/ai/src/client.rs
     f901a6d3030549ecff301725504eaae0c0f3b89d96eccdbb12f9ebea29baada3  crates/ai/src/compressor.rs
@@ -398,7 +401,7 @@
     190be1a4e89e891b4662d2795360437f7aeb6d5051b3e155301d9624aee1181e  crates/bot/src/sovereign.rs
     69d9e477dceaca04df9029516168318d00f0ef11bcd5a5d46f25e3cdc0a37067  crates/bot/src/telegram_api9.rs
     ff19bd920302ced3c437f68c6a1e2680e6d30cc34963b4e3319ca1e9edc624dd  crates/bot/src/update.rs
-    420f7a4b035b4faca3b5a5975fa701b6868dee67a6d0f0d24cf9adb4744ede82  crates/contracts/Cargo.toml
+    4e92478369e81c5e571306e2d6ac9354fae38769ba06ee3e5fd0923e60535b57  crates/contracts/Cargo.toml
     5979e2ff887661aac1bba2300169f8a3712b460ec290913a1108dd9e16d1ece3  crates/contracts/src/accounts.rs
     57935e1f6ce4f9c1ce914fe4c08b74f943e5bdd5dd9d3845c6764e08c47d3872  crates/contracts/src/arda.rs
     31c8b5f4d47dc0f93653585b29d5fc461476f15276f6dd9c12f88f507eaa72fc  crates/contracts/src/auth.rs
@@ -423,7 +426,7 @@
     f424dad9ba9d221938224281e42cf13795afde08fc707d0e172e1fb6f6d9e83c  crates/contracts/src/wallet.rs
     7ff73ad192d4bd7807492a72100f5c79b15b3ff303d7dd14070b533f8822ceb6  crates/contracts/src/wave10.rs
     91f878a342029b8cb05637736346749a341e4bb77929103dc1ef5354cadf735d  crates/contracts/src/wave9.rs
-    daee383537ff092b661549255fc10f1d79e0698d2eefecaa75287829afa23096  crates/db/Cargo.toml
+    4732477c5dacff94982ccc196e879a89301bd013e302882ffa038021a99964e6  crates/db/Cargo.toml
     31eabdb9ce2f7d9c7f29cc50b84752de1fd77511928fa5115add1362bf32689e  crates/db/build.rs
     f2180967d2eb6ae7b8bbf239b25ffa1152f8a94005e01803b104e941bd0b7726  crates/db/migrations/0001_init.sql
     6382dd3c9d207a3ad63758d2bc606c59b9addd2055cf99ec6e3eda4a7a27914c  crates/db/migrations/0002_m3_sessions.sql
@@ -461,7 +464,7 @@
     a5223b18a664bb22b65eaa8049d7c41b7e2c698b90a35d20001bebc0307af0f8  crates/db/src/wave10.rs
     83a0e06baccf04e177b3febaf5f176bfb60e67dec9aff7f83d4546d9b9eaf2ae  crates/db/src/wave9.rs
     5c0d6e929cf62c67f8413a7ce73b22cf44467d2cfa9edfea826c2c3bce58fc29  crates/db/src/wire.rs
-    30c3b9c4865e17c6e99268ede07c52854691a85c336a1616fa616b1e288cde07  crates/domain/Cargo.toml
+    274d7fd7bb7169e64916114936d0f87828eb76863531b3d69e510911aa44c6cf  crates/domain/Cargo.toml
     4bef0b398039b7aa8f897e4d8bae61ae6a154f3583285baf0e4cf6270a175286  crates/domain/src/cas.rs
     aad52628ceb4c3e2aa0a2973e138604949a8b140b814dd2bf2616ae5b7dcf39d  crates/domain/src/charter.rs
     3d4757be53ccf836223569640a826a260a5a61c4fe04c988569c283911ee9475  crates/domain/src/errors.rs
@@ -473,7 +476,7 @@
     90650c95d06e33700e11d99e18ef2052b3ad6d7fd40dbc629124e61f15612cae  crates/domain/src/money.rs
     c1cc7832aff8730dc128c8e4545d8f0251d380915420f78f5453824004b19d79  crates/domain/src/viral_ranker.rs
     8367a9d49d571a35fe6100ba515037566733420fac7d353e181d344f1cd88b53  crates/domain/tests/properties.rs
-    7ef70121a3f7fa9ac9f9cd788efbe0f9dcf958fce9b4b0579a114d67c531e819  crates/hermes/Cargo.toml
+    335021ae29cac340032d131ace2e26c6c9590deb7f5c90ccf065f122b80e5503  crates/hermes/Cargo.toml
     8d5a3708e45c81dbfc70355a3363add7f7bf95b838aae49a0d59735ee0b013c2  crates/hermes/KIA-BRAIN-OS/14_OMNI_STUDIO_AND_ADAPTIVE_UX.md
     36d072ce7125a004849aef2ed755e84bdac03d02b89d6d217a05d25bbe5627ad  crates/hermes/KIA-BRAIN-OS/15_CCXT_AND_VIBE_TRADING_QUANT_ENGINE.md
     3d85cc129b35eb7020dd81de2aa0cef777b8302888a095617ef8698b8f509d5c  crates/hermes/KIA-BRAIN-OS/16_QUAD_MODEL_GENOME_AND_BASE_TREASURY.md
@@ -504,7 +507,7 @@
     e2de72f3b3fc6a82520b60c47cfcd3cfa8297886647edecc3cce4702163541af  crates/hermes/src/vibe_trading_engine.rs
     c3ccedbb48a77324fa25c17c110efe7d16bdc195b1f58a89ee4f4bbd1290c2d2  crates/hermes/src/war_room_simulation_engine.rs
     9120819a400c4bacd07565d16cd6ef745ec04658ee59047a33e7ddb76805c3c1  crates/hermes/tests/properties.rs
-    45390b9b9cdb5d5f18486d827761d63c24b4d4891cce9ead2a0c0deb3009484c  crates/nation/Cargo.toml
+    95aaef31d51f4a8940f5ea4e3d4b2f719c26214a74ac1065975ca13a5daa615a  crates/nation/Cargo.toml
     e5ce8abd99aec601a166ddc92452049ab58808f17e083e67dbbb7b5274cd9e0d  crates/nation/src/lib.rs
     488cc4ba31d92077e3117d3a61263ec5e7799da070c37a0e43dae16ac03c19f1  crates/server/Cargo.toml
     d1e8a64f3e2f2dc8d3c9deb7ce3f2ea434f102fa4360956dab6806b4e68a649d  crates/server/src/config.rs
@@ -538,7 +541,7 @@
     647e4f0824619d633151f4fb39984d1e4b91cfc2b6d45d5c14094b751b807c37  crates/server/src/state.rs
     5e02f787259b2e8884b7654ab387eb77bc9c68b99b04ae967ae599f5ffb50b82  crates/server/src/views.rs
     7aabc5478c5354286abef4de55ca4dda8816426266b6aadc116bece53f2a6d19  crates/server/tests/m2_gateway_tests.rs
-    013e8a30f2dab30c31a70e4a4b5419f8d96507c3f0577747fece311e3cfa2085  crates/tooling/Cargo.toml
+    4aee455684509604f587c12ceb331452d7beaa9fd3fba497d773c2da83e534bb  crates/tooling/Cargo.toml
     1ba4bd98f33c69129863ab45b767646e6d59c1b77fa74897ab2fbb2fd0282c22  crates/tooling/fuzz_suite/Cargo.toml
     c3ab4494199d8778c1c6d75fb8fb615d0d93da174534caa650bf43aea3999181  crates/tooling/fuzz_suite/corpus/fuzz_ai_chat/seed1.json
     21719eeb00e3962c1393f887656be4149a239e721f4efaa0ef1b85ed544fdcc4  crates/tooling/fuzz_suite/corpus/fuzz_create_escrow/seed1.json
@@ -548,7 +551,7 @@
     96493ff8c4b39b38f81057eeb4c4466706d599ab45aa2f121d9a003cf57a9255  crates/tooling/fuzz_suite/fuzz_targets/fuzz_mint_request.rs
     aaf553d024c790c81340150b4953792ec2e5cf211b9b36edd3829f04c912c397  crates/tooling/src/lib.rs
     c64bd4bb4c556feba304360ac8df2c35c24e0fff67686a34072e56f43c5e27e6  crates/tooling/src/mutation.rs
-    86552ee9fa792349b9a174cb34bca70bdea7349ad3e924b13c5b283ece569b3f  crates/tooling/vault_pro/Cargo.toml
+    01c2c7f8696928a6ce2cdc66951237d5beee82b1194947f2b2c10c22b954ada7  crates/tooling/vault_pro/Cargo.toml
     9db0a4d516d5f99cef9ae70bc6f949b8e19d09d9e8c92dfe8b7cdd90462dbb27  crates/tooling/vault_pro/src/bin/audit-ledger.rs
     0c7211121ec723e3f9272177387091bcc887fabe654b306ae882ccbe8b1bb087  crates/tooling/vault_pro/src/bin/dual-run.rs
     55fbaa6d33ef9d1681a9b7f182d834132432b8114d3f7666e6a4b246faee18e5  crates/tooling/vault_pro/src/bin/genesis-proof.rs
@@ -607,7 +610,7 @@
     19cb1fe8401a7ff4adf960f62de2655049d91d823b09e8b7647fe7bf28aa8c3a  crates/tooling/vault_pro/tests/golden/unknown_route_envelope.json
     61c15422704129ae24b7134dcf2a0be637ec145d83c26fe3a7efdace23715d62  crates/tooling/vault_pro/tests/parity_replay.rs
     5893f35710566ed1b2fe110607ac02f4faff2f477ceac832b4c9d7eab314db90  crates/tooling/vault_pro/tests/properties.rs
-    ade6dd2394afa3b93e62d1b520155f3b0efec42bb148c0d581106dfdf06f7089  crates/wallet/Cargo.toml
+    fdf0085fff96d1229ec90d7e0d813245d7a27f8f83d44e0c3668bfaa3e14e04c  crates/wallet/Cargo.toml
     a11a8f8996a44758405ccbfb88ca63acfba4ee565fa9a204a72453670776fff3  crates/wallet/src/base_treasury.rs
     afe7433c49384cb0a8c24ca144a8fd08c550ea8815e704d4647f73c05040389f  crates/wallet/src/ccxt_core.rs
     aacbd9f8d8e86256a476e8aad9e3c8226db18c3a855fd1e3259fc042c7cb445c  crates/wallet/src/lib.rs
@@ -763,7 +766,7 @@
     5776ef120ccd11de90308e19630232a862cd412b970ed5677056efa1e2044b92  tools/rea/release-exposure.mjs
     d966aa89ce5d8911124265c441ba1b5db931671664ef31fa47a684938b980b0e  tools/rea/step4-gate.mjs
     6079b235858aa10954db9bedfa3b6950ca23f26becfcdda0d54c7464c4dd018e  tools/rea/step5-gate.mjs
-    4d9ecc53688515a77b644a014fd0a2a75f73984c2905b428c0d20e1803fd3696  tools/rea/step6-gate.mjs
+    dcd08b72e51317e3202539ce4013bba872c54febb649a9a7cd3f607a6740b961  tools/rea/step6-gate.mjs
     e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  tools/seeds/.gitkeep
     555b6732fbdd612b3fcec2909533f9f66018a30e62ed5115f2cadccc8b909622  tools/telegram/make-init-data.mjs
     7174ca85b24c518368e19899aecfb112a293ec020a880f8760d942c03829791f  tools/war-room/render_war_room.py

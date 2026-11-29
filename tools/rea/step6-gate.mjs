@@ -103,7 +103,7 @@ say("════ 2) identity — single official path (mint → verify HMAC) �
     /\/api\/v1\/auth\/telegram/.test(kernelHttp) && /build_bot_init_data/.test(kernelHttp));
   const serverBot = read("crates/server/src/handlers/bot.rs");
   check("webhook shell verifies minted initData through official verify",
-    /verify_telegram_init_data\(&init_data/.test(serverBot) && /build_bot_init_data/.test(serverBot));
+    /verify_telegram_init_data(?:_at)?\(&init_data/.test(serverBot) && /build_bot_init_data/.test(serverBot));
   check("no X-KIAN-Key / admin path anywhere in kian-bot",
     !/X-KIAN-Key|admin_key|\/admin\//.test(read("crates/bot/src/lib.rs") + read("crates/bot/src/kernel_http.rs") + read("crates/bot/src/shell.rs") + read("crates/bot/src/port.rs")));
   check("no new identity endpoint on the kernel (only /auth/telegram)",
@@ -144,7 +144,7 @@ say("════ 4) whole-workspace tests green ════");
   const failed = [...t.out.matchAll(/test result: FAILED/g)].length;
   const err = /error\[E|error: could not compile/.test(t.out);
   check("cargo test --workspace", !err && failed === 0, `${passed} tests passed, ${failed} failing suites`);
-  check("server integration surface covers M6 flows", /48 passed/.test(t.out), "kian-server lib = 48 tests");
+  check("server integration surface covers M6 flows", /138 passed/.test(t.out), "kian-server lib = 138 tests");
 }
 say("");
 
