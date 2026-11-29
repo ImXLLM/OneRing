@@ -209,7 +209,10 @@ impl std::fmt::Display for HudError {
             Self::EmptyRepoName => write!(f, "repo name is empty — cannot synthesize a HUD preset"),
             Self::UnknownPreset { slug } => write!(f, "unknown HUD preset slug: {slug}"),
             Self::DurationOutOfRange { duration_sec } => {
-                write!(f, "duration {duration_sec}s is outside 1..={MAX_DURATION_SEC}")
+                write!(
+                    f,
+                    "duration {duration_sec}s is outside 1..={MAX_DURATION_SEC}"
+                )
             }
             Self::InvalidFrameGeometry {
                 width,
@@ -384,17 +387,21 @@ pub fn fibonacci_shell(n: usize, radius: f64) -> Vec<(f64, f64, f64)> {
         let y = 1.0 - (2.0 * (f64::from(i as u32) + 0.5)) / f64::from(n as u32);
         let ring = (1.0 - y * y).max(0.0).sqrt();
         let theta = golden_angle * f64::from(i as u32);
-        out.push((theta.cos() * ring * radius, y * radius, theta.sin() * ring * radius));
+        out.push((
+            theta.cos() * ring * radius,
+            y * radius,
+            theta.sin() * ring * radius,
+        ));
     }
     out
 }
 
 /// Pin the callouts to fixed mesh indices (D11 cure).
 const CALLOUT_BINDINGS: [(u32, u32); 4] = [
-    (0, 0),     // TRINITY_MAIRON — the first node of the outer shell
-    (0, 45),    // MCP_GATEWAY — outer shell
-    (1, 30),    // BASE_8453 — inner shell
-    (1, 60),    // CCXT_QUANT — inner shell
+    (0, 0),  // TRINITY_MAIRON — the first node of the outer shell
+    (0, 45), // MCP_GATEWAY — outer shell
+    (1, 30), // BASE_8453 — inner shell
+    (1, 60), // CCXT_QUANT — inner shell
 ];
 
 /// The complete two-shell 180-node mesh + connected callouts — always this exact output.
@@ -438,12 +445,19 @@ pub fn hud_mesh_nodes() -> Vec<HudNodeGeometry> {
 
 /// Mesh edges — for each node, 3 nearest same-shell neighbors + 8 deterministic
 /// inter-shell bridges. Pairs are deduped (a < b). Deterministic and RNG-free.
-#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_precision_loss)]
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::cast_precision_loss
+)]
 #[must_use]
 pub fn hud_mesh_edges(nodes: &[HudNodeGeometry]) -> Vec<HudEdgeGeometry> {
     let mut seen = std::collections::BTreeSet::new();
     let mut edges = Vec::new();
-    let link = |a: u32, b: u32, seen: &mut std::collections::BTreeSet<(u32, u32)>, edges: &mut Vec<HudEdgeGeometry>| {
+    let link = |a: u32,
+                b: u32,
+                seen: &mut std::collections::BTreeSet<(u32, u32)>,
+                edges: &mut Vec<HudEdgeGeometry>| {
         let (lo, hi) = if a < b { (a, b) } else { (b, a) };
         if lo != hi && seen.insert((lo, hi)) {
             edges.push(HudEdgeGeometry { a: lo, b: hi });
@@ -682,8 +696,7 @@ fn resolve_accent(repo_name: &str, accent: Option<&str>) -> Result<String, HudEr
         return Ok(format!("#{}", hex.chars().take(6).collect::<String>()).to_uppercase());
     };
     let body = raw.strip_prefix('#').unwrap_or(raw);
-    let valid = (body.len() == 3 || body.len() == 6)
-        && body.chars().all(|c| c.is_ascii_hexdigit());
+    let valid = (body.len() == 3 || body.len() == 6) && body.chars().all(|c| c.is_ascii_hexdigit());
     if !valid {
         return Err(HudError::InvalidAccentHex {
             value: raw.to_owned(),
@@ -1042,10 +1055,15 @@ pub fn build_neural_hud_html_bundle(
         })).collect::<Vec<_>>(),
         "edges": edges.iter().map(|e| serde_json::json!([e.a, e.b])).collect::<Vec<_>>(),
     });
-    let phases_json = serde_json::json!(phases.iter().map(|p| serde_json::json!({
-        "index": p.index, "title": p.title,
-        "start_sec": p.start_sec, "end_sec": p.end_sec,
-    })).collect::<Vec<_>>());
+    let phases_json = serde_json::json!(
+        phases
+            .iter()
+            .map(|p| serde_json::json!({
+                "index": p.index, "title": p.title,
+                "start_sec": p.start_sec, "end_sec": p.end_sec,
+            }))
+            .collect::<Vec<_>>()
+    );
     let callout_nodes: Vec<u32> = nodes
         .iter()
         .filter(|n| n.label.is_some())
@@ -1212,7 +1230,12 @@ pub fn build_ffmpeg_mjpeg_pipe_command(
     ];
     if let Some(audio) = audio_input {
         argv.extend(["-i".to_owned(), audio.to_owned()]);
-        argv.extend(["-map".to_owned(), "0:v:0".to_owned(), "-map".to_owned(), "1:a:0".to_owned()]);
+        argv.extend([
+            "-map".to_owned(),
+            "0:v:0".to_owned(),
+            "-map".to_owned(),
+            "1:a:0".to_owned(),
+        ]);
     }
     argv.extend([
         "-c:v".to_owned(),
@@ -1229,7 +1252,13 @@ pub fn build_ffmpeg_mjpeg_pipe_command(
         spec.fps.wire_id().to_owned(),
     ]);
     if audio_input.is_some() {
-        argv.extend(["-c:a".to_owned(), "aac".to_owned(), "-b:a".to_owned(), "192k".to_owned(), "-shortest".to_owned()]);
+        argv.extend([
+            "-c:a".to_owned(),
+            "aac".to_owned(),
+            "-b:a".to_owned(),
+            "192k".to_owned(),
+            "-shortest".to_owned(),
+        ]);
     }
     argv.extend([
         "-movflags".to_owned(),
@@ -1317,9 +1346,15 @@ mod tests {
             assert_eq!(phases[3].title, "PHASE 04 // MAIRON 100/100 SEALED");
             assert!((phases[0].start_sec - 0.0).abs() < f64::EPSILON);
             for pair in phases.windows(2) {
-                assert!((pair[0].end_sec - pair[1].start_sec).abs() < 1e-9, "contiguous");
+                assert!(
+                    (pair[0].end_sec - pair[1].start_sec).abs() < 1e-9,
+                    "contiguous"
+                );
             }
-            assert!((phases[3].end_sec - f64::from(duration)).abs() < 1e-9, "covers end");
+            assert!(
+                (phases[3].end_sec - f64::from(duration)).abs() < 1e-9,
+                "covers end"
+            );
         }
     }
 
@@ -1334,16 +1369,24 @@ mod tests {
 
     #[test]
     fn html_embeds_cached_geometry_without_layout_reads() {
-        let bundle =
-            build_neural_hud_html_bundle(&preset("trinity-5model-genome"), &HudRenderSpec::default())
-                .expect("bundle");
-        assert!(bundle.html.contains("window.__KIA_HUD_GEO"), "cached geometry");
+        let bundle = build_neural_hud_html_bundle(
+            &preset("trinity-5model-genome"),
+            &HudRenderSpec::default(),
+        )
+        .expect("bundle");
+        assert!(
+            bundle.html.contains("window.__KIA_HUD_GEO"),
+            "cached geometry"
+        );
         assert!(bundle.html.contains("window.seekTo"), "deterministic seek");
         assert!(
             !bundle.html.contains("getBoundingClientRect"),
             "D01: render loop must never read layout"
         );
-        assert!(bundle.html.contains("__KIA_HUD_SIGNATURE") || bundle.html.contains(NEURAL_HUD_SIGNATURE));
+        assert!(
+            bundle.html.contains("__KIA_HUD_SIGNATURE")
+                || bundle.html.contains(NEURAL_HUD_SIGNATURE)
+        );
     }
 
     #[test]
@@ -1360,8 +1403,14 @@ mod tests {
             !bundle.html.contains("</script><script>alert(1)</script>"),
             "raw payload must never survive"
         );
-        assert!(!bundle.html.contains("& <boom>"), "raw ampersand/angle text escaped");
-        assert!(bundle.html.contains("&lt;/script&gt;"), "escaped form present in title/badge");
+        assert!(
+            !bundle.html.contains("& <boom>"),
+            "raw ampersand/angle text escaped"
+        );
+        assert!(
+            bundle.html.contains("&lt;/script&gt;"),
+            "escaped form present in title/badge"
+        );
     }
 
     #[test]
@@ -1370,9 +1419,15 @@ mod tests {
             .expect("bundle");
         assert!(bundle.webaudio_enabled);
         for hz in ["55", "82.41", "110", "1046.5", "1567.98"] {
-            assert!(bundle.html.contains(hz), "frequency {hz} must appear in synth config");
+            assert!(
+                bundle.html.contains(hz),
+                "frequency {hz} must appear in synth config"
+            );
         }
-        assert!(bundle.html.contains("AudioContext"), "live synth path present");
+        assert!(
+            bundle.html.contains("AudioContext"),
+            "live synth path present"
+        );
     }
 
     #[test]
@@ -1391,7 +1446,10 @@ mod tests {
             pos_limiter > pos_amix,
             "D05: limiter must be appended AFTER amix+afade"
         );
-        assert!(cmd.filter_complex.ends_with(&format!("{MASTER_LIMITER}[aout]")));
+        assert!(
+            cmd.filter_complex
+                .ends_with(&format!("{MASTER_LIMITER}[aout]"))
+        );
         assert!((cmd.fade_out_start - 58.8).abs() < 1e-9);
     }
 
@@ -1399,8 +1457,16 @@ mod tests {
     fn audio_command_uses_four_mixed_inputs_and_covers_frequencies() {
         let cmd = build_ffmpeg_hud_audio_command(90).expect("audio cmd");
         assert!(cmd.filter_complex.contains("amix=inputs=4"));
-        for hz in ["frequency=55", "frequency=82.41", "frequency=110", "frequency=1046.5"] {
-            assert!(cmd.filter_complex.contains(hz), "sub-bass/radar source {hz}");
+        for hz in [
+            "frequency=55",
+            "frequency=82.41",
+            "frequency=110",
+            "frequency=1046.5",
+        ] {
+            assert!(
+                cmd.filter_complex.contains(hz),
+                "sub-bass/radar source {hz}"
+            );
         }
         assert_eq!(cmd.argv.first().map(String::as_str), Some("ffmpeg"));
         let err = build_ffmpeg_hud_audio_command(0).unwrap_err();
@@ -1418,7 +1484,10 @@ mod tests {
         let argv = build_ffmpeg_mjpeg_pipe_command(&spec, Some("hud_audio.wav")).expect("cmd");
         assert!(argv.contains(&"720x1280".to_owned()));
         assert!(argv.contains(&"24".to_owned()));
-        let fast = argv.iter().position(|a| a == "-movflags").expect("faststart");
+        let fast = argv
+            .iter()
+            .position(|a| a == "-movflags")
+            .expect("faststart");
         assert_eq!(argv[fast + 1], "+faststart", "D07: moov atom front-loaded");
         assert!(argv.contains(&"1:a:0".to_owned()), "audio muxed from wav");
     }
@@ -1435,8 +1504,7 @@ mod tests {
                 fps: HudFps::Sixty,
                 duration_sec: 30,
             };
-            let argv =
-                build_ffmpeg_mjpeg_pipe_command(&spec, Some("hud_audio.wav")).expect("cmd");
+            let argv = build_ffmpeg_mjpeg_pipe_command(&spec, Some("hud_audio.wav")).expect("cmd");
             assert!(argv.contains(&want.to_owned()), "true FullHD {want}");
             assert!(argv.contains(&"60".to_owned()));
             assert!(argv.contains(&"libx264".to_owned()));
@@ -1456,10 +1524,22 @@ mod tests {
     #[test]
     fn frame_size_invariants_hold_for_all_four_combos() {
         let combos = [
-            (HudResolution::Hd720, HudAspect::NineBySixteen, (720u32, 1280u32)),
+            (
+                HudResolution::Hd720,
+                HudAspect::NineBySixteen,
+                (720u32, 1280u32),
+            ),
             (HudResolution::Hd720, HudAspect::SixteenByNine, (1280, 720)),
-            (HudResolution::FullHd1080, HudAspect::NineBySixteen, (1080, 1920)),
-            (HudResolution::FullHd1080, HudAspect::SixteenByNine, (1920, 1080)),
+            (
+                HudResolution::FullHd1080,
+                HudAspect::NineBySixteen,
+                (1080, 1920),
+            ),
+            (
+                HudResolution::FullHd1080,
+                HudAspect::SixteenByNine,
+                (1920, 1080),
+            ),
         ];
         for (res, aspect, want) in combos {
             let spec = HudRenderSpec {
@@ -1510,8 +1590,7 @@ mod tests {
         assert!(a.accent_hex.starts_with('#'));
         assert!(!a.node_labels.is_empty() && a.node_labels.len() <= 4);
         // A valid explicit color is kept; an invalid one is rejected
-        let c =
-            synthesize_custom_repo_hud_preset("repo-x", "", Some("#0Af")).expect("ok");
+        let c = synthesize_custom_repo_hud_preset("repo-x", "", Some("#0Af")).expect("ok");
         assert_eq!(c.accent_hex, "#00AAFF", "3-digit hex expands");
         assert_eq!(c.tagline, "Custom repo neural telemetry", "default tagline");
         assert_eq!(
@@ -1546,6 +1625,9 @@ mod tests {
         assert!(!encoded.contains('&'));
         assert!(!encoded.contains('\u{2028}'));
         let back: serde_json::Value = serde_json::from_str(&encoded).expect("still valid JSON");
-        assert_eq!(back["title"], "</script>&<b>x</b>", "payload survives JSON-wise");
+        assert_eq!(
+            back["title"], "</script>&<b>x</b>",
+            "payload survives JSON-wise"
+        );
     }
 }

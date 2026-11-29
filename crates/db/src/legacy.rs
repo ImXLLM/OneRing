@@ -8,8 +8,8 @@
 use crate::error::{DbError, DbResult};
 use crate::genesis::{LegacyProductRow, LegacyUserRow};
 use sqlx::{
-    sqlite::{SqliteConnectOptions, SqlitePoolOptions},
     Row,
+    sqlite::{SqliteConnectOptions, SqlitePoolOptions},
 };
 
 /// The complete snapshot read from legacy — input to migration and the genesis plan.
@@ -86,5 +86,9 @@ pub async fn read_legacy(path: &str) -> DbResult<LegacySnapshot> {
         .get("c");
 
     pool.close().await;
-    Ok(LegacySnapshot { users, products, tx_count })
+    Ok(LegacySnapshot {
+        users,
+        products,
+        tx_count,
+    })
 }

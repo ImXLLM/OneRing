@@ -5,13 +5,14 @@ use crate::migrate::migrate_legacy;
 use crate::store::{ApplyOptions, CommandOutcome, V3Store};
 use crate::{genesis_proof, read_legacy};
 use kian_domain::{
-    create_escrow, deliver_escrow, fund_escrow, release_escrow, AccountKind, CreateEscrowCommand,
-    DeliverEscrowCommand, Din, DomainErrorCode, DomainEvent, EscrowRefCommand, PostCommand,
-    Posting, ReleaseEscrowCommand, TransactionPostedEvent, MINT_ACCOUNT_ID, TREASURY_ACCOUNT_ID,
+    AccountKind, CreateEscrowCommand, DeliverEscrowCommand, Din, DomainErrorCode, DomainEvent,
+    EscrowRefCommand, MINT_ACCOUNT_ID, PostCommand, Posting, ReleaseEscrowCommand,
+    TREASURY_ACCOUNT_ID, TransactionPostedEvent, create_escrow, deliver_escrow, fund_escrow,
+    release_escrow,
 };
 use sqlx::{
-    sqlite::{SqliteConnectOptions, SqlitePoolOptions},
     Row,
+    sqlite::{SqliteConnectOptions, SqlitePoolOptions},
 };
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -22,7 +23,10 @@ const AT: &str = "2026-11-11T10:00:00.000Z";
 fn temp_path(tag: &str) -> PathBuf {
     static N: AtomicU32 = AtomicU32::new(0);
     let n = N.fetch_add(1, Ordering::Relaxed);
-    std::env::temp_dir().join(format!("kian-db-test-{}-{tag}-{n}.sqlite", std::process::id()))
+    std::env::temp_dir().join(format!(
+        "kian-db-test-{}-{tag}-{n}.sqlite",
+        std::process::id()
+    ))
 }
 
 async fn fresh_store() -> V3Store {
@@ -40,7 +44,11 @@ fn tx_posted_event(tx: &kian_domain::PostedTransaction) -> DomainEvent {
 }
 
 async fn count(store: &V3Store, sql: &str) -> i64 {
-    sqlx::query(crate::sqlsafe::audited(sql.to_owned())).fetch_one(store.pool_ref()).await.unwrap().get::<i64, _>("c")
+    sqlx::query(crate::sqlsafe::audited(sql.to_owned()))
+        .fetch_one(store.pool_ref())
+        .await
+        .unwrap()
+        .get::<i64, _>("c")
 }
 
 // ── Base postings: mint, derived balance, outbox, and audit ──────────────────────────
@@ -48,7 +56,10 @@ async fn count(store: &V3Store, sql: &str) -> i64 {
 #[tokio::test]
 async fn mint_via_apply_derives_balance_and_writes_outbox_audit() {
     let store = fresh_store().await;
-    store.create_account_if_missing("user:kia", AccountKind::User, Some("\u{6a9}\u{6cc}\u{627}")).await.unwrap();
+    store
+        .create_account_if_missing("user:kia", AccountKind::User, Some("\u{6a9}\u{6cc}\u{627}"))
+        .await
+        .unwrap();
 
     let opts = ApplyOptions {
         actor: "test".into(),
@@ -86,7 +97,10 @@ async fn mint_via_apply_derives_balance_and_writes_outbox_audit() {
 
     // Balances are derived — no balance column exists
     assert_eq!(store.balance_of("user:kia").await.unwrap(), Some(1_000));
-    assert_eq!(store.balance_of(MINT_ACCOUNT_ID).await.unwrap(), Some(-1_000));
+    assert_eq!(
+        store.balance_of(MINT_ACCOUNT_ID).await.unwrap(),
+        Some(-1_000)
+    );
     let eco = store.economy_summary().await.unwrap();
     assert!(eco.balanced);
     assert_eq!(eco.trial_sum, 0);
@@ -100,17 +114,28 @@ async fn mint_via_apply_derives_balance_and_writes_outbox_audit() {
     assert_eq!(outbox.len(), 1);
     assert_eq!(outbox[0].kind, "TransactionPosted");
     assert!(outbox[0].payload.contains("\"txId\""));
-    assert_eq!(count(&store, r#"SELECT COUNT(*) AS c FROM "AuditLog""#).await, 1);
+    assert_eq!(
+        count(&store, r#"SELECT COUNT(*) AS c FROM "AuditLog""#).await,
+        1
+    );
     let hist = store.recent_postings_for("user:kia", 5).await.unwrap();
     assert_eq!(hist.len(), 1);
     assert_eq!(hist[0].amount, 1_000);
-    assert_eq!(hist[0].memo.as_deref(), Some("\u{62a}\u{648}\u{644}\u{6cc}\u{62f} \u{6f1}\u{6f0}\u{6f0}\u{6f0} \u{62f}\u{6cc}\u{646}\u{627}\u{631}"));
+    assert_eq!(
+        hist[0].memo.as_deref(),
+        Some(
+            "\u{62a}\u{648}\u{644}\u{6cc}\u{62f} \u{6f1}\u{6f0}\u{6f0}\u{6f0} \u{62f}\u{6cc}\u{646}\u{627}\u{631}"
+        )
+    );
 }
 
 #[tokio::test]
 async fn idempotent_replay_does_not_double_spend() {
     let store = fresh_store().await;
-    store.create_account_if_missing("user:kia", AccountKind::User, None).await.unwrap();
+    store
+        .create_account_if_missing("user:kia", AccountKind::User, None)
+        .await
+        .unwrap();
 
     let opts = ApplyOptions {
         actor: "test".into(),
@@ -125,7 +150,10 @@ async fn idempotent_replay_does_not_double_spend() {
             &PostCommand {
                 id: None,
                 idempotency_key: Some("mint:kia:100".into()),
-                postings: vec![Posting::new(MINT_ACCOUNT_ID, -100), Posting::new("user:kia", 100)],
+                postings: vec![
+                    Posting::new(MINT_ACCOUNT_ID, -100),
+                    Posting::new("user:kia", 100),
+                ],
                 memo: None,
                 at: Some(AT.into()),
             },
@@ -142,14 +170,23 @@ async fn idempotent_replay_does_not_double_spend() {
     assert!(!first.replayed);
     let replay = store.apply(opts, run).await.unwrap();
     assert!(replay.replayed);
-    assert_eq!(replay.tx.as_ref().unwrap().id, first.tx.as_ref().unwrap().id);
+    assert_eq!(
+        replay.tx.as_ref().unwrap().id,
+        first.tx.as_ref().unwrap().id
+    );
 
     // Nothing was doubled — no row, no event, no audit
     assert_eq!(store.balance_of("user:kia").await.unwrap(), Some(100));
-    assert_eq!(count(&store, r#"SELECT COUNT(*) AS c FROM "Posting""#).await, 2);
+    assert_eq!(
+        count(&store, r#"SELECT COUNT(*) AS c FROM "Posting""#).await,
+        2
+    );
     assert_eq!(count(&store, r#"SELECT COUNT(*) AS c FROM "Tx""#).await, 1);
     assert_eq!(store.pending_outbox(10).await.unwrap().len(), 1);
-    assert_eq!(count(&store, r#"SELECT COUNT(*) AS c FROM "AuditLog""#).await, 1);
+    assert_eq!(
+        count(&store, r#"SELECT COUNT(*) AS c FROM "AuditLog""#).await,
+        1
+    );
 }
 
 // ── Full escrow journey on the store ───────────────────────────────────────────────
@@ -158,9 +195,20 @@ async fn idempotent_replay_does_not_double_spend() {
 #[allow(clippy::too_many_lines)] // The full journey — in-place readability matters more than brevity
 async fn escrow_full_journey_persists_everything() {
     let store = fresh_store().await;
-    for (id, label) in [("user:buyer", Some("\u{62e}\u{631}\u{6cc}\u{62f}\u{627}\u{631}")), ("user:seller", Some("\u{641}\u{631}\u{648}\u{634}\u{646}\u{62f}\u{647}"))]
-    {
-        store.create_account_if_missing(id, AccountKind::User, label).await.unwrap();
+    for (id, label) in [
+        (
+            "user:buyer",
+            Some("\u{62e}\u{631}\u{6cc}\u{62f}\u{627}\u{631}"),
+        ),
+        (
+            "user:seller",
+            Some("\u{641}\u{631}\u{648}\u{634}\u{646}\u{62f}\u{647}"),
+        ),
+    ] {
+        store
+            .create_account_if_missing(id, AccountKind::User, label)
+            .await
+            .unwrap();
     }
     // Buyer wallet: 1000 Đ
     store
@@ -207,27 +255,30 @@ async fn escrow_full_journey_persists_everything() {
 
     // create — no money movement
     let r = store
-        .apply(step("escrow.create", Some("create:e1"), Some("e1")), |ledger, reg| {
-            let o = create_escrow(
-                ledger,
-                reg,
-                &CreateEscrowCommand {
-                    id: "e1".into(),
-                    buyer_id: "user:buyer".into(),
-                    seller_id: "user:seller".into(),
-                    amount: Din::new(400).unwrap(),
-                    product_ref: Some("legacy-1".into()),
-                    expires_at: None,
-                    at: Some(AT.into()),
-                },
-            )?;
-            Ok(CommandOutcome {
-                ledger: o.ledger,
-                tx: o.tx,
-                escrow: Some(o.escrow),
-                events: o.events.into_iter().map(DomainEvent::Escrow).collect(),
-            })
-        })
+        .apply(
+            step("escrow.create", Some("create:e1"), Some("e1")),
+            |ledger, reg| {
+                let o = create_escrow(
+                    ledger,
+                    reg,
+                    &CreateEscrowCommand {
+                        id: "e1".into(),
+                        buyer_id: "user:buyer".into(),
+                        seller_id: "user:seller".into(),
+                        amount: Din::new(400).unwrap(),
+                        product_ref: Some("legacy-1".into()),
+                        expires_at: None,
+                        at: Some(AT.into()),
+                    },
+                )?;
+                Ok(CommandOutcome {
+                    ledger: o.ledger,
+                    tx: o.tx,
+                    escrow: Some(o.escrow),
+                    events: o.events.into_iter().map(DomainEvent::Escrow).collect(),
+                })
+            },
+        )
         .await
         .unwrap();
     assert!(!r.replayed);
@@ -235,23 +286,26 @@ async fn escrow_full_journey_persists_everything() {
 
     // fund — buyer → escrow
     store
-        .apply(step("escrow.fund", Some("fund:e1"), Some("e1")), |ledger, reg| {
-            let o = fund_escrow(
-                ledger,
-                reg,
-                &EscrowRefCommand {
-                    escrow_id: "e1".into(),
-                    idempotency_key: Some("fund:e1".into()),
-                    at: Some(AT.into()),
-                },
-            )?;
-            Ok(CommandOutcome {
-                ledger: o.ledger,
-                tx: o.tx,
-                escrow: Some(o.escrow),
-                events: o.events.into_iter().map(DomainEvent::Escrow).collect(),
-            })
-        })
+        .apply(
+            step("escrow.fund", Some("fund:e1"), Some("e1")),
+            |ledger, reg| {
+                let o = fund_escrow(
+                    ledger,
+                    reg,
+                    &EscrowRefCommand {
+                        escrow_id: "e1".into(),
+                        idempotency_key: Some("fund:e1".into()),
+                        at: Some(AT.into()),
+                    },
+                )?;
+                Ok(CommandOutcome {
+                    ledger: o.ledger,
+                    tx: o.tx,
+                    escrow: Some(o.escrow),
+                    events: o.events.into_iter().map(DomainEvent::Escrow).collect(),
+                })
+            },
+        )
         .await
         .unwrap();
 
@@ -280,24 +334,27 @@ async fn escrow_full_journey_persists_everything() {
 
     // release — escrow → seller + treasury tax
     store
-        .apply(step("escrow.release", Some("settle:e1"), Some("e1")), |ledger, reg| {
-            let o = release_escrow(
-                ledger,
-                reg,
-                &ReleaseEscrowCommand {
-                    escrow_id: "e1".into(),
-                    idempotency_key: Some("settle:e1".into()),
-                    at: Some(AT.into()),
-                    approved_by_admin: false,
-                },
-            )?;
-            Ok(CommandOutcome {
-                ledger: o.ledger,
-                tx: o.tx,
-                escrow: Some(o.escrow),
-                events: o.events.into_iter().map(DomainEvent::Escrow).collect(),
-            })
-        })
+        .apply(
+            step("escrow.release", Some("settle:e1"), Some("e1")),
+            |ledger, reg| {
+                let o = release_escrow(
+                    ledger,
+                    reg,
+                    &ReleaseEscrowCommand {
+                        escrow_id: "e1".into(),
+                        idempotency_key: Some("settle:e1".into()),
+                        at: Some(AT.into()),
+                        approved_by_admin: false,
+                    },
+                )?;
+                Ok(CommandOutcome {
+                    ledger: o.ledger,
+                    tx: o.tx,
+                    escrow: Some(o.escrow),
+                    events: o.events.into_iter().map(DomainEvent::Escrow).collect(),
+                })
+            },
+        )
         .await
         .unwrap();
 
@@ -312,12 +369,20 @@ async fn escrow_full_journey_persists_everything() {
     // Money: buyer 600 · seller 360 · treasury 40 · escrow zero
     assert_eq!(store.balance_of("user:buyer").await.unwrap(), Some(600));
     assert_eq!(store.balance_of("user:seller").await.unwrap(), Some(360));
-    assert_eq!(store.balance_of(TREASURY_ACCOUNT_ID).await.unwrap(), Some(40));
+    assert_eq!(
+        store.balance_of(TREASURY_ACCOUNT_ID).await.unwrap(),
+        Some(40)
+    );
     assert_eq!(store.balance_of("escrow:e1").await.unwrap(), Some(0));
 
     // outbox — the mint event + exactly 4 escrow events in production order
-    let kinds: Vec<String> =
-        store.pending_outbox(10).await.unwrap().into_iter().map(|r| r.kind).collect();
+    let kinds: Vec<String> = store
+        .pending_outbox(10)
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|r| r.kind)
+        .collect();
     assert_eq!(
         kinds,
         vec![
@@ -330,7 +395,10 @@ async fn escrow_full_journey_persists_everything() {
     );
 
     // audit — one per command (mint + 4 escrow transitions)
-    assert_eq!(count(&store, r#"SELECT COUNT(*) AS c FROM "AuditLog""#).await, 5);
+    assert_eq!(
+        count(&store, r#"SELECT COUNT(*) AS c FROM "AuditLog""#).await,
+        5
+    );
     let eco = store.economy_summary().await.unwrap();
     assert!(eco.balanced);
     assert_eq!(eco.escrow_locked, 0);
@@ -354,11 +422,16 @@ async fn escrow_full_journey_persists_everything() {
 #[tokio::test]
 async fn duplicate_escrow_is_domain_error_and_rolls_back() {
     let store = fresh_store().await;
-    store.create_account_if_missing("user:buyer", AccountKind::User, None).await.unwrap();
-    store.create_account_if_missing("user:seller", AccountKind::User, None).await.unwrap();
+    store
+        .create_account_if_missing("user:buyer", AccountKind::User, None)
+        .await
+        .unwrap();
+    store
+        .create_account_if_missing("user:seller", AccountKind::User, None)
+        .await
+        .unwrap();
 
-    let create = |ledger: &kian_domain::LedgerState,
-                  reg: &kian_domain::EscrowRegistry| {
+    let create = |ledger: &kian_domain::LedgerState, reg: &kian_domain::EscrowRegistry| {
         create_escrow(
             ledger,
             reg,
@@ -395,9 +468,18 @@ async fn duplicate_escrow_is_domain_error_and_rolls_back() {
     );
 
     // Full rollback — no partial rows remain
-    assert_eq!(count(&store, r#"SELECT COUNT(*) AS c FROM "Escrow""#).await, 1);
-    assert_eq!(count(&store, r#"SELECT COUNT(*) AS c FROM "OutboxEvent""#).await, 1);
-    assert_eq!(count(&store, r#"SELECT COUNT(*) AS c FROM "AuditLog""#).await, 1);
+    assert_eq!(
+        count(&store, r#"SELECT COUNT(*) AS c FROM "Escrow""#).await,
+        1
+    );
+    assert_eq!(
+        count(&store, r#"SELECT COUNT(*) AS c FROM "OutboxEvent""#).await,
+        1
+    );
+    assert_eq!(
+        count(&store, r#"SELECT COUNT(*) AS c FROM "AuditLog""#).await,
+        1
+    );
 }
 
 // ── Legacy migration + external audit ───────────────────────────────────────────────
@@ -410,8 +492,14 @@ async fn build_legacy_fixture(
     products_n: usize,
     tx_rows: i64,
 ) {
-    let opts = SqliteConnectOptions::new().filename(path).create_if_missing(true);
-    let pool = SqlitePoolOptions::new().max_connections(1).connect_with(opts).await.unwrap();
+    let opts = SqliteConnectOptions::new()
+        .filename(path)
+        .create_if_missing(true);
+    let pool = SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect_with(opts)
+        .await
+        .unwrap();
     let mut tx = pool.begin().await.unwrap();
     sqlx::query(
         "CREATE TABLE users (user_id INTEGER PRIMARY KEY, username TEXT, first_name TEXT, credits REAL, is_banned INTEGER)",
@@ -437,15 +525,24 @@ async fn build_legacy_fixture(
             .unwrap();
     }
     for i in 0..products_n {
-        let title = format!("\u{639}\u{646}\u{648}\u{627}\u{646} \u{645}\u{62d}\u{635}\u{648}\u{644} {i} — {}", "\u{632}".repeat(150)); // More than 120 characters
+        let title = format!(
+            "\u{639}\u{646}\u{648}\u{627}\u{646} \u{645}\u{62d}\u{635}\u{648}\u{644} {i} — {}",
+            "\u{632}".repeat(150)
+        ); // More than 120 characters
         sqlx::query("INSERT INTO products VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
             .bind(i64::try_from(i).map_or(1, |v| v + 1))
             .bind(501_070_000i64 + i64::try_from(i % users_n).unwrap_or(0))
             .bind(title)
-            .bind(format!("\u{62a}\u{648}\u{636}\u{6cc}\u{62d} \u{645}\u{62d}\u{635}\u{648}\u{644} {i}"))
+            .bind(format!(
+                "\u{62a}\u{648}\u{636}\u{6cc}\u{62d} \u{645}\u{62d}\u{635}\u{648}\u{644} {i}"
+            ))
             .bind(if i % 2 == 0 { 49.9 } else { 120.0 })
             .bind(format!("cat-{}", i % 5))
-            .bind(if i % 3 == 0 { format!("https://dl.example/{i}") } else { String::new() })
+            .bind(if i % 3 == 0 {
+                format!("https://dl.example/{i}")
+            } else {
+                String::new()
+            })
             .bind(i64::from(i % 4 == 0))
             .execute(&mut *tx)
             .await
@@ -478,7 +575,9 @@ async fn migrate_synthetic_legacy_then_proof_ok_and_replay_safe() {
     assert!((sum - 187_672.8).abs() < 1e-6);
 
     // Target store + versioned schema
-    let store = V3Store::connect(target_path.to_str().unwrap()).await.unwrap();
+    let store = V3Store::connect(target_path.to_str().unwrap())
+        .await
+        .unwrap();
     store.migrate().await.unwrap();
 
     // Dry run — nothing written
@@ -494,7 +593,10 @@ async fn migrate_synthetic_legacy_then_proof_ok_and_replay_safe() {
     .unwrap();
     assert!(!dry.replayed && dry.dry_run);
     assert_eq!(count(&store, r#"SELECT COUNT(*) AS c FROM "Tx""#).await, 0);
-    assert_eq!(count(&store, r#"SELECT COUNT(*) AS c FROM "Product""#).await, 0);
+    assert_eq!(
+        count(&store, r#"SELECT COUNT(*) AS c FROM "Product""#).await,
+        0
+    );
 
     // Real execution
     let report = migrate_legacy(
@@ -513,7 +615,12 @@ async fn migrate_synthetic_legacy_then_proof_ok_and_replay_safe() {
     }
 
     // Accounts: 466 users + 3 system = 469
-    assert!(report.lines.iter().any(|l| l.contains("Σ user wallets        = 187672 Đ")));
+    assert!(
+        report
+            .lines
+            .iter()
+            .any(|l| l.contains("Σ user wallets        = 187672 Đ"))
+    );
     let accounts = store.list_accounts_with_balances().await.unwrap();
     assert_eq!(accounts.len(), 469);
     assert_eq!(accounts.iter().filter(|a| a.kind == "user").count(), 466);
@@ -526,15 +633,23 @@ async fn migrate_synthetic_legacy_then_proof_ok_and_replay_safe() {
     assert!(eco.balanced);
 
     // The banned account keeps its money — i=0 is banned and holds 403 Đ
-    assert_eq!(store.balance_of("user:tg:501070000").await.unwrap(), Some(403));
+    assert_eq!(
+        store.balance_of("user:tg:501070000").await.unwrap(),
+        Some(403)
+    );
     // Label from username
-    let kia = accounts.iter().find(|a| a.id == "user:tg:501070000").unwrap();
+    let kia = accounts
+        .iter()
+        .find(|a| a.id == "user:tg:501070000")
+        .unwrap();
     assert_eq!(kia.label.as_deref(), Some("user000"));
 
     // Products: truncated title, floored price, empty link → NULL
-    let n_adjust =
-        count(&store, r#"SELECT COUNT(*) AS c FROM "AuditLog" WHERE "action"='legacy.adjustment'"#)
-            .await;
+    let n_adjust = count(
+        &store,
+        r#"SELECT COUNT(*) AS c FROM "AuditLog" WHERE "action"='legacy.adjustment'"#,
+    )
+    .await;
     assert_eq!(n_adjust, 1);
     let title: String = sqlx::query(r#"SELECT "title" FROM "Product" WHERE "id"='legacy-1'"#)
         .fetch_one(store.pool_ref())
@@ -571,7 +686,12 @@ async fn migrate_synthetic_legacy_then_proof_ok_and_replay_safe() {
     // External audit — raw SQL, read-only, must be green
     let proof = genesis_proof(target_path.to_str().unwrap()).await.unwrap();
     assert!(proof.ok, "problems: {:?}", proof.problems);
-    assert!(proof.lines.iter().any(|l| l.contains("Σ user wallets           : 187672 Đ")));
+    assert!(
+        proof
+            .lines
+            .iter()
+            .any(|l| l.contains("Σ user wallets           : 187672 Đ"))
+    );
     assert!(proof.lines.iter().any(|l| l.contains("PROOF OK")));
 
     // Second run — replay-safe: no double mint, no double audit
@@ -588,8 +708,11 @@ async fn migrate_synthetic_legacy_then_proof_ok_and_replay_safe() {
     assert!(again.replayed);
     assert_eq!(count(&store, r#"SELECT COUNT(*) AS c FROM "Tx""#).await, 1);
     assert_eq!(
-        count(&store, r#"SELECT COUNT(*) AS c FROM "AuditLog" WHERE "action"='legacy.adjustment'"#)
-            .await,
+        count(
+            &store,
+            r#"SELECT COUNT(*) AS c FROM "AuditLog" WHERE "action"='legacy.adjustment'"#
+        )
+        .await,
         1
     );
     let eco2 = store.economy_summary().await.unwrap();
@@ -605,12 +728,21 @@ async fn proof_fails_on_unbalanced_corruption() {
     let legacy_path = temp_path("legacy-corrupt");
     // The full 466-user fixture — before tampering, the 187,672 Đ expectation must hold
     build_legacy_fixture(&legacy_path, 466, 0, 0).await;
-    let store = V3Store::connect(target_path.to_str().unwrap()).await.unwrap();
-    store.migrate().await.unwrap();
-    let snap = read_legacy(legacy_path.to_str().unwrap()).await.unwrap();
-    migrate_legacy(&store, &snap.users, &snap.products, snap.tx_count, "fixture.db", false)
+    let store = V3Store::connect(target_path.to_str().unwrap())
         .await
         .unwrap();
+    store.migrate().await.unwrap();
+    let snap = read_legacy(legacy_path.to_str().unwrap()).await.unwrap();
+    migrate_legacy(
+        &store,
+        &snap.users,
+        &snap.products,
+        snap.tx_count,
+        "fixture.db",
+        false,
+    )
+    .await
+    .unwrap();
     let before = genesis_proof(target_path.to_str().unwrap()).await.unwrap();
     assert!(before.ok);
 
@@ -643,15 +775,21 @@ async fn corrupt_account_kind_is_reported_not_panicked() {
 #[tokio::test]
 async fn read_only_connection_refuses_writes() {
     let store = fresh_store().await;
-    store.create_account_if_missing("user:x", AccountKind::User, None).await.unwrap();
+    store
+        .create_account_if_missing("user:x", AccountKind::User, None)
+        .await
+        .unwrap();
     // A read-only store over the same file concept — with a temp path
     let path = temp_path("ro");
     let rw = V3Store::connect(path.to_str().unwrap()).await.unwrap();
     rw.migrate().await.unwrap();
     drop(rw);
-    let ro = V3Store::connect_read_only(path.to_str().unwrap()).await.unwrap();
-    let err = ro.create_account_if_missing("user:y", AccountKind::User, None).await;
+    let ro = V3Store::connect_read_only(path.to_str().unwrap())
+        .await
+        .unwrap();
+    let err = ro
+        .create_account_if_missing("user:y", AccountKind::User, None)
+        .await;
     assert!(err.is_err());
     let _ = std::fs::remove_file(&path);
 }
-

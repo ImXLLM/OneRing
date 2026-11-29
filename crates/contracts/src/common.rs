@@ -17,8 +17,8 @@ use std::collections::BTreeMap;
 use serde::de::{Deserializer, Error as DeError, Unexpected};
 use serde::ser::Serializer;
 use serde::{Deserialize, Serialize};
-use utoipa::openapi::schema::{KnownFormat, Object, Schema, SchemaFormat, Type};
 use utoipa::openapi::RefOr;
+use utoipa::openapi::schema::{KnownFormat, Object, Schema, SchemaFormat, Type};
 use utoipa::{PartialSchema, ToSchema};
 
 /// JavaScript maximum safe integer — `Number.MAX_SAFE_INTEGER` (ADR-002).
@@ -108,7 +108,8 @@ impl Id {
     pub fn new(raw: impl Into<String>) -> Option<Self> {
         let s = raw.into();
         let ok = (1..=128).contains(&s.chars().count())
-            && s.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, ':' | '_' | '.' | '-'));
+            && s.chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, ':' | '_' | '.' | '-'));
         ok.then_some(Self(s))
     }
 
@@ -218,7 +219,9 @@ impl IsoDateTime {
     #[must_use]
     pub fn new(raw: impl Into<String>) -> Option<Self> {
         let s = raw.into();
-        chrono::DateTime::parse_from_rfc3339(&s).ok().map(|_| Self(s))
+        chrono::DateTime::parse_from_rfc3339(&s)
+            .ok()
+            .map(|_| Self(s))
     }
 
     /// Raw value.
@@ -304,13 +307,21 @@ impl ApiError {
     /// Plain error without metadata.
     #[must_use]
     pub fn new(code: impl Into<String>, message: impl Into<String>) -> Self {
-        Self { code: code.into(), message: message.into(), meta: None }
+        Self {
+            code: code.into(),
+            message: message.into(),
+            meta: None,
+        }
     }
 
     /// Error with metadata.
     #[must_use]
     pub fn with_meta(code: impl Into<String>, message: impl Into<String>, meta: Meta) -> Self {
-        Self { code: code.into(), message: message.into(), meta: Some(meta) }
+        Self {
+            code: code.into(),
+            message: message.into(),
+            meta: Some(meta),
+        }
     }
 }
 
@@ -348,7 +359,10 @@ mod tests {
     #[test]
     fn din_accepts_safe_range_and_rejects_floats_and_negatives() {
         assert_eq!(from_str::<Din>("0").unwrap(), Din::new(0).unwrap());
-        assert_eq!(from_str::<Din>("9007199254740991").unwrap(), Din::new(DIN_MAX).unwrap());
+        assert_eq!(
+            from_str::<Din>("9007199254740991").unwrap(),
+            Din::new(DIN_MAX).unwrap()
+        );
         assert_eq!(to_string(&Din::new(187_672).unwrap()).unwrap(), "187672");
         assert!(from_str::<Din>("-1").is_err());
         assert!(from_str::<Din>("9007199254740992").is_err());
@@ -384,11 +398,17 @@ mod tests {
     fn escrow_status_wire_names_match_ts() {
         assert_eq!(to_string(&EscrowStatus::Created).unwrap(), "\"CREATED\"");
         assert_eq!(to_string(&EscrowStatus::Funded).unwrap(), "\"FUNDED\"");
-        assert_eq!(to_string(&EscrowStatus::Delivered).unwrap(), "\"DELIVERED\"");
+        assert_eq!(
+            to_string(&EscrowStatus::Delivered).unwrap(),
+            "\"DELIVERED\""
+        );
         assert_eq!(to_string(&EscrowStatus::Released).unwrap(), "\"RELEASED\"");
         assert_eq!(to_string(&EscrowStatus::Disputed).unwrap(), "\"DISPUTED\"");
         assert_eq!(to_string(&EscrowStatus::Refunded).unwrap(), "\"REFUNDED\"");
-        assert_eq!(to_string(&EscrowStatus::Cancelled).unwrap(), "\"CANCELLED\"");
+        assert_eq!(
+            to_string(&EscrowStatus::Cancelled).unwrap(),
+            "\"CANCELLED\""
+        );
         assert_eq!(to_string(&EscrowStatus::Expired).unwrap(), "\"EXPIRED\"");
         assert!(from_str::<EscrowStatus>("\"FLOATING\"").is_err());
     }
@@ -399,7 +419,10 @@ mod tests {
             r#"{"error":{"code":"ACCOUNT_OVERDRAFT","message":"no funds","meta":{"needed":90}}}"#;
         let env: ErrorEnvelope = from_str(json).unwrap();
         assert_eq!(env.error.code, "ACCOUNT_OVERDRAFT");
-        assert_eq!(env.error.meta, Some(Meta::from([("needed".into(), MetaValue::Int(90))])));
+        assert_eq!(
+            env.error.meta,
+            Some(Meta::from([("needed".into(), MetaValue::Int(90))]))
+        );
         let bare: ErrorEnvelope =
             from_str(r#"{"error":{"code":"ESCROW_NOT_FOUND","message":"missing"}}"#).unwrap();
         assert_eq!(bare.error.meta, None);

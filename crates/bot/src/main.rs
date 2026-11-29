@@ -27,8 +27,10 @@ async fn main() -> anyhow::Result<()> {
 
     let cfg = BotRunConfig {
         bot_token: bot_token.trim().to_owned(),
-        kernel_url: std::env::var("KIAN_KERNEL_URL").unwrap_or_else(|_| "http://127.0.0.1:8088".to_owned()),
-        miniapp_url: std::env::var("KIAN_MINIAPP_URL").unwrap_or_else(|_| "http://localhost:3000".to_owned()),
+        kernel_url: std::env::var("KIAN_KERNEL_URL")
+            .unwrap_or_else(|_| "http://127.0.0.1:8088".to_owned()),
+        miniapp_url: std::env::var("KIAN_MINIAPP_URL")
+            .unwrap_or_else(|_| "http://localhost:3000".to_owned()),
     };
     tracing::info!(kernel = %cfg.kernel_url, "starting the MAIRON bot shell");
     run(cfg).await

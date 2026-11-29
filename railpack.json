@@ -13,6 +13,6 @@
     }
   },
   "deploy": {
-    "startCommand": "./bin/kian-server"
+    "startCommand": "/app/start-railway.sh"
   }
 }

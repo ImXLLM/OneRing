@@ -132,7 +132,11 @@ impl AgUiEvent {
     /// Start of a model text message — studio/Hermes response stream.
     #[must_use]
     pub fn text_message_start(message_id: impl Into<String>) -> Self {
-        Self { event_type: AgUiEventType::TextMessageStart, message_id: Some(message_id.into()), ..Self::base(AgUiEventType::TextMessageStart) }
+        Self {
+            event_type: AgUiEventType::TextMessageStart,
+            message_id: Some(message_id.into()),
+            ..Self::base(AgUiEventType::TextMessageStart)
+        }
     }
 
     /// Text chunk of a model message.
@@ -149,7 +153,11 @@ impl AgUiEvent {
     /// End of a model text message.
     #[must_use]
     pub fn text_message_end(message_id: impl Into<String>) -> Self {
-        Self { event_type: AgUiEventType::TextMessageEnd, message_id: Some(message_id.into()), ..Self::base(AgUiEventType::TextMessageEnd) }
+        Self {
+            event_type: AgUiEventType::TextMessageEnd,
+            message_id: Some(message_id.into()),
+            ..Self::base(AgUiEventType::TextMessageEnd)
+        }
     }
 
     /// Start of a tool call (e.g. `render_a2ui` or `kb.search`).
@@ -182,19 +190,31 @@ impl AgUiEvent {
     /// End of tool call arguments.
     #[must_use]
     pub fn tool_call_end(tool_call_id: impl Into<String>) -> Self {
-        Self { event_type: AgUiEventType::ToolCallEnd, tool_call_id: Some(tool_call_id.into()), ..Self::base(AgUiEventType::ToolCallEnd) }
+        Self {
+            event_type: AgUiEventType::ToolCallEnd,
+            tool_call_id: Some(tool_call_id.into()),
+            ..Self::base(AgUiEventType::ToolCallEnd)
+        }
     }
 
     /// Snapshot of the shared state.
     #[must_use]
     pub fn state_snapshot(state: JsonValue) -> Self {
-        Self { event_type: AgUiEventType::StateSnapshot, state: Some(state), ..Self::base(AgUiEventType::StateSnapshot) }
+        Self {
+            event_type: AgUiEventType::StateSnapshot,
+            state: Some(state),
+            ..Self::base(AgUiEventType::StateSnapshot)
+        }
     }
 
     /// Incremental state patch (JSON Patch).
     #[must_use]
     pub fn state_delta(patch: JsonValue) -> Self {
-        Self { event_type: AgUiEventType::StateDelta, patch: Some(patch), ..Self::base(AgUiEventType::StateDelta) }
+        Self {
+            event_type: AgUiEventType::StateDelta,
+            patch: Some(patch),
+            ..Self::base(AgUiEventType::StateDelta)
+        }
     }
 
     /// Studio activity channel snapshot (Kian extension) — e.g. A2UI self-heal status.
@@ -223,7 +243,10 @@ impl AgUiEvent {
     /// that `approvals::deterministic_subagent_thread_id` builds, so the client can locate
     /// the subagent transcript before the result arrives.
     #[must_use]
-    pub fn subagent_spawn(parent_thread_id: impl Into<String>, subagent_thread_id: impl Into<String>) -> Self {
+    pub fn subagent_spawn(
+        parent_thread_id: impl Into<String>,
+        subagent_thread_id: impl Into<String>,
+    ) -> Self {
         Self {
             event_type: AgUiEventType::SubagentSpawn,
             parent_thread_id: Some(parent_thread_id.into()),
@@ -235,19 +258,31 @@ impl AgUiEvent {
     /// Agent run start on a thread.
     #[must_use]
     pub fn run_started(thread_id: impl Into<String>) -> Self {
-        Self { event_type: AgUiEventType::RunStarted, thread_id: Some(thread_id.into()), ..Self::base(AgUiEventType::RunStarted) }
+        Self {
+            event_type: AgUiEventType::RunStarted,
+            thread_id: Some(thread_id.into()),
+            ..Self::base(AgUiEventType::RunStarted)
+        }
     }
 
     /// Successful run end.
     #[must_use]
     pub fn run_finished(thread_id: impl Into<String>) -> Self {
-        Self { event_type: AgUiEventType::RunFinished, thread_id: Some(thread_id.into()), ..Self::base(AgUiEventType::RunFinished) }
+        Self {
+            event_type: AgUiEventType::RunFinished,
+            thread_id: Some(thread_id.into()),
+            ..Self::base(AgUiEventType::RunFinished)
+        }
     }
 
     /// Run error.
     #[must_use]
     pub fn run_error(error_message: impl Into<String>) -> Self {
-        Self { event_type: AgUiEventType::RunError, error_message: Some(error_message.into()), ..Self::base(AgUiEventType::RunError) }
+        Self {
+            event_type: AgUiEventType::RunError,
+            error_message: Some(error_message.into()),
+            ..Self::base(AgUiEventType::RunError)
+        }
     }
 }
 
@@ -266,7 +301,10 @@ mod tests {
         assert_eq!(json["toolCallId"], "call-1");
         assert_eq!(json["toolCallName"], "render_a2ui");
         assert_eq!(json["parentMessageId"], "msg-9");
-        assert!(json.get("delta").is_none(), "absent fields must not serialize");
+        assert!(
+            json.get("delta").is_none(),
+            "absent fields must not serialize"
+        );
         assert!(json.get("state").is_none());
 
         let text = AgUiEvent::text_message_content("m1", "\u{633}\u{644}\u{627}\u{645}");
@@ -286,7 +324,8 @@ mod tests {
         let back: AgUiEvent = serde_json::from_value(json).expect("deserialize");
         assert_eq!(back, snap);
 
-        let delta = AgUiEvent::state_delta(json!([{"op": "replace", "path": "/progress", "value": 1.0}]));
+        let delta =
+            AgUiEvent::state_delta(json!([{"op": "replace", "path": "/progress", "value": 1.0}]));
         let json = serde_json::to_value(&delta).expect("serialize");
         assert_eq!(json["type"], "STATE_DELTA");
         assert_eq!(json["patch"][0]["op"], "replace");
@@ -296,12 +335,20 @@ mod tests {
         assert_eq!(json["type"], "ACTIVITY_DELTA");
         assert_eq!(json["activityType"], "a2ui_recovery");
 
-        let spawn = AgUiEvent::subagent_spawn("11111111-2222-8333-4444-555555555555",
-            "aaaaaaaa-2222-8333-4444-555555555555");
+        let spawn = AgUiEvent::subagent_spawn(
+            "11111111-2222-8333-4444-555555555555",
+            "aaaaaaaa-2222-8333-4444-555555555555",
+        );
         let json = serde_json::to_value(&spawn).expect("serialize");
         assert_eq!(json["type"], "SUBAGENT_SPAWN");
-        assert_eq!(json["parentThreadId"], "11111111-2222-8333-4444-555555555555");
-        assert_eq!(json["subagentThreadId"], "aaaaaaaa-2222-8333-4444-555555555555");
+        assert_eq!(
+            json["parentThreadId"],
+            "11111111-2222-8333-4444-555555555555"
+        );
+        assert_eq!(
+            json["subagentThreadId"],
+            "aaaaaaaa-2222-8333-4444-555555555555"
+        );
     }
 
     /// Full studio stream cycle: a run starts, text arrives, a tool is invoked,
@@ -311,7 +358,10 @@ mod tests {
         let stream = vec![
             AgUiEvent::run_started("th-1"),
             AgUiEvent::text_message_start("m1"),
-            AgUiEvent::text_message_content("m1", "\u{62f}\u{631} \u{62d}\u{627}\u{644} \u{633}\u{627}\u{62e}\u{62a}…"),
+            AgUiEvent::text_message_content(
+                "m1",
+                "\u{62f}\u{631} \u{62d}\u{627}\u{644} \u{633}\u{627}\u{62e}\u{62a}…",
+            ),
             AgUiEvent::text_message_end("m1"),
             AgUiEvent::tool_call_start("c1", "kb.search", Some("m1".into())),
             AgUiEvent::tool_call_args("c1", "{\"q\":"),
@@ -327,7 +377,11 @@ mod tests {
         assert_eq!(stream.len(), 14);
         let types: Vec<AgUiEventType> = stream.iter().map(|e| e.event_type).collect();
         let distinct: std::collections::BTreeSet<_> = types.iter().collect();
-        assert_eq!(distinct.len(), 14, "every event type exercised exactly once");
+        assert_eq!(
+            distinct.len(),
+            14,
+            "every event type exercised exactly once"
+        );
         // all serialize and round-trip back to the same type.
         for ev in &stream {
             let json = serde_json::to_value(ev).expect("serialize");

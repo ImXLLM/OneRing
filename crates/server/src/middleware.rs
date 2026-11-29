@@ -19,7 +19,7 @@ use kian_db::UserRow;
 use std::net::SocketAddr;
 use std::sync::Arc;
 
-use kian_contracts::{verify_kian_key, HttpFailure};
+use kian_contracts::{HttpFailure, verify_kian_key};
 
 use crate::error::ApiFailure;
 use crate::state::AppState;
@@ -27,12 +27,21 @@ use crate::state::AppState;
 /// Admin bucket key — all trusted callers share one bucket (as in TS).
 const ADMIN_BUCKET: &str = "admin";
 
+/// The admin credential header — `X-KIAN-Key` (canonical) with the
+/// `X-Admin-Key` alias accepted everywhere (Seal v5).
+fn admin_header_value(headers: &HeaderMap) -> Option<&str> {
+    headers
+        .get("x-kian-key")
+        .or_else(|| headers.get("x-admin-key"))
+        .and_then(|v| v.to_str().ok())
+}
+
 /// Admin guard — invoked by handlers (every route `Security::Admin`).
 ///
 /// # Errors
 /// The three explicit Phase 3 errors: `ADMIN_DISABLED`/`ADMIN_KEY_REQUIRED`/`INVALID_ADMIN_KEY`.
 pub fn require_admin(headers: &HeaderMap, admin_key: Option<&str>) -> Result<(), ApiFailure> {
-    let header_value = headers.get("x-kian-key").and_then(|v| v.to_str().ok());
+    let header_value = admin_header_value(headers);
     if admin_key.is_none() {
         return Err(HttpFailure::admin_disabled().into());
     }
@@ -57,20 +66,19 @@ fn bucket_key(
     connect_info: Option<SocketAddr>,
     trust_proxy: bool,
 ) -> String {
-    let header_value = headers.get("x-kian-key").and_then(|v| v.to_str().ok());
+    let header_value = admin_header_value(headers);
     if verify_kian_key(header_value, admin_key) {
         return ADMIN_BUCKET.to_owned();
     }
-    if trust_proxy
-        && let Some(xff) = headers.get("x-forwarded-for").and_then(|v| v.to_str().ok()) {
-            // first ip in the chain = the real client (behind a proxy)
-            if let Some(first) = xff.split(',').next() {
-                let trimmed = first.trim();
-                if !trimmed.is_empty() {
-                    return format!("ip:{trimmed}");
-                }
+    if trust_proxy && let Some(xff) = headers.get("x-forwarded-for").and_then(|v| v.to_str().ok()) {
+        // first ip in the chain = the real client (behind a proxy)
+        if let Some(first) = xff.split(',').next() {
+            let trimmed = first.trim();
+            if !trimmed.is_empty() {
+                return format!("ip:{trimmed}");
             }
         }
+    }
     if let Some(addr) = connect_info {
         return format!("ip:{}", addr.ip());
     }
@@ -87,7 +95,10 @@ pub async fn rate_limit_middleware(
     request: Request,
     next: Next,
 ) -> Result<Response, ApiFailure> {
-    let connect_info = request.extensions().get::<ConnectInfo<SocketAddr>>().map(|ci| ci.0);
+    let connect_info = request
+        .extensions()
+        .get::<ConnectInfo<SocketAddr>>()
+        .map(|ci| ci.0);
     let key = bucket_key(
         request.headers(),
         state.config.admin_key.as_deref(),
@@ -110,7 +121,11 @@ pub async fn rate_limit_middleware(
 pub fn bearer_token(headers: &HeaderMap) -> Option<String> {
     let raw = headers.get("authorization")?.to_str().ok()?;
     let token = raw.strip_prefix("Bearer ")?.trim();
-    if token.is_empty() { None } else { Some(token.to_owned()) }
+    if token.is_empty() {
+        None
+    } else {
+        Some(token.to_owned())
+    }
 }
 
 /// M3 session guard — returns a valid user or yields 401.
@@ -121,8 +136,7 @@ pub fn bearer_token(headers: &HeaderMap) -> Option<String> {
 /// # Errors
 /// `SESSION_REQUIRED` (401) / `SESSION_EXPIRED` (401) / SQL error (500).
 pub async fn require_session(state: &AppState, headers: &HeaderMap) -> Result<UserRow, ApiFailure> {
-    let token =
-        bearer_token(headers).ok_or_else(kian_contracts::HttpFailure::session_required)?;
+    let token = bearer_token(headers).ok_or_else(kian_contracts::HttpFailure::session_required)?;
     match state.store.session_user(&token).await {
         Ok(Some(user)) => Ok(user),
         Ok(None) => Err(kian_contracts::HttpFailure::session_expired().into()),
@@ -143,10 +157,16 @@ mod tests {
         // server without a key → 503 always (never open)
         assert_eq!(require_admin(&headers, None).unwrap_err().status(), 503);
         // missing header → 401
-        assert_eq!(require_admin(&headers, Some(KEY)).unwrap_err().status(), 401);
+        assert_eq!(
+            require_admin(&headers, Some(KEY)).unwrap_err().status(),
+            401
+        );
         // wrong header → 401
         headers.insert("x-kian-key", "wrong-key-0123456789".parse().unwrap());
-        assert_eq!(require_admin(&headers, Some(KEY)).unwrap_err().status(), 401);
+        assert_eq!(
+            require_admin(&headers, Some(KEY)).unwrap_err().status(),
+            401
+        );
         // correct header → pass
         headers.insert("x-kian-key", KEY.parse().unwrap());
         assert!(require_admin(&headers, Some(KEY)).is_ok());
@@ -162,7 +182,12 @@ mod tests {
         headers.insert("x-forwarded-for", "1.2.3.4, 5.6.7.8".parse().unwrap());
         assert_eq!(bucket_key(&headers, Some(KEY), None, true), "ip:1.2.3.4");
         assert_eq!(
-            bucket_key(&headers, Some(KEY), Some("9.9.9.9:80".parse().unwrap()), true),
+            bucket_key(
+                &headers,
+                Some(KEY),
+                Some("9.9.9.9:80".parse().unwrap()),
+                true
+            ),
             "ip:1.2.3.4"
         );
     }
@@ -180,6 +205,9 @@ mod tests {
             "ip:9.9.9.9"
         );
         // with trust: the same header is authoritative (behavior behind a proxy)
-        assert_eq!(bucket_key(&headers, None, Some("9.9.9.9:80".parse().unwrap()), true), "ip:1.2.3.4");
+        assert_eq!(
+            bucket_key(&headers, None, Some("9.9.9.9:80".parse().unwrap()), true),
+            "ip:1.2.3.4"
+        );
     }
 }

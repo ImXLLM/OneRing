@@ -22,17 +22,33 @@ pub struct FaqTopic {
 pub const FAQ_TOPICS: &[FaqTopic] = &[
     FaqTopic {
         key: "buy_escrow",
-        keywords: &["escrow", "buy", "purchase", "payment", "delivery", "safe to pay"],
+        keywords: &[
+            "escrow",
+            "buy",
+            "purchase",
+            "payment",
+            "delivery",
+            "safe to pay",
+        ],
         answer: "Every purchase on MAIRON is escrow-protected: your money stays locked until the product is delivered, and it is only released after your explicit confirmation.\n• Payment runs inside the app with Din — you never send money directly to a seller.\n• If a product is not delivered, the dispute goes to the Parliament arbitration and the amount is returned to you.\nEvery purchase sits under a safe ceiling with instant release; there is no risk in holding your money.",
     },
     FaqTopic {
         key: "affiliate",
-        keywords: &["affiliate", "commission", "referral", "invite", "earn", "percentage"],
+        keywords: &[
+            "affiliate",
+            "commission",
+            "referral",
+            "invite",
+            "earn",
+            "percentage",
+        ],
         answer: "The referral commission is 25 percent of every sale, credited to your account immediately after the purchase settles.\n• Get your personal invite link from the referral page inside the mini-app.\n• No matter how much your network buys, you always receive the 25 percent share; there is no ceiling.\nFor fast growth, also share your link across your Telegram channels.",
     },
     FaqTopic {
         key: "usdt_ton",
-        keywords: &["usdt", "ton", "deposit", "withdraw", "charge", "wallet", "base", "usdc"],
+        keywords: &[
+            "usdt", "ton", "deposit", "withdraw", "charge", "wallet", "base", "usdc",
+        ],
         answer: "USDT/TON deposits and withdrawals run from the wallet section of the mini-app, and every address is validated against the official chain checksums before it is registered.\n• Deposit: copy your own dedicated address and wait for the network confirmation; credit is automatic.\n• Withdrawal: the request is registered and, after admin approval, sent to your address.\nThe network fee is separate from the amount; double-check the address before sending.",
     },
     FaqTopic {
@@ -42,7 +58,15 @@ pub const FAQ_TOPICS: &[FaqTopic] = &[
     },
     FaqTopic {
         key: "support_parliament",
-        keywords: &["support", "arbitration", "parliament", "dispute", "complaint", "refund", "refound"],
+        keywords: &[
+            "support",
+            "arbitration",
+            "parliament",
+            "dispute",
+            "complaint",
+            "refund",
+            "refound",
+        ],
         answer: "Support and arbitration run inside the \"MAIRON Parliament\": every dispute is resolved with member votes and published rules.\n• First open the support button inside the mini-app and send a message; the answer is usually instant.\n• If it is not settled, an arbitration case is registered and the escrow holds until the final vote.\nArbitration decisions are recorded in a transparent ledger; no party can take the money unilaterally.",
     },
     FaqTopic {
@@ -91,8 +115,12 @@ mod tests {
     fn key_customer_questions_hit_instant_answers() {
         assert!(match_instant_faq_key("how do escrow-protected purchases work?").is_some());
         assert!(match_instant_faq_key("what is the affiliate commission percentage?").is_some());
-        assert!(match_instant_faq_key("how do usdt and ton deposits and withdrawals work?").is_some());
-        assert!(match_instant_faq_key("how do I build a product with the hermes studio?").is_some());
+        assert!(
+            match_instant_faq_key("how do usdt and ton deposits and withdrawals work?").is_some()
+        );
+        assert!(
+            match_instant_faq_key("how do I build a product with the hermes studio?").is_some()
+        );
         assert!(match_instant_faq_key("where is the parliament arbitration support?").is_some());
     }
 

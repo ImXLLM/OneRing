@@ -11,12 +11,13 @@
 //!    its own claim hash, and any tampered metric invalidates the hash.
 
 use kian_hermes::vibe_trading_engine::{
-    compile_vibe_to_strategy_ast, generate_deterministic_ohlcv, verify_numeric_claims,
-    BacktestConfig, CausalBacktestEngine, PortfolioRiskGuard,
+    BacktestConfig, CausalBacktestEngine, PortfolioRiskGuard, compile_vibe_to_strategy_ast,
+    generate_deterministic_ohlcv, verify_numeric_claims,
 };
 use proptest::prelude::*;
 
-const REFERENCE_PROMPT: &str = "Momentum breakout with EMA 12/26 crossover and RSI filter on BTC-USDT";
+const REFERENCE_PROMPT: &str =
+    "Momentum breakout with EMA 12/26 crossover and RSI filter on BTC-USDT";
 
 fn engine() -> CausalBacktestEngine {
     CausalBacktestEngine {

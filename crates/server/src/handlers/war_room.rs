@@ -15,30 +15,32 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use axum::Json;
 use axum::extract::{Query, State};
 use axum::http::HeaderMap;
-use axum::Json;
 use sha2::{Digest, Sha256};
 
 use kian_contracts::wave10::{
     FounderReplyView, FounderView, WalletLedgerView, WarRoomDirectiveRequest,
-    WarRoomDirectiveResponse, WarRoomExplainResponse, WarRoomResetResponse,
-    WarRoomStateResponse, WarRoomStepRequest, WarRoomStepResponse, WarRoomTickView,
+    WarRoomDirectiveResponse, WarRoomExplainResponse, WarRoomResetResponse, WarRoomStateResponse,
+    WarRoomStepRequest, WarRoomStepResponse, WarRoomTickView,
 };
 use kian_db::now_iso;
-use kian_db::wave10::{ChairmanDirectiveLogRow, FounderWarRoomTickRow, WarRoomStateRow, WarRoomTickEventRow};
+use kian_db::wave10::{
+    ChairmanDirectiveLogRow, FounderWarRoomTickRow, WarRoomStateRow, WarRoomTickEventRow,
+};
 use kian_hermes::war_room_simulation_engine::{
-    canonical_day0_scenario, explain_zero_to_hundred_elif5, ChairmanIntent, FounderPersona, Locale,
-    OrganizationWalletLedger, PipelineStage, RevenueStream, WarRoomError, WarRoomState,
-    BASE_CHAIN_ID, BASE_USDC_CONTRACT, CANONICAL_TICK_COUNT, CREATOR_PAYOUT_BPS,
-    DAY1_TOTAL_EARNED_MICROS, GITHUB_COMMIT_SHORT, GITHUB_REPO, MAX_TICK_DELTA_SECONDS,
-    PLATFORM_TAKE_BPS_UNREFERRED, TELEGRAM_STARS_CURRENCY, WAR_ROOM_SIGNATURE,
+    BASE_CHAIN_ID, BASE_USDC_CONTRACT, CANONICAL_TICK_COUNT, CREATOR_PAYOUT_BPS, ChairmanIntent,
+    DAY1_TOTAL_EARNED_MICROS, FounderPersona, GITHUB_COMMIT_SHORT, GITHUB_REPO, Locale,
+    MAX_TICK_DELTA_SECONDS, OrganizationWalletLedger, PLATFORM_TAKE_BPS_UNREFERRED, PipelineStage,
+    RevenueStream, TELEGRAM_STARS_CURRENCY, WAR_ROOM_SIGNATURE, WarRoomError, WarRoomState,
+    canonical_day0_scenario, explain_zero_to_hundred_elif5,
 };
 
 use crate::error::{ApiFailure, ApiResult};
-use kian_contracts::HttpFailure;
 use crate::middleware::require_session;
 use crate::state::AppState;
+use kian_contracts::HttpFailure;
 
 /// Maps a pipeline stage to its wire ID — for persistence and DTO.
 const fn stage_id(stage: PipelineStage) -> &'static str {
@@ -144,10 +146,7 @@ pub async fn war_room_state(
     State(state): State<Arc<AppState>>,
 ) -> ApiResult<Json<WarRoomStateResponse>> {
     let scenario = canonical_day0_scenario();
-    let ticks: Vec<WarRoomTickView> = scenario
-        .iter()
-        .map(tick_view)
-        .collect();
+    let ticks: Vec<WarRoomTickView> = scenario.iter().map(tick_view).collect();
     // Gate 5 wiring — when the named `WarRoomState` singleton is present
     // (written by `POST /war-room/step`), the public read reflects the live
     // persisted cursor/elapsed/wallet aggregates; otherwise pure day zero.
@@ -162,16 +161,13 @@ pub async fn war_room_state(
         ledger.creator_payouts_micros = row.creator_payouts_micros;
         ledger.affiliate_payouts_micros = row.affiliate_payouts_micros;
     }
-    let (cursor, elapsed, progress) = live.as_ref().map_or(
-        (0, 0, 0),
-        |row| {
-            (
-                row.tick_cursor,
-                row.elapsed_seconds,
-                (row.tick_cursor * 100) / i64::from(u32::try_from(CANONICAL_TICK_COUNT).unwrap_or(24)),
-            )
-        },
-    );
+    let (cursor, elapsed, progress) = live.as_ref().map_or((0, 0, 0), |row| {
+        (
+            row.tick_cursor,
+            row.elapsed_seconds,
+            (row.tick_cursor * 100) / i64::from(u32::try_from(CANONICAL_TICK_COUNT).unwrap_or(24)),
+        )
+    });
     Ok(Json(WarRoomStateResponse {
         signature: WAR_ROOM_SIGNATURE.to_owned(),
         github_repo: GITHUB_REPO.to_owned(),
@@ -242,7 +238,11 @@ pub async fn war_room_step(
         active_pipeline_stage: stage_id(event.active_pipeline_stage).to_owned(),
         created_at: now_iso(),
     };
-    state.store.insert_war_room_tick(&row).await.map_err(ApiFailure::from)?;
+    state
+        .store
+        .insert_war_room_tick(&row)
+        .await
+        .map_err(ApiFailure::from)?;
     // Gate 5 wiring — the named live state singleton plus the append-only
     // causal tick-event ledger are touched on every step (when present).
     let live = WarRoomStateRow {
@@ -440,7 +440,10 @@ fn intent_id(intent: ChairmanIntent) -> &'static str {
 }
 
 /// A partner's bilingual reply — "Persian --- English" in one column for audit.
-fn bilingual(replies: &[kian_hermes::war_room_simulation_engine::FounderReply], index: usize) -> String {
+fn bilingual(
+    replies: &[kian_hermes::war_room_simulation_engine::FounderReply],
+    index: usize,
+) -> String {
     replies.get(index).map_or(String::new(), |r| {
         format!("{}\n---\n{}", r.message_fa, r.message_en)
     })
@@ -490,17 +493,27 @@ mod tests {
             .method("POST")
             .uri("/api/v1/auth/dev-login")
             .header("content-type", "application/json")
-            .body(Body::from(r#"{"tgUserId":"6398636666","username":"chairman"}"#))
+            .body(Body::from(
+                r#"{"tgUserId":"6398636666","username":"chairman"}"#,
+            ))
             .unwrap();
         let res = app.clone().oneshot(req).await.unwrap();
-        assert_eq!(res.status().as_u16(), 201, "dev-login must mint the chairman session");
-        let bytes = axum::body::to_bytes(res.into_body(), usize::MAX).await.unwrap();
+        assert_eq!(
+            res.status().as_u16(),
+            201,
+            "dev-login must mint the chairman session"
+        );
+        let bytes = axum::body::to_bytes(res.into_body(), usize::MAX)
+            .await
+            .unwrap();
         let json: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
         json["token"].as_str().expect("session token").to_owned()
     }
 
     async fn json_of(res: axum::response::Response) -> serde_json::Value {
-        let bytes = axum::body::to_bytes(res.into_body(), usize::MAX).await.unwrap();
+        let bytes = axum::body::to_bytes(res.into_body(), usize::MAX)
+            .await
+            .unwrap();
         serde_json::from_slice(&bytes).expect("json body")
     }
 
@@ -539,9 +552,16 @@ mod tests {
             ))
             .unwrap();
         let res = app.oneshot(req).await.unwrap();
-        assert_eq!(res.status().as_u16(), 200, "directive must execute for a citizen session");
+        assert_eq!(
+            res.status().as_u16(),
+            200,
+            "directive must execute for a citizen session"
+        );
         let json = json_of(res).await;
-        assert!(json["intentId"].as_str().is_some(), "deterministic intent must be wired");
+        assert!(
+            json["intentId"].as_str().is_some(),
+            "deterministic intent must be wired"
+        );
         assert_eq!(json["triggeredTick"], 3);
         let replies = json["replies"].as_array().expect("three replies");
         assert_eq!(replies.len(), 3, "elon + CZ + bezos must all answer");
@@ -564,10 +584,16 @@ mod tests {
                 .uri("/api/v1/war-room/step")
                 .header("content-type", "application/json")
                 .header("authorization", &bearer)
-                .body(Body::from(format!("{{\"tickCursor\":{cursor},\"speedMultiplier\":1}}")))
+                .body(Body::from(format!(
+                    "{{\"tickCursor\":{cursor},\"speedMultiplier\":1}}"
+                )))
                 .unwrap();
             let res = app.clone().oneshot(req).await.unwrap();
-            assert_eq!(res.status().as_u16(), 200, "step must advance at cursor {cursor}");
+            assert_eq!(
+                res.status().as_u16(),
+                200,
+                "step must advance at cursor {cursor}"
+            );
         }
         // One chairman directive — persists in the command log.
         let req = axum::http::Request::builder()
@@ -575,7 +601,9 @@ mod tests {
             .uri("/api/v1/war-room/directive")
             .header("content-type", "application/json")
             .header("authorization", &bearer)
-            .body(Body::from(r#"{"directiveText":"probe","locale":"en","triggeredTick":2}"#))
+            .body(Body::from(
+                r#"{"directiveText":"probe","locale":"en","triggeredTick":2}"#,
+            ))
             .unwrap();
         let res = app.clone().oneshot(req).await.unwrap();
         assert_eq!(res.status().as_u16(), 200);
@@ -587,11 +615,18 @@ mod tests {
             .body(Body::empty())
             .unwrap();
         let res = app.clone().oneshot(req).await.unwrap();
-        assert_eq!(res.status().as_u16(), 200, "reset must succeed for a citizen session");
+        assert_eq!(
+            res.status().as_u16(),
+            200,
+            "reset must succeed for a citizen session"
+        );
         let json = json_of(res).await;
         assert_eq!(json["signature"], "MAIRON-WAR-ROOM");
         assert_eq!(json["deletedTicks"], 2, "exactly the two persisted ticks");
-        assert_eq!(json["deletedDirectives"], 1, "exactly the one persisted directive");
+        assert_eq!(
+            json["deletedDirectives"], 1,
+            "exactly the one persisted directive"
+        );
         assert_eq!(json["tickCursor"], 0);
         assert_eq!(json["progressPercent"], 0);
         // Re-run — step succeeds without scenario exhaustion.
@@ -603,9 +638,16 @@ mod tests {
             .body(Body::from(r#"{"tickCursor":0,"speedMultiplier":1}"#))
             .unwrap();
         let res = app.oneshot(req).await.unwrap();
-        assert_eq!(res.status().as_u16(), 200, "step must be re-drivable after reset");
+        assert_eq!(
+            res.status().as_u16(),
+            200,
+            "step must be re-drivable after reset"
+        );
         let json = json_of(res).await;
-        assert_eq!(json["executed"]["tickIndex"], 0, "fresh drive starts at tick 0");
+        assert_eq!(
+            json["executed"]["tickIndex"], 0,
+            "fresh drive starts at tick 0"
+        );
     }
 
     /// Gate 5 — `POST /war-room/step` touches the named `WarRoomState` singleton
@@ -638,7 +680,9 @@ mod tests {
         let res = app.clone().oneshot(req).await.unwrap();
         assert_eq!(res.status().as_u16(), 200, "step must execute");
         let step_json = json_of(res).await;
-        let step_earned = step_json["wallet"]["earnedRevenueMicros"].as_i64().expect("earned");
+        let step_earned = step_json["wallet"]["earnedRevenueMicros"]
+            .as_i64()
+            .expect("earned");
 
         // The public state read now reflects the persisted singleton.
         let req = axum::http::Request::builder()
@@ -672,9 +716,11 @@ mod tests {
             .unwrap();
         let res = app.clone().oneshot(req).await.unwrap();
         let json = json_of(res).await;
-        assert_eq!(json["tickCursor"], 0, "reset must clear the WarRoomState singleton");
+        assert_eq!(
+            json["tickCursor"], 0,
+            "reset must clear the WarRoomState singleton"
+        );
         assert_eq!(json["elapsedSeconds"], 0, "reset must restore day zero");
         assert_eq!(json["wallet"]["earnedRevenueMicros"], 0);
     }
-
 }

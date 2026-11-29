@@ -43,8 +43,8 @@ pub const TOYSPARK_DEFAULT_UKIAN: u64 = 1_000_000;
 
 /// Technical markers — each one locks inference to `ProTerminal`.
 pub const TECHNICAL_TOKENS: [&str; 18] = [
-    "fn ", "impl ", "async ", "curl ", "sql", "json", "schema", "regex", "git ", "docker",
-    "k8s", "quant", "api ", "rust", "python", "token", "deploy", "terminal",
+    "fn ", "impl ", "async ", "curl ", "sql", "json", "schema", "regex", "git ", "docker", "k8s",
+    "quant", "api ", "rust", "python", "token", "deploy", "terminal",
 ];
 
 /// The interface's cognitive tier — morphs the user's perceptual bandwidth.
@@ -73,9 +73,15 @@ impl CognitiveTier {
     #[must_use]
     pub fn fa_label(self) -> &'static str {
         match self {
-            Self::ToySpark => "\u{62c}\u{631}\u{642}\u{647}\u{654} \u{627}\u{633}\u{628}\u{627}\u{628}‌\u{628}\u{627}\u{632}\u{6cc}",
-            Self::CreatorStudio => "\u{627}\u{633}\u{62a}\u{648}\u{62f}\u{6cc}\u{648}\u{6cc} \u{633}\u{627}\u{632}\u{646}\u{62f}\u{647}",
-            Self::ProTerminal => "\u{62a}\u{631}\u{645}\u{6cc}\u{646}\u{627}\u{644} \u{62d}\u{631}\u{641}\u{647}‌\u{627}\u{6cc}",
+            Self::ToySpark => {
+                "\u{62c}\u{631}\u{642}\u{647}\u{654} \u{627}\u{633}\u{628}\u{627}\u{628}‌\u{628}\u{627}\u{632}\u{6cc}"
+            }
+            Self::CreatorStudio => {
+                "\u{627}\u{633}\u{62a}\u{648}\u{62f}\u{6cc}\u{648}\u{6cc} \u{633}\u{627}\u{632}\u{646}\u{62f}\u{647}"
+            }
+            Self::ProTerminal => {
+                "\u{62a}\u{631}\u{645}\u{6cc}\u{646}\u{627}\u{644} \u{62d}\u{631}\u{641}\u{647}‌\u{627}\u{6cc}"
+            }
         }
     }
 
@@ -254,14 +260,26 @@ impl StudioModality {
     #[must_use]
     pub fn fa_label(self) -> &'static str {
         match self {
-            Self::Search => "\u{62c}\u{633}\u{62a}‌\u{648}\u{62c}\u{648}\u{6cc} \u{686}\u{646}\u{62f}-\u{645}\u{646}\u{628}\u{639}\u{6cc}",
+            Self::Search => {
+                "\u{62c}\u{633}\u{62a}‌\u{648}\u{62c}\u{648}\u{6cc} \u{686}\u{646}\u{62f}-\u{645}\u{646}\u{628}\u{639}\u{6cc}"
+            }
             Self::DeepMode => "\u{67e}\u{698}\u{648}\u{647}\u{634} \u{639}\u{645}\u{6cc}\u{642}",
-            Self::AgentMode => "\u{645}\u{648}\u{644}\u{62f} \u{633}\u{627}\u{628}-\u{627}\u{6cc}\u{62c}\u{646}\u{62a}",
-            Self::WorkspaceMode => "\u{628}\u{648}\u{645} \u{686}\u{646}\u{62f}-\u{641}\u{627}\u{6cc}\u{644}\u{6cc}",
-            Self::VoiceAudio => "\u{635}\u{62f}\u{627} \u{648} \u{645}\u{648}\u{633}\u{6cc}\u{642}\u{6cc}",
-            Self::ImageGen => "\u{62a}\u{635}\u{648}\u{6cc}\u{631}\u{633}\u{627}\u{632}\u{6cc} \u{631}\u{648}\u{6cc}\u{647}‌\u{627}\u{6cc}",
+            Self::AgentMode => {
+                "\u{645}\u{648}\u{644}\u{62f} \u{633}\u{627}\u{628}-\u{627}\u{6cc}\u{62c}\u{646}\u{62a}"
+            }
+            Self::WorkspaceMode => {
+                "\u{628}\u{648}\u{645} \u{686}\u{646}\u{62f}-\u{641}\u{627}\u{6cc}\u{644}\u{6cc}"
+            }
+            Self::VoiceAudio => {
+                "\u{635}\u{62f}\u{627} \u{648} \u{645}\u{648}\u{633}\u{6cc}\u{642}\u{6cc}"
+            }
+            Self::ImageGen => {
+                "\u{62a}\u{635}\u{648}\u{6cc}\u{631}\u{633}\u{627}\u{632}\u{6cc} \u{631}\u{648}\u{6cc}\u{647}‌\u{627}\u{6cc}"
+            }
             Self::VideoGen => "\u{645}\u{648}\u{634}\u{646} \u{6f6}\u{6f0}fps",
-            Self::TextCopy => "\u{6a9}\u{67e}\u{6cc} \u{641}\u{631}\u{648}\u{634} \u{6f2}\u{6f0}-\u{632}\u{628}\u{627}\u{646}\u{647}",
+            Self::TextCopy => {
+                "\u{6a9}\u{67e}\u{6cc} \u{641}\u{631}\u{648}\u{634} \u{6f2}\u{6f0}-\u{632}\u{628}\u{627}\u{646}\u{647}"
+            }
             Self::SoundEffects => "\u{627}\u{633}\u{62a}\u{648}\u{62f}\u{6cc}\u{648}\u{6cc} SFX",
         }
     }
@@ -740,13 +758,21 @@ pub fn js_syntax_sanity_check(js: &str) -> Result<(), &'static str> {
     let mut prev = '\0';
     for (idx, ch) in js.chars().enumerate() {
         if in_line_comment {
-            if ch == '\n' { in_line_comment = false; }
+            if ch == '\n' {
+                in_line_comment = false;
+            }
         } else if in_block_comment {
-            if prev == '*' && ch == '/' { in_block_comment = false; }
+            if prev == '*' && ch == '/' {
+                in_block_comment = false;
+            }
         } else if in_single {
-            if ch == '\'' && prev != '\\' { in_single = false; }
+            if ch == '\'' && prev != '\\' {
+                in_single = false;
+            }
         } else if in_double {
-            if ch == '"' && prev != '\\' { in_double = false; }
+            if ch == '"' && prev != '\\' {
+                in_double = false;
+            }
         } else if prev == '/' && ch == '/' {
             in_line_comment = true;
         } else if prev == '/' && ch == '*' {
@@ -758,7 +784,13 @@ pub fn js_syntax_sanity_check(js: &str) -> Result<(), &'static str> {
         } else if ch == '{' || ch == '(' || ch == '[' {
             stack.push((ch, idx));
         } else if ch == '}' || ch == ')' || ch == ']' {
-            let open = if ch == '}' { '{' } else if ch == ')' { '(' } else { '[' };
+            let open = if ch == '}' {
+                '{'
+            } else if ch == ')' {
+                '('
+            } else {
+                '['
+            };
             match stack.pop() {
                 Some((top, _)) if top == open => {}
                 _ => return Err("unbalanced delimiter"),
@@ -766,9 +798,15 @@ pub fn js_syntax_sanity_check(js: &str) -> Result<(), &'static str> {
         }
         prev = ch;
     }
-    if in_single || in_double { return Err("unterminated string literal"); }
-    if in_block_comment || in_line_comment { return Err("unterminated comment"); }
-    if !stack.is_empty() { return Err("unclosed delimiter"); }
+    if in_single || in_double {
+        return Err("unterminated string literal");
+    }
+    if in_block_comment || in_line_comment {
+        return Err("unterminated comment");
+    }
+    if !stack.is_empty() {
+        return Err("unclosed delimiter");
+    }
     Ok(())
 }
 
@@ -795,7 +833,10 @@ pub fn prompt_seed(prompt: &str) -> u32 {
     let mut hasher = Sha256::new();
     hasher.update(prompt.trim().as_bytes());
     let digest = hasher.finalize();
-    u32::from(digest[0]) | (u32::from(digest[1]) << 8) | (u32::from(digest[2]) << 16) | (u32::from(digest[3]) << 24)
+    u32::from(digest[0])
+        | (u32::from(digest[1]) << 8)
+        | (u32::from(digest[2]) << 16)
+        | (u32::from(digest[3]) << 24)
 }
 
 /// Deterministic title — a safe character-boundary cut + the modality suffix.
@@ -852,15 +893,26 @@ pub fn build_toyspark_instant_creation(prompt: &str) -> ToySparkCreation {
     use std::fmt::Write as _;
     let seed = prompt_seed(prompt);
     let rtl = crate::studio_design_contract::detect_persian_rtl(prompt);
-    let title = derive_title(prompt, "\u{645}\u{627}\u{62c}\u{631}\u{627}\u{6cc} \u{6cc}\u{6a9}‌\u{6a9}\u{644}\u{6cc}\u{6a9}\u{6cc}\u{650} \u{645}\u{646}");
+    let title = derive_title(
+        prompt,
+        "\u{645}\u{627}\u{62c}\u{631}\u{627}\u{6cc} \u{6cc}\u{6a9}‌\u{6a9}\u{644}\u{6cc}\u{6a9}\u{6cc}\u{650} \u{645}\u{646}",
+    );
     let hue = seed % 360;
     let hue2 = (hue + 137) % 360;
     let creature_x = 60 + (seed >> 3) % 80;
     let creature_y = 90 + (seed >> 7) % 40;
     let scenes = [
         (hue, format!("{creature_x}"), format!("{creature_y}")),
-        (hue2, format!("{}", 40 + (seed >> 11) % 120), format!("{}", 60 + (seed >> 15) % 80)),
-        ((hue + 47) % 360, format!("{}", 90 + (seed >> 19) % 40), format!("{}", 50 + (seed >> 23) % 90)),
+        (
+            hue2,
+            format!("{}", 40 + (seed >> 11) % 120),
+            format!("{}", 60 + (seed >> 15) % 80),
+        ),
+        (
+            (hue + 47) % 360,
+            format!("{}", 90 + (seed >> 19) % 40),
+            format!("{}", 50 + (seed >> 23) % 90),
+        ),
     ];
     let mut svg = String::new();
     for (idx, (h, cx, cy)) in scenes.iter().enumerate() {
@@ -960,7 +1012,12 @@ pub struct OmniModalStudioEngine;
 impl OmniModalStudioEngine {
     /// Produces the full artifact for prompt + modality + cognitive tier — deterministic.
     #[must_use]
-    pub fn generate(&self, prompt: &str, modality: StudioModality, tier: CognitiveTier) -> StudioArtifact {
+    pub fn generate(
+        &self,
+        prompt: &str,
+        modality: StudioModality,
+        tier: CognitiveTier,
+    ) -> StudioArtifact {
         let seed = prompt_seed(prompt);
         let rtl = crate::studio_design_contract::detect_persian_rtl(prompt);
         let title = derive_title(prompt, modality.fa_label());
@@ -1108,7 +1165,9 @@ pub fn modality_script(modality: StudioModality) -> String {
         StudioModality::AgentMode => String::from(
             "var dna = document.querySelector('[data-dna]');\nif (dna) { var rnd = window.ARDA_STUDIO.fishkal.rng(9);\n  for (var i = 0; i < 9; i += 1) { var b = document.createElement('span'); b.className = 'chip'; b.textContent = 'fold-' + (i + 1) + ':' + Math.floor(rnd() * 100); dna.appendChild(b); } }",
         ),
-        _ => String::from("var FK = window.ARDA_STUDIO; if (FK && FK.rafGate()) { /* deterministic bootstrap */ }"),
+        _ => String::from(
+            "var FK = window.ARDA_STUDIO; if (FK && FK.rafGate()) { /* deterministic bootstrap */ }",
+        ),
     }
 }
 
@@ -1206,7 +1265,16 @@ impl StorefrontProjectCard {
 /// The seed storefront catalog — 8 flagship creations with the 12 canonical keys.
 #[must_use]
 pub fn seed_storefront_catalog() -> Vec<StorefrontProjectCard> {
-    let mk = |slug: &str, name: &str, tagline: &str, category: &str, stack: [&str; 3], highlights: [&str; 3], loc: u32, files: u32, featured: bool, xtr: u32| StorefrontProjectCard {
+    let mk = |slug: &str,
+              name: &str,
+              tagline: &str,
+              category: &str,
+              stack: [&str; 3],
+              highlights: [&str; 3],
+              loc: u32,
+              files: u32,
+              featured: bool,
+              xtr: u32| StorefrontProjectCard {
         slug: slug.to_owned(),
         name: name.to_owned(),
         tagline: tagline.to_owned(),
@@ -1228,14 +1296,102 @@ pub fn seed_storefront_catalog() -> Vec<StorefrontProjectCard> {
         cognitive_tier_badge: "CreatorStudio".to_owned(),
     };
     vec![
-        mk("fishkal", "Fishkal", "\u{645}\u{648}\u{62a}\u{648}\u{631} HTML5 \u{635}\u{641}\u{631}-\u{648}\u{627}\u{628}\u{633}\u{62a}\u{6af}\u{6cc}\u{650} \u{6a9}\u{6cc}\u{627} — \u{627}\u{642}\u{6cc}\u{627}\u{646}\u{648}\u{633}\u{650} \u{631}\u{648}\u{6cc}\u{647}‌\u{627}\u{6cc}", "engine", ["html5", "webaudio", "canvas"], ["3,616 lines", "zero deps", "60fps timeline"], 3616, 1, true, 300),
-        mk("cosmos", "Cosmos Starfield", "\u{633}\u{62a}\u{627}\u{631}\u{647}‌\u{628}\u{627}\u{631}\u{627}\u{646}\u{650} \u{62a}\u{639}\u{627}\u{645}\u{644}\u{6cc}\u{650} \u{648}\u{6cc}\u{62a}\u{631}\u{6cc}\u{646} + \u{633}\u{6cc}\u{646}\u{62a}\u{650} \u{62f}\u{6cc}\u{644}\u{6cc}-\u{628}\u{627}\u{632}\u{62e}\u{648}\u{631}\u{62f}", "engine", ["canvas2d", "webaudio", "raf"], ["7 milestone nodes", "feedback delay", "parallax 0.05"], 512, 2, true, 240),
-        mk("arda", "ARDA", "\u{628}\u{648}\u{645}\u{6cc}‌\u{633}\u{627}\u{632}\u{6cc} \u{633}\u{6cc}\u{627}\u{631}\u{647}‌\u{627}\u{6cc}\u{650} \u{6f2}\u{6f4}\u{633}\u{627}\u{639}\u{62a}\u{647} \u{631}\u{648}\u{6cc} \u{645}\u{639}\u{645}\u{627}\u{631}\u{6cc} \u{641}\u{6cc}\u{634}\u{6a9}\u{627}\u{644}", "engine", ["i18n", "rtl", "bidi"], ["20 locales", "atomic root flip", "ARIA listbox"], 1791, 1, false, 180),
-        mk("trinity", "Trinity Studio", "\u{62e}\u{637} \u{644}\u{648}\u{644}\u{647}\u{654} \u{633}\u{647}‌\u{6a9}\u{627}\u{644}\u{628}\u{62f}\u{6cc} \u{622}\u{644}\u{641}\u{627} → \u{627}\u{62a}\u{627}\u{642} \u{641}\u{631}\u{645}\u{627}\u{646} → \u{645}\u{627}\u{6cc}\u{631}\u{648}\u{646}", "pipeline", ["rust", "agents", "dna"], ["3x9 OpenBot", "REA gate 85", "self-healing"], 2400, 6, false, 220),
-        mk("mairon", "Mairon REA", "\u{62f}\u{627}\u{648}\u{631}\u{650} \u{62e}\u{648}\u{62f}\u{6a9}\u{627}\u{631}\u{650} \u{6a9}\u{6cc}\u{641}\u{6cc}\u{62a} \u{628}\u{627} \u{6af}\u{6cc}\u{62a}\u{650} \u{641}\u{648}\u{631}\u{62c} \u{62f}\u{648}-\u{6a9}\u{644}\u{6cc}\u{62f}\u{6cc}", "judge", ["rust", "scoring", "gate"], ["IQ 150", "EQ 145", "SKILL.md forge"], 980, 3, false, 150),
-        mk("super-studio", "Omni Studio", "\u{627}\u{633}\u{62a}\u{648}\u{62f}\u{6cc}\u{648}\u{6cc} \u{6f9}-\u{645}\u{62f}\u{627}\u{644}\u{6cc}\u{62a}\u{6cc}\u{650} \u{635}\u{641}\u{631}-\u{647}\u{632}\u{6cc}\u{646}\u{647} \u{628}\u{627} \u{628}\u{627}\u{646}\u{62f}\u{644}\u{650} \u{62f}\u{648}\u{6af}\u{627}\u{646}\u{647}", "studio", ["html5", "webaudio", "canvas"], ["9 modalities", "dual engine", "zero keys"], 1600, 4, false, 260),
-        mk("kian-kernel", "KIAN Kernel", "\u{6a9}\u{631}\u{646}\u{644} \u{639}\u{627}\u{645}\u{644}\u{650} \u{62d}\u{627}\u{6a9}\u{645} \u{628}\u{627} \u{62f}\u{641}\u{62a}\u{631}\u{650} \u{62f}\u{648}\u{637}\u{631}\u{641}\u{647}\u{654} \u{627}\u{62a}\u{645}\u{6cc}\u{6a9}", "kernel", ["rust", "sqlite", "ledger"], ["466 citizens", "SUM=0", "CAS escrows"], 8000, 42, false, 320),
-        mk("portfolio", "Portfolio Storefront", "\u{648}\u{6cc}\u{62a}\u{631}\u{6cc}\u{646}\u{650} \u{633}\u{627}\u{632}\u{646}\u{62f}\u{647} \u{628}\u{627} \u{6f1}\u{6f2} \u{6a9}\u{644}\u{6cc}\u{62f}\u{650} \u{6a9}\u{627}\u{646}\u{648}\u{646}\u{6cc} + \u{6f6} \u{62f}\u{631}\u{645}\u{627}\u{646}\u{650} \u{642}\u{636}\u{627}\u{6cc}\u{6cc}", "storefront", ["css", "glass", "palette"], ["12 canonical keys", "6 forensic fixes", "Ctrl+K palette"], 720, 5, false, 120),
+        mk(
+            "fishkal",
+            "Fishkal",
+            "\u{645}\u{648}\u{62a}\u{648}\u{631} HTML5 \u{635}\u{641}\u{631}-\u{648}\u{627}\u{628}\u{633}\u{62a}\u{6af}\u{6cc}\u{650} \u{6a9}\u{6cc}\u{627} — \u{627}\u{642}\u{6cc}\u{627}\u{646}\u{648}\u{633}\u{650} \u{631}\u{648}\u{6cc}\u{647}‌\u{627}\u{6cc}",
+            "engine",
+            ["html5", "webaudio", "canvas"],
+            ["3,616 lines", "zero deps", "60fps timeline"],
+            3616,
+            1,
+            true,
+            300,
+        ),
+        mk(
+            "cosmos",
+            "Cosmos Starfield",
+            "\u{633}\u{62a}\u{627}\u{631}\u{647}‌\u{628}\u{627}\u{631}\u{627}\u{646}\u{650} \u{62a}\u{639}\u{627}\u{645}\u{644}\u{6cc}\u{650} \u{648}\u{6cc}\u{62a}\u{631}\u{6cc}\u{646} + \u{633}\u{6cc}\u{646}\u{62a}\u{650} \u{62f}\u{6cc}\u{644}\u{6cc}-\u{628}\u{627}\u{632}\u{62e}\u{648}\u{631}\u{62f}",
+            "engine",
+            ["canvas2d", "webaudio", "raf"],
+            ["7 milestone nodes", "feedback delay", "parallax 0.05"],
+            512,
+            2,
+            true,
+            240,
+        ),
+        mk(
+            "arda",
+            "ARDA",
+            "\u{628}\u{648}\u{645}\u{6cc}‌\u{633}\u{627}\u{632}\u{6cc} \u{633}\u{6cc}\u{627}\u{631}\u{647}‌\u{627}\u{6cc}\u{650} \u{6f2}\u{6f4}\u{633}\u{627}\u{639}\u{62a}\u{647} \u{631}\u{648}\u{6cc} \u{645}\u{639}\u{645}\u{627}\u{631}\u{6cc} \u{641}\u{6cc}\u{634}\u{6a9}\u{627}\u{644}",
+            "engine",
+            ["i18n", "rtl", "bidi"],
+            ["20 locales", "atomic root flip", "ARIA listbox"],
+            1791,
+            1,
+            false,
+            180,
+        ),
+        mk(
+            "trinity",
+            "Trinity Studio",
+            "\u{62e}\u{637} \u{644}\u{648}\u{644}\u{647}\u{654} \u{633}\u{647}‌\u{6a9}\u{627}\u{644}\u{628}\u{62f}\u{6cc} \u{622}\u{644}\u{641}\u{627} → \u{627}\u{62a}\u{627}\u{642} \u{641}\u{631}\u{645}\u{627}\u{646} → \u{645}\u{627}\u{6cc}\u{631}\u{648}\u{646}",
+            "pipeline",
+            ["rust", "agents", "dna"],
+            ["3x9 OpenBot", "REA gate 85", "self-healing"],
+            2400,
+            6,
+            false,
+            220,
+        ),
+        mk(
+            "mairon",
+            "Mairon REA",
+            "\u{62f}\u{627}\u{648}\u{631}\u{650} \u{62e}\u{648}\u{62f}\u{6a9}\u{627}\u{631}\u{650} \u{6a9}\u{6cc}\u{641}\u{6cc}\u{62a} \u{628}\u{627} \u{6af}\u{6cc}\u{62a}\u{650} \u{641}\u{648}\u{631}\u{62c} \u{62f}\u{648}-\u{6a9}\u{644}\u{6cc}\u{62f}\u{6cc}",
+            "judge",
+            ["rust", "scoring", "gate"],
+            ["IQ 150", "EQ 145", "SKILL.md forge"],
+            980,
+            3,
+            false,
+            150,
+        ),
+        mk(
+            "super-studio",
+            "Omni Studio",
+            "\u{627}\u{633}\u{62a}\u{648}\u{62f}\u{6cc}\u{648}\u{6cc} \u{6f9}-\u{645}\u{62f}\u{627}\u{644}\u{6cc}\u{62a}\u{6cc}\u{650} \u{635}\u{641}\u{631}-\u{647}\u{632}\u{6cc}\u{646}\u{647} \u{628}\u{627} \u{628}\u{627}\u{646}\u{62f}\u{644}\u{650} \u{62f}\u{648}\u{6af}\u{627}\u{646}\u{647}",
+            "studio",
+            ["html5", "webaudio", "canvas"],
+            ["9 modalities", "dual engine", "zero keys"],
+            1600,
+            4,
+            false,
+            260,
+        ),
+        mk(
+            "kian-kernel",
+            "KIAN Kernel",
+            "\u{6a9}\u{631}\u{646}\u{644} \u{639}\u{627}\u{645}\u{644}\u{650} \u{62d}\u{627}\u{6a9}\u{645} \u{628}\u{627} \u{62f}\u{641}\u{62a}\u{631}\u{650} \u{62f}\u{648}\u{637}\u{631}\u{641}\u{647}\u{654} \u{627}\u{62a}\u{645}\u{6cc}\u{6a9}",
+            "kernel",
+            ["rust", "sqlite", "ledger"],
+            ["466 citizens", "SUM=0", "CAS escrows"],
+            8000,
+            42,
+            false,
+            320,
+        ),
+        mk(
+            "portfolio",
+            "Portfolio Storefront",
+            "\u{648}\u{6cc}\u{62a}\u{631}\u{6cc}\u{646}\u{650} \u{633}\u{627}\u{632}\u{646}\u{62f}\u{647} \u{628}\u{627} \u{6f1}\u{6f2} \u{6a9}\u{644}\u{6cc}\u{62f}\u{650} \u{6a9}\u{627}\u{646}\u{648}\u{646}\u{6cc} + \u{6f6} \u{62f}\u{631}\u{645}\u{627}\u{646}\u{650} \u{642}\u{636}\u{627}\u{6cc}\u{6cc}",
+            "storefront",
+            ["css", "glass", "palette"],
+            ["12 canonical keys", "6 forensic fixes", "Ctrl+K palette"],
+            720,
+            5,
+            false,
+            120,
+        ),
     ]
 }
 
@@ -1340,9 +1496,13 @@ impl PortfolioFix {
             Self::PortableRootPath => "Portable root path — workspace-contained resolution",
             Self::TdzLoadedGuard => "let loaded = false declared before setTab hash routing",
             Self::IframeSandbox => "sandbox=\"allow-scripts\" without allow-same-origin",
-            Self::SecretDotfileGuard => ".env / *.pem / *.key / id_rsa / credentials.json / *.sqlite blocked",
+            Self::SecretDotfileGuard => {
+                ".env / *.pem / *.key / id_rsa / credentials.json / *.sqlite blocked"
+            }
             Self::AccessibleFilterChips => "filter chips as <button type=\"button\" aria-pressed>",
-            Self::UnifiedRafPause => "Cosmos RAF wired into shared __fkPauseDepth + document.hidden",
+            Self::UnifiedRafPause => {
+                "Cosmos RAF wired into shared __fkPauseDepth + document.hidden"
+            }
         }
     }
 
@@ -1395,7 +1555,13 @@ pub fn portfolio_safety_report() -> [PortfolioFixReport; 6] {
 
 /// Forbidden source-tree patterns — Fix #4.
 const BLOCKED_SOURCE_PATTERNS: [&str; 7] = [
-    ".env", ".env.", "*.pem", "*.key", "id_rsa", "credentials.json", "*.sqlite",
+    ".env",
+    ".env.",
+    "*.pem",
+    "*.key",
+    "id_rsa",
+    "credentials.json",
+    "*.sqlite",
 ];
 
 /// Is the source path forbidden? — never copied or displayed.
@@ -1419,12 +1585,19 @@ pub fn is_blocked_source_path(path: &str) -> bool {
 /// Source-tree filtering — only allowed paths come back (order preserved).
 #[must_use]
 pub fn sanitize_source_tree<'a>(paths: &[&'a str]) -> Vec<&'a str> {
-    paths.iter().copied().filter(|p| !is_blocked_source_path(p)).collect()
+    paths
+        .iter()
+        .copied()
+        .filter(|p| !is_blocked_source_path(p))
+        .collect()
 }
 
 /// Mechanical verification of the 6 fixes on generated artifacts — the handler test gate.
 #[must_use]
-pub fn verify_portfolio_safety_fixes(bundle: &DualCosmosFishkalBundle, workspace_body: &str) -> bool {
+pub fn verify_portfolio_safety_fixes(
+    bundle: &DualCosmosFishkalBundle,
+    workspace_body: &str,
+) -> bool {
     let fix1 = !PORTFOLIO_ROOT_RESOLUTION.contains("..");
     let fix2 = {
         let loaded_pos = workspace_body.find("let loaded = false;");
@@ -1433,8 +1606,15 @@ pub fn verify_portfolio_safety_fixes(bundle: &DualCosmosFishkalBundle, workspace
     };
     let fix3 = workspace_body.contains(r#"sandbox="allow-scripts""#)
         && !workspace_body.contains(r#"sandbox="allow-scripts allow-same-origin""#);
-    let fix4 = sanitize_source_tree(&[".env", ".env.local", "server.pem", "id_rsa", "credentials.json", "db.sqlite", "index.html"])
-        == vec!["index.html"];
+    let fix4 = sanitize_source_tree(&[
+        ".env",
+        ".env.local",
+        "server.pem",
+        "id_rsa",
+        "credentials.json",
+        "db.sqlite",
+        "index.html",
+    ]) == vec!["index.html"];
     let fix5 = workspace_body.contains(r#"class="chip" aria-pressed="true" data-tab"#)
         && workspace_body.contains("<button type=\"button\"");
     let fix6 = bundle.pause_lifecycle_js.contains("__fkPauseDepth")
@@ -1557,28 +1737,61 @@ mod tests {
     fn toyspark_nine_year_old_one_click_story_is_complete() {
         let creation = build_toyspark_instant_creation(DINO_PROMPT);
         // all 3 giant buttons carry icon-first labels
-        assert_eq!(creation.storybook_html.matches("class=\"fk-action\"").count(), TOYSPARK_MAX_ACTIONS_PER_SCREEN);
-        assert_eq!(creation.storybook_html.matches("data-step=").count(), TOYSPARK_MAX_ACTIONS_PER_SCREEN);
+        assert_eq!(
+            creation
+                .storybook_html
+                .matches("class=\"fk-action\"")
+                .count(),
+            TOYSPARK_MAX_ACTIONS_PER_SCREEN
+        );
+        assert_eq!(
+            creation.storybook_html.matches("data-step=").count(),
+            TOYSPARK_MAX_ACTIONS_PER_SCREEN
+        );
         for icon in ["✨", "🎨", "🪙"] {
-            assert!(creation.storybook_html.contains(icon), "icon {icon} missing");
+            assert!(
+                creation.storybook_html.contains(icon),
+                "icon {icon} missing"
+            );
         }
         assert!(creation.storybook_html.contains("Make Magic"));
         assert!(creation.storybook_html.contains("Make It Pretty"));
         assert!(creation.storybook_html.contains("Share &amp; Earn"));
         // 64px touch target and zero-harm sandbox
         assert!(creation.storybook_html.contains("min-width: 64px"));
-        assert!(creation.storybook_html.contains("data-zero-loss-sandbox=\"true\""));
+        assert!(
+            creation
+                .storybook_html
+                .contains("data-zero-loss-sandbox=\"true\"")
+        );
         // auto audio wizard — `speechSynthesis` + three scripts
         assert!(creation.storybook_html.contains("speechSynthesis"));
         assert_eq!(creation.voice_script.len(), 3);
         // procedural `SVG` illustration — three scenes
-        assert_eq!(creation.storybook_html.matches("<svg class=\"fk-scene\"").count(), 3);
+        assert_eq!(
+            creation
+                .storybook_html
+                .matches("<svg class=\"fk-scene\"")
+                .count(),
+            3
+        );
         // procedural SFX — both engines
-        assert!(creation.storybook_html.contains("ARDA_STUDIO.cosmos.sfx.milestone"));
-        assert!(creation.storybook_html.contains("ARDA_STUDIO.fishkal.harmonicBloom"));
+        assert!(
+            creation
+                .storybook_html
+                .contains("ARDA_STUDIO.cosmos.sfx.milestone")
+        );
+        assert!(
+            creation
+                .storybook_html
+                .contains("ARDA_STUDIO.fishkal.harmonicBloom")
+        );
         // storefront-ready listing — 50 Stars / $1.00 locked
         assert_eq!(creation.listing.price_xtr_stars, TOYSPARK_DEFAULT_XTR_STARS);
-        assert_eq!(creation.listing.price_usdc_micros, TOYSPARK_DEFAULT_USDC_MICROS);
+        assert_eq!(
+            creation.listing.price_usdc_micros,
+            TOYSPARK_DEFAULT_USDC_MICROS
+        );
         assert_eq!(creation.listing.price_ukian, TOYSPARK_DEFAULT_UKIAN);
         assert_eq!(creation.listing.cognitive_tier_badge, "ToySpark");
         // Persian RTL detected
@@ -1602,7 +1815,12 @@ mod tests {
         let b = build_toyspark_instant_creation(DINO_PROMPT);
         assert_eq!(a.storybook_html, b.storybook_html);
         assert_eq!(a.listing.slug, b.listing.slug);
-        assert_eq!(prompt_seed(DINO_PROMPT), prompt_seed("  \u{6cc}\u{647} \u{62f}\u{627}\u{6cc}\u{646}\u{627}\u{633}\u{648}\u{631} \u{622}\u{628}\u{6cc} \u{6a9}\u{647} \u{62a}\u{648}\u{6cc} \u{641}\u{636}\u{627} \u{628}\u{633}\u{62a}\u{646}\u{6cc} \u{645}\u{6cc}‌\u{641}\u{631}\u{648}\u{634}\u{647}  "));
+        assert_eq!(
+            prompt_seed(DINO_PROMPT),
+            prompt_seed(
+                "  \u{6cc}\u{647} \u{62f}\u{627}\u{6cc}\u{646}\u{627}\u{633}\u{648}\u{631} \u{622}\u{628}\u{6cc} \u{6a9}\u{647} \u{62a}\u{648}\u{6cc} \u{641}\u{636}\u{627} \u{628}\u{633}\u{62a}\u{646}\u{6cc} \u{645}\u{6cc}‌\u{641}\u{631}\u{648}\u{634}\u{647}  "
+            )
+        );
     }
 
     #[test]
@@ -1613,11 +1831,22 @@ mod tests {
             StudioModality::WorkspaceMode,
             CognitiveTier::ProTerminal,
         );
-        assert!(uses_technical_tokens("build a quant order-flow terminal with schema validation"));
+        assert!(uses_technical_tokens(
+            "build a quant order-flow terminal with schema validation"
+        ));
         assert!(artifact.artifact_html.contains("tier-pro"));
-        assert!(artifact.artifact_html.contains("data-cog-tier=\"ProTerminal\""));
-        assert!(artifact.artifact_html.contains("Ctrl+K") || artifact.artifact_html.contains("kbd"));
-        assert!(artifact.rea_score >= 88, "REA must stay above the 85 forge gate");
+        assert!(
+            artifact
+                .artifact_html
+                .contains("data-cog-tier=\"ProTerminal\"")
+        );
+        assert!(
+            artifact.artifact_html.contains("Ctrl+K") || artifact.artifact_html.contains("kbd")
+        );
+        assert!(
+            artifact.rea_score >= 88,
+            "REA must stay above the 85 forge gate"
+        );
         assert!(artifact.price_xtr_stars >= 300);
         // deterministic reproducibility
         let again = engine.generate(
@@ -1634,9 +1863,11 @@ mod tests {
         assert_eq!(STUDIO_MODALITY_COUNT, 9);
         for modality in StudioModality::all() {
             let artifact = engine.generate("\u{6cc}\u{647} \u{627}\u{633}\u{62a}\u{648}\u{62f}\u{6cc}\u{648}\u{6cc} \u{62c}\u{627}\u{62f}\u{648}\u{6cc}\u{6cc} \u{628}\u{631}\u{627}\u{6cc} \u{645}\u{646} \u{628}\u{633}\u{627}\u{632}", modality, CognitiveTier::CreatorStudio);
-            assert!(artifact
-                .artifact_html
-                .contains(&format!("data-modality=\"{}\"", modality.as_str())));
+            assert!(
+                artifact
+                    .artifact_html
+                    .contains(&format!("data-modality=\"{}\"", modality.as_str()))
+            );
             assert_eq!(artifact.tier, CognitiveTier::CreatorStudio);
             js_syntax_sanity_check(&artifact.dual_bundle.fishkal_js)
                 .unwrap_or_else(|err| panic!("fishkal JS broken for {}: {err}", modality.as_str()));
@@ -1682,7 +1913,10 @@ mod tests {
         assert_eq!(bundle.signature, DUAL_BUNDLE_SIGNATURE);
         assert_eq!(bundle.content_sha256.len(), 64);
         // deterministic reproducibility — same `sha256`
-        assert_eq!(bundle.content_sha256, emit_dual_cosmos_fishkal_bundle().content_sha256);
+        assert_eq!(
+            bundle.content_sha256,
+            emit_dual_cosmos_fishkal_bundle().content_sha256
+        );
     }
 
     #[test]
@@ -1717,14 +1951,26 @@ mod tests {
     #[test]
     fn pause_lifecycle_is_shared_and_ref_counted() {
         let bundle = emit_dual_cosmos_fishkal_bundle();
-        for js in [&bundle.fishkal_js, &bundle.cosmos_js, &bundle.pause_lifecycle_js] {
+        for js in [
+            &bundle.fishkal_js,
+            &bundle.cosmos_js,
+            &bundle.pause_lifecycle_js,
+        ] {
             js_syntax_sanity_check(js).unwrap_or_else(|err| panic!("bundle JS broken: {err}"));
         }
         assert!(bundle.pause_lifecycle_js.contains("FK.__fkPauseDepth += 1"));
-        assert!(bundle.pause_lifecycle_js.contains("Math.max(0, FK.__fkPauseDepth - 1)"));
+        assert!(
+            bundle
+                .pause_lifecycle_js
+                .contains("Math.max(0, FK.__fkPauseDepth - 1)")
+        );
         assert!(bundle.pause_lifecycle_js.contains("visibilitychange"));
         assert!(bundle.pause_lifecycle_js.contains("document.hidden"));
-        assert!(bundle.cosmos_js.contains("if (FK.__fkPauseDepth === 0 && !document.hidden)"));
+        assert!(
+            bundle
+                .cosmos_js
+                .contains("if (FK.__fkPauseDepth === 0 && !document.hidden)")
+        );
         assert!(bundle.cosmos_js.contains("FK.fkPause"));
         assert!(bundle.cosmos_js.contains("FK.fkResume"));
     }
@@ -1771,16 +2017,37 @@ mod tests {
         let card = &seed_storefront_catalog()[0];
         let json = serde_json::to_string(card).unwrap_or_default();
         for key in [
-            "slug", "name", "tagline", "category", "stack", "highlights",
-            "preview", "sourceDir", "readme", "loc", "fileCount", "featured",
+            "slug",
+            "name",
+            "tagline",
+            "category",
+            "stack",
+            "highlights",
+            "preview",
+            "sourceDir",
+            "readme",
+            "loc",
+            "fileCount",
+            "featured",
         ] {
-            assert!(json.contains(&format!("\"{key}\"")), "canonical key missing: {key}");
+            assert!(
+                json.contains(&format!("\"{key}\"")),
+                "canonical key missing: {key}"
+            );
         }
         for ext in [
-            "priceUkian", "priceXtrStars", "priceUsdcMicros", "reaScore",
-            "skillMdUrl", "supportedLocalesCount", "cognitiveTierBadge",
+            "priceUkian",
+            "priceXtrStars",
+            "priceUsdcMicros",
+            "reaScore",
+            "skillMdUrl",
+            "supportedLocalesCount",
+            "cognitiveTierBadge",
         ] {
-            assert!(json.contains(&format!("\"{ext}\"")), "commerce extension missing: {ext}");
+            assert!(
+                json.contains(&format!("\"{ext}\"")),
+                "commerce extension missing: {ext}"
+            );
         }
         assert_eq!(seed_storefront_catalog().len(), 8);
     }
@@ -1800,10 +2067,20 @@ mod tests {
     #[test]
     fn blocked_source_paths_never_pass_the_guard() {
         for blocked in [
-            ".env", ".env.local", "config/.env.production", "cert.pem", "signing.key",
-            "ssh/id_rsa", "ssh/id_rsa.pub", "credentials.json", "data/db.sqlite",
+            ".env",
+            ".env.local",
+            "config/.env.production",
+            "cert.pem",
+            "signing.key",
+            "ssh/id_rsa",
+            "ssh/id_rsa.pub",
+            "credentials.json",
+            "data/db.sqlite",
         ] {
-            assert!(is_blocked_source_path(blocked), "must be blocked: {blocked}");
+            assert!(
+                is_blocked_source_path(blocked),
+                "must be blocked: {blocked}"
+            );
         }
         for allowed in ["index.html", "src/main.rs", "assets/style.css", "readme.md"] {
             assert!(!is_blocked_source_path(allowed), "must pass: {allowed}");
@@ -1818,8 +2095,15 @@ mod tests {
     fn portfolio_safety_fixes_are_mechanically_verified() {
         let bundle = emit_dual_cosmos_fishkal_bundle();
         let engine = OmniModalStudioEngine;
-        let workspace = engine.generate("multi-file canvas", StudioModality::WorkspaceMode, CognitiveTier::CreatorStudio);
-        assert!(verify_portfolio_safety_fixes(&bundle, &workspace.artifact_html));
+        let workspace = engine.generate(
+            "multi-file canvas",
+            StudioModality::WorkspaceMode,
+            CognitiveTier::CreatorStudio,
+        );
+        assert!(verify_portfolio_safety_fixes(
+            &bundle,
+            &workspace.artifact_html
+        ));
         // wire report — always 6/6
         let report = portfolio_safety_report();
         assert_eq!(report.len(), 6);
@@ -1850,13 +2134,19 @@ mod tests {
 
     #[test]
     fn toyspark_pricing_is_locked_and_rea_gate_always_passes() {
-        for prompt in ["\u{642}\u{635}\u{635} \u{633}\u{62a}\u{627}\u{631}\u{647}‌\u{627}\u{6cc}", "build me a spaceship game", "\u{62f}\u{627}\u{6cc}\u{646}\u{627}\u{633}\u{648}\u{631} \u{622}\u{628}\u{6cc} \u{62f}\u{631} \u{641}\u{636}\u{627}"] {
+        for prompt in [
+            "\u{642}\u{635}\u{635} \u{633}\u{62a}\u{627}\u{631}\u{647}‌\u{627}\u{6cc}",
+            "build me a spaceship game",
+            "\u{62f}\u{627}\u{6cc}\u{646}\u{627}\u{633}\u{648}\u{631} \u{622}\u{628}\u{6cc} \u{62f}\u{631} \u{641}\u{636}\u{627}",
+        ] {
             let score = derive_rea_score(prompt_seed(prompt));
-            assert!((88..=97).contains(&score), "REA {score} out of deterministic band");
+            assert!(
+                (88..=97).contains(&score),
+                "REA {score} out of deterministic band"
+            );
             assert!(score >= crate::arda_fishkal_engine::SKILL_FORGE_REA_GATE);
             let (ukian, xtr, usdc) = derive_pricing(prompt_seed(prompt), CognitiveTier::ToySpark);
             assert_eq!((ukian, xtr, usdc), (1_000_000, 50, 1_000_000));
         }
     }
 }
-

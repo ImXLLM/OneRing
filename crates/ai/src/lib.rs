@@ -35,51 +35,50 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 pub use budget::{BudgetDecision, BudgetEnvelope};
 pub use compressor::{
-    estimate_tokens, partition_for_micro_compaction, prune_old_tool_outputs,
-    should_trigger_cold_prune, CompressorMessage, ExchangeBlock, MicroCompactionPlan, PruneOutcome,
-    COLD_CACHE_MIN_RECLAIM_TOKENS, MIN_PRUNE_CHARS,
+    COLD_CACHE_MIN_RECLAIM_TOKENS, CompressorMessage, ExchangeBlock, MIN_PRUNE_CHARS,
+    MicroCompactionPlan, PruneOutcome, estimate_tokens, partition_for_micro_compaction,
+    prune_old_tool_outputs, should_trigger_cold_prune,
 };
-pub use tool_parser::{
-    extract_xml_tool_calls, AccumulatedToolCall, ParsedToolCall, ToolCallDelta,
-    ToolCallStreamAccumulator,
-};
-pub use history_repair::{
-    is_settled_stream_arg, is_valid_studio_output, repair_unanswered_tool_calls, studio_defects,
-    unanswered_tool_calls, validate_and_build_self_healing_feedback, MAX_A2UI_ATTEMPTS, RepairedMessage,
-    StudioDefect, ToolCallDecl, ToolCallTurn, UNANSWERED,
+pub use free_llm_registry::{
+    ANTIGRAVITY_TRIGGER_LINES, FREE_LLM_PROVIDERS, FreeLlmProviderSpec, HERMES_IDENTITY_TRIGGER,
+    KIAN_IDENTITY_REWRITE, LaneFailureAction, LaneHealthTracker, PublicApiSpec,
+    STUDIO_PUBLIC_APIS_120, STUDIO_PUBLIC_APIS_120_COUNT, SignupTier, TIER_ONE_KEYLESS_CHAIN,
+    TIER_TWO_NO_CARD_CHAIN, browser_ready_public_apis, check_model_refusal, classify_http_failure,
+    detect_unresolved_placeholder_tool_args, get_free_provider, restore_tool_names,
+    sanitize_system_prompt_for_antigravity, sanitize_tool_names_for_opencode, zero_card_waterfall,
 };
 pub use gateway::{
-    expand_models_times_keys, looks_broken, persian_char_count, strip_fenced_code_blocks,
-    AiConfig, AiGateway, AttemptFailure, ChatPacket, ChatResult, CompletionPacket, GatewayError,
-    ModelClient, PacketMessage, SlotConfig, BUILDER_MAX_TOKENS, COARENA_BASE_URL,
-    OPENROUTER_BASE_URL, ROUTER9_BASE_URL, SLOT_NAMES,
+    AiConfig, AiGateway, AttemptFailure, BUILDER_MAX_TOKENS, COARENA_BASE_URL, ChatPacket,
+    ChatResult, CompletionPacket, GatewayError, ModelClient, OPENROUTER_BASE_URL, PacketMessage,
+    ROUTER9_BASE_URL, SLOT_NAMES, SlotConfig, expand_models_times_keys, looks_broken,
+    persian_char_count, strip_fenced_code_blocks,
 };
-pub use redaction::{redact, RedactionFinding, RedactionReport};
+pub use history_repair::{
+    MAX_A2UI_ATTEMPTS, RepairedMessage, StudioDefect, ToolCallDecl, ToolCallTurn, UNANSWERED,
+    is_settled_stream_arg, is_valid_studio_output, repair_unanswered_tool_calls, studio_defects,
+    unanswered_tool_calls, validate_and_build_self_healing_feedback,
+};
 pub use omni_genome_router::{
-    agent_auto_decision, builtin_deepseek_32_think_profile, builtin_ecosystem_profiles,
-    builtin_gemini_aragon_high_profile, builtin_glm_53_flash_max_profile,
-    builtin_gpt6_standard_profile, builtin_claude_sonnet_55_extra_profile,
+    CavemanIntensity, DualModeDecision, EngineeringWorkload, GEMINI_ARAGON_MODEL_ID, GenomeError,
+    GenomeLayerId, HandoffPacket, ModelGenomeProfile, ModelSelectionMode, RouterModeError,
+    SOVEREIGN_MODEL_DIRS, agent_auto_decision, build_caveman_directive,
+    builtin_claude_sonnet_55_extra_profile, builtin_deepseek_32_think_profile,
+    builtin_ecosystem_profiles, builtin_gemini_aragon_high_profile,
+    builtin_glm_53_flash_max_profile, builtin_gpt6_standard_profile,
     builtin_sovereign_penta_profiles, compile_prompt_for_gemini_aragon_high,
     compile_prompt_for_model, load_model_genome_from_dir, load_sovereign_penta_registry,
     manual_override, resolve_sovereign_model_alias, route_with_selection_mode,
-    sanitize_gemini_aragon_output, build_caveman_directive,
-    CavemanIntensity, DualModeDecision, EngineeringWorkload, GenomeError, GenomeLayerId,
-    HandoffPacket, ModelGenomeProfile, ModelSelectionMode, RouterModeError,
-    SOVEREIGN_MODEL_DIRS, GEMINI_ARAGON_MODEL_ID,
+    sanitize_gemini_aragon_output,
 };
 pub use opencode_zen::{
-    is_retired_model, resolve_active_free_model, FreeModelSpec, ModelProtocol, ZenClientConfig,
-    ACTIVE_FREE_MODELS, DEFAULT_USER_AGENT, OPENCODE_LEGACY_ZEN_BASE_URL, OPENCODE_OPENAI_BASE_URL,
-    OPENCODE_PUBLIC_API_KEY,
+    ACTIVE_FREE_MODELS, DEFAULT_USER_AGENT, FreeModelSpec, ModelProtocol,
+    OPENCODE_LEGACY_ZEN_BASE_URL, OPENCODE_OPENAI_BASE_URL, OPENCODE_PUBLIC_API_KEY,
+    ZenClientConfig, is_retired_model, resolve_active_free_model,
 };
-pub use free_llm_registry::{
-    browser_ready_public_apis, check_model_refusal, classify_http_failure,
-    detect_unresolved_placeholder_tool_args, get_free_provider, restore_tool_names,
-    sanitize_system_prompt_for_antigravity, sanitize_tool_names_for_opencode, zero_card_waterfall,
-    FreeLlmProviderSpec, LaneFailureAction, LaneHealthTracker, PublicApiSpec, SignupTier,
-    ANTIGRAVITY_TRIGGER_LINES, FREE_LLM_PROVIDERS, HERMES_IDENTITY_TRIGGER, KIAN_IDENTITY_REWRITE,
-    STUDIO_PUBLIC_APIS_120, STUDIO_PUBLIC_APIS_120_COUNT, TIER_ONE_KEYLESS_CHAIN,
-    TIER_TWO_NO_CARD_CHAIN,
+pub use redaction::{RedactionFinding, RedactionReport, redact};
+pub use tool_parser::{
+    AccumulatedToolCall, ParsedToolCall, ToolCallDelta, ToolCallStreamAccumulator,
+    extract_xml_tool_calls,
 };
 
 #[cfg(test)]
@@ -95,7 +94,10 @@ mod tests {
         env.insert("KIAN_AI_BASE_URL", "https://router.example/v1".into());
         env.insert("KIAN_AI_API_KEY", "test-key".into());
         env.insert("KIAN_AI_MODEL", "alicode/glm-5".into());
-        env.insert("KIAN_AI_FALLBACK_MODEL", "oc/deepseek-v4.1-flash-free".into());
+        env.insert(
+            "KIAN_AI_FALLBACK_MODEL",
+            "oc/deepseek-v4.1-flash-free".into(),
+        );
         let cfg = AiConfig::from_env_reader(|k| env.get(k).cloned());
 
         let p = &cfg.slots[0];
@@ -134,7 +136,10 @@ mod tests {
             cfg.slots[0].model, "alias-model",
             "explicit URL/KEY must not clear alias MODEL"
         );
-        assert!(!cfg.slots[1].enabled(), "no FALLBACK_MODEL → secondary stays off");
+        assert!(
+            !cfg.slots[1].enabled(),
+            "no FALLBACK_MODEL → secondary stays off"
+        );
     }
 
     /// With no variables at all — fail-closed: all three slots off and the default cap.
@@ -180,9 +185,16 @@ mod tests {
         // gateway’s own job and the findings are reported in the response, not the secret.
         let raw = "\u{6a9}\u{644}\u{6cc}\u{62f} \u{645}\u{646} 0xaaaa1111bbbb2222cccc3333dddd4444eeee5555ffff6666aaaabbbbccccdddd \u{627}\u{633}\u{62a}";
         let standalone = redact(raw);
-        assert_eq!(standalone.findings.len(), 1, "private key hex must be found");
+        assert_eq!(
+            standalone.findings.len(),
+            1,
+            "private key hex must be found"
+        );
         assert_eq!(standalone.findings[0].kind, "private_key_hex");
-        let packet = vec![PacketMessage { role: "user".into(), content: raw.to_owned() }];
+        let packet = vec![PacketMessage {
+            role: "user".into(),
+            content: raw.to_owned(),
+        }];
         let res = gw.chat(packet).await.expect("slot 2 must serve");
         assert_eq!(res.provider, "secondary");
         assert_eq!(res.redactions, vec!["private_key_hex".to_owned()]);
@@ -226,7 +238,10 @@ mod tests {
             .chat_with_max_tokens(msgs, Some(BUILDER_MAX_TOKENS))
             .await
             .expect("builder turn");
-        assert_eq!(res.content, html_reply, "HTML/JS/CSS output must remain intact");
+        assert_eq!(
+            res.content, html_reply,
+            "HTML/JS/CSS output must remain intact"
+        );
         assert_eq!(res.redactions, vec!["bot_token".to_owned()]);
         assert_eq!(res.total_tokens, 500);
     }

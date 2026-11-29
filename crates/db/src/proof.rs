@@ -56,17 +56,30 @@ pub async fn genesis_proof(db_path: &str) -> DbResult<ProofReport> {
             .await?
             .map(|r| (r.get("id"), r.get("memo")));
 
-    let user_rows: Vec<&(String, String)> =
-        accounts.iter().filter(|(id, _)| id.starts_with("user:")).collect();
-    let sum_users: i64 = user_rows.iter().map(|(id, _)| sums.get(id).copied().unwrap_or(0)).sum();
+    let user_rows: Vec<&(String, String)> = accounts
+        .iter()
+        .filter(|(id, _)| id.starts_with("user:"))
+        .collect();
+    let sum_users: i64 = user_rows
+        .iter()
+        .map(|(id, _)| sums.get(id).copied().unwrap_or(0))
+        .sum();
     let sum_all: i64 = sums.values().sum();
     let mint = sums.get(MINT_ACCOUNT_ID).copied().unwrap_or(0);
     let treasury = sums.get(TREASURY_ACCOUNT_ID).copied().unwrap_or(0);
     let burn = sums.get(BURN_ACCOUNT_ID).copied().unwrap_or(0);
-    let escrows: Vec<&(String, String)> =
-        accounts.iter().filter(|(_, kind)| kind == "escrow").collect();
-    let escrow_locked: i64 = escrows.iter().map(|(id, _)| sums.get(id).copied().unwrap_or(0)).sum();
-    let holders = user_rows.iter().filter(|(id, _)| sums.get(id).copied().unwrap_or(0) > 0).count();
+    let escrows: Vec<&(String, String)> = accounts
+        .iter()
+        .filter(|(_, kind)| kind == "escrow")
+        .collect();
+    let escrow_locked: i64 = escrows
+        .iter()
+        .map(|(id, _)| sums.get(id).copied().unwrap_or(0))
+        .sum();
+    let holders = user_rows
+        .iter()
+        .filter(|(id, _)| sums.get(id).copied().unwrap_or(0) > 0)
+        .count();
     let expected = crate::genesis::EXPECTED_SUPPLY;
 
     let mut lines = vec![
@@ -93,7 +106,10 @@ pub async fn genesis_proof(db_path: &str) -> DbResult<ProofReport> {
     ];
     match &genesis_tx {
         Some((_, memo)) => {
-            lines.push(format!("  memo: {}…", memo.chars().take(160).collect::<String>()));
+            lines.push(format!(
+                "  memo: {}…",
+                memo.chars().take(160).collect::<String>()
+            ));
         }
         None => lines.push("  (no legacy genesis row — fresh ledger?)".into()),
     }
@@ -121,7 +137,11 @@ pub async fn genesis_proof(db_path: &str) -> DbResult<ProofReport> {
     } else {
         format!("PROOF FAILED — {}", problems.join(" · "))
     });
-    Ok(ProofReport { lines, problems, ok })
+    Ok(ProofReport {
+        lines,
+        problems,
+        ok,
+    })
 }
 
 #[cfg(test)]
@@ -130,7 +150,11 @@ mod tests {
 
     #[test]
     fn report_flags_every_violation() {
-        let mut report = ProofReport { lines: vec![], problems: vec![], ok: true };
+        let mut report = ProofReport {
+            lines: vec![],
+            problems: vec![],
+            ok: true,
+        };
         report.problems.push("Σ user wallets 0 ≠ 187672".into());
         report.ok = report.problems.is_empty();
         assert!(!report.ok);

@@ -25,9 +25,9 @@ use std::fmt;
 use std::path::{Path, PathBuf};
 
 use kian_wallet::base_treasury::{
-    compute_day_one_atomic_split, BaseTreasuryError, BoostTier, DayOneAtomicSplit,
-    DayOneRevenueCharter, SettlementAsset, BASE_BLOCK_EXPLORER, BASE_MAINNET_CHAIN_ID,
-    BASE_MAINNET_RPC_URL, BASE_TREASURY_SIGNATURE,
+    BASE_BLOCK_EXPLORER, BASE_MAINNET_CHAIN_ID, BASE_MAINNET_RPC_URL, BASE_TREASURY_SIGNATURE,
+    BaseTreasuryError, BoostTier, DayOneAtomicSplit, DayOneRevenueCharter, SettlementAsset,
+    compute_day_one_atomic_split,
 };
 
 // ── Signature ─────────────────────────────────────────────────────────────────────
@@ -111,10 +111,16 @@ impl QuadModelGenome {
             Self::Gpt6Web => &["GPT-6", "gpt-6-web", "gpt-6-standard-free"],
             Self::Gemini4AragonHigh => &["gemini-4-aragon-high", "ARAGON HIGH"],
             Self::DeepSeek32WebThinkMode => &["deepseek-3.2-web-think-mode", "DS-3.2-Think"],
-            Self::ClaudeSonnet55Extra => {
-                &["Claude-sonnet-5.5-extra", "claude-sonnet-5-5", "Claude Sonnet 5.5"]
-            }
-            Self::Glm53FlashMax => &["glm-5.3-flash-max", "GLM-5.3-Flash-Max", "GLM 5.3 Flash Max"],
+            Self::ClaudeSonnet55Extra => &[
+                "Claude-sonnet-5.5-extra",
+                "claude-sonnet-5-5",
+                "Claude Sonnet 5.5",
+            ],
+            Self::Glm53FlashMax => &[
+                "glm-5.3-flash-max",
+                "GLM-5.3-Flash-Max",
+                "GLM 5.3 Flash Max",
+            ],
         }
     }
 
@@ -134,11 +140,21 @@ impl QuadModelGenome {
     #[must_use]
     pub const fn specialty(self) -> &'static str {
         match self {
-            Self::Gpt6Web => "Real-time web synthesis, frame-1 interactive UI/UX artifact craft (390px zero-overflow), rapid full-stack product generation.",
-            Self::Gemini4AragonHigh => "1M-token deep cross-repo context synthesis, multimodal 9-modality studio orchestration, high-context architectural verification.",
-            Self::DeepSeek32WebThinkMode => "Deep chain-of-thought (<think>) quantitative math, CCXT / Vibe-Trading causal alpha proof synthesis, formal verification, and web-grounded reasoning.",
-            Self::ClaudeSonnet55Extra => "Surgical Rust systems engineering, zero-warning pedantic refactoring, smart-contract security auditing, and high-precision bilingual copywriting.",
-            Self::Glm53FlashMax => "Ultra-low-latency flash reasoning, high-throughput multi-tool agentic execution, polyglot systems synthesis (Rust/Solidity/TypeScript/SQL) and rapid patch verification.",
+            Self::Gpt6Web => {
+                "Real-time web synthesis, frame-1 interactive UI/UX artifact craft (390px zero-overflow), rapid full-stack product generation."
+            }
+            Self::Gemini4AragonHigh => {
+                "1M-token deep cross-repo context synthesis, multimodal 9-modality studio orchestration, high-context architectural verification."
+            }
+            Self::DeepSeek32WebThinkMode => {
+                "Deep chain-of-thought (<think>) quantitative math, CCXT / Vibe-Trading causal alpha proof synthesis, formal verification, and web-grounded reasoning."
+            }
+            Self::ClaudeSonnet55Extra => {
+                "Surgical Rust systems engineering, zero-warning pedantic refactoring, smart-contract security auditing, and high-precision bilingual copywriting."
+            }
+            Self::Glm53FlashMax => {
+                "Ultra-low-latency flash reasoning, high-throughput multi-tool agentic execution, polyglot systems synthesis (Rust/Solidity/TypeScript/SQL) and rapid patch verification."
+            }
         }
     }
 }
@@ -241,7 +257,9 @@ impl QuadTaskDomain {
             Self::WebSynthesis | Self::UiUxArtifact => QuadModelGenome::Gpt6Web,
             Self::CrossRepoContext => QuadModelGenome::Gemini4AragonHigh,
             Self::QuantProof => QuadModelGenome::DeepSeek32WebThinkMode,
-            Self::RustSystemsAudit | Self::BilingualCopywriting => QuadModelGenome::ClaudeSonnet55Extra,
+            Self::RustSystemsAudit | Self::BilingualCopywriting => {
+                QuadModelGenome::ClaudeSonnet55Extra
+            }
             Self::FlashAgenticExecution => QuadModelGenome::Glm53FlashMax,
         }
     }
@@ -432,7 +450,10 @@ impl QuadModelGenomeRouter {
 
     /// Total verified file count — always 45 on the builtin registry.
     pub fn total_files_verified(&self) -> usize {
-        self.verifications.iter().map(GenomeVerification::verified_count).sum()
+        self.verifications
+            .iter()
+            .map(GenomeVerification::verified_count)
+            .sum()
     }
 
     /// Alias resolution — the exact ID or any alias.
@@ -453,10 +474,7 @@ impl QuadModelGenomeRouter {
 
     /// Route work to a genome + distilled-clone prompt + Trinity avatar.
     #[must_use]
-    pub fn route_task_to_quad_genome(
-        &self,
-        domain: QuadTaskDomain,
-    ) -> DistilledClonePrompt {
+    pub fn route_task_to_quad_genome(&self, domain: QuadTaskDomain) -> DistilledClonePrompt {
         let model = domain.champion();
         DistilledClonePrompt {
             model,
@@ -505,7 +523,9 @@ impl QuadModelGenomeRouter {
             let domain = Self::primary_domain_of(model);
             let prompt = self.route_task_to_quad_genome(domain);
             return Ok(ModelSelectionDecision {
-                selection_mode: ModelSelectionMode::ManualOverride { model: id.to_owned() },
+                selection_mode: ModelSelectionMode::ManualOverride {
+                    model: id.to_owned(),
+                },
                 selection_mode_wire: "manual_override",
                 selected_model: model,
                 domain,
@@ -523,14 +543,70 @@ impl QuadModelGenomeRouter {
 
         // AgentAutoDecision — prompt telemetry converts into domain scores.
         let lower = task_prompt.to_ascii_lowercase();
-        let score = |keywords: &[&str]| -> usize {
-            keywords.iter().filter(|k| lower.contains(*k)).count()
-        };
-        let flash = score(&["flash", "fast", "quick", "low-latency", "latency", "batch", "agentic", "tool", "shell", "cli", "crud", "rapid"]);
-        let quant = score(&["quant", "backtest", "math", "proof", "probability", "sharpe", "derive", "formal", "invariant", "ccxt"]);
-        let audit = score(&["rust", "cargo", "clippy", "solidity", "contract", "audit", "reentrancy", "refactor", "surgical"]);
-        let repo = score(&["repo", "monorepo", "1m", "whole", "ingest", "multimodal", "image", "video", "archaeology", "cross-repo"]);
-        let web = score(&["web", "ui", "ux", "frontend", "react", "html", "css", "live", "search", "marketing", "landing"]);
+        let score =
+            |keywords: &[&str]| -> usize { keywords.iter().filter(|k| lower.contains(*k)).count() };
+        let flash = score(&[
+            "flash",
+            "fast",
+            "quick",
+            "low-latency",
+            "latency",
+            "batch",
+            "agentic",
+            "tool",
+            "shell",
+            "cli",
+            "crud",
+            "rapid",
+        ]);
+        let quant = score(&[
+            "quant",
+            "backtest",
+            "math",
+            "proof",
+            "probability",
+            "sharpe",
+            "derive",
+            "formal",
+            "invariant",
+            "ccxt",
+        ]);
+        let audit = score(&[
+            "rust",
+            "cargo",
+            "clippy",
+            "solidity",
+            "contract",
+            "audit",
+            "reentrancy",
+            "refactor",
+            "surgical",
+        ]);
+        let repo = score(&[
+            "repo",
+            "monorepo",
+            "1m",
+            "whole",
+            "ingest",
+            "multimodal",
+            "image",
+            "video",
+            "archaeology",
+            "cross-repo",
+        ]);
+        let web = score(&[
+            "web",
+            "ui",
+            "ux",
+            "frontend",
+            "react",
+            "html",
+            "css",
+            "live",
+            "search",
+            "marketing",
+            "landing",
+        ]);
         let ranked = [
             (flash, QuadTaskDomain::FlashAgenticExecution),
             (quant, QuadTaskDomain::QuantProof),
@@ -597,13 +673,21 @@ impl QuadModelGenomeRouter {
                     "[{} {}/9{}] ",
                     v.model.exact_id(),
                     v.verified_count(),
-                    if v.is_complete() { " OK" } else { " INCOMPLETE" }
+                    if v.is_complete() {
+                        " OK"
+                    } else {
+                        " INCOMPLETE"
+                    }
                 ),
             );
         }
         let _ = std::fmt::Write::write_fmt(
             &mut out,
-            format_args!("total={}/{}", self.total_files_verified(), QUAD_GENOME_FILE_COUNT),
+            format_args!(
+                "total={}/{}",
+                self.total_files_verified(),
+                QUAD_GENOME_FILE_COUNT
+            ),
         );
         out
     }
@@ -794,17 +878,47 @@ mod tests {
         }
         // exact Magic IDs.
         assert_eq!(QuadModelGenome::Gpt6Web.exact_id(), "GPT 6-Web");
-        assert_eq!(QuadModelGenome::Gemini4AragonHigh.exact_id(), "GEMINI 4 ARAGON HIGH");
-        assert_eq!(QuadModelGenome::DeepSeek32WebThinkMode.exact_id(), "DeepSeek-3.2-WEB-Think-mode");
-        assert_eq!(QuadModelGenome::ClaudeSonnet55Extra.exact_id(), "Cluade-sonnet-5.5-extra");
-        assert_eq!(QuadModelGenome::Glm53FlashMax.exact_id(), "GLM 5.3 flash MAX");
+        assert_eq!(
+            QuadModelGenome::Gemini4AragonHigh.exact_id(),
+            "GEMINI 4 ARAGON HIGH"
+        );
+        assert_eq!(
+            QuadModelGenome::DeepSeek32WebThinkMode.exact_id(),
+            "DeepSeek-3.2-WEB-Think-mode"
+        );
+        assert_eq!(
+            QuadModelGenome::ClaudeSonnet55Extra.exact_id(),
+            "Cluade-sonnet-5.5-extra"
+        );
+        assert_eq!(
+            QuadModelGenome::Glm53FlashMax.exact_id(),
+            "GLM 5.3 flash MAX"
+        );
         // canonical aliases — both #04 IDs and all three #05 IDs resolve.
-        assert_eq!(router.resolve_model("Cluade-sonnet-5.5-extra").unwrap(), QuadModelGenome::ClaudeSonnet55Extra);
-        assert_eq!(router.resolve_model("Claude-sonnet-5.5-extra").unwrap(), QuadModelGenome::ClaudeSonnet55Extra);
-        assert_eq!(router.resolve_model("gpt-6-standard-free").unwrap(), QuadModelGenome::Gpt6Web);
-        assert_eq!(router.resolve_model("GLM 5.3 flash MAX").unwrap(), QuadModelGenome::Glm53FlashMax);
-        assert_eq!(router.resolve_model("glm-5.3-flash-max").unwrap(), QuadModelGenome::Glm53FlashMax);
-        assert_eq!(router.resolve_model("GLM-5.3-Flash-Max").unwrap(), QuadModelGenome::Glm53FlashMax);
+        assert_eq!(
+            router.resolve_model("Cluade-sonnet-5.5-extra").unwrap(),
+            QuadModelGenome::ClaudeSonnet55Extra
+        );
+        assert_eq!(
+            router.resolve_model("Claude-sonnet-5.5-extra").unwrap(),
+            QuadModelGenome::ClaudeSonnet55Extra
+        );
+        assert_eq!(
+            router.resolve_model("gpt-6-standard-free").unwrap(),
+            QuadModelGenome::Gpt6Web
+        );
+        assert_eq!(
+            router.resolve_model("GLM 5.3 flash MAX").unwrap(),
+            QuadModelGenome::Glm53FlashMax
+        );
+        assert_eq!(
+            router.resolve_model("glm-5.3-flash-max").unwrap(),
+            QuadModelGenome::Glm53FlashMax
+        );
+        assert_eq!(
+            router.resolve_model("GLM-5.3-Flash-Max").unwrap(),
+            QuadModelGenome::Glm53FlashMax
+        );
         assert!(router.resolve_model("gpt-5-turbo").is_err());
     }
 
@@ -854,7 +968,10 @@ mod tests {
         assert_eq!(orch.base_mainnet.rpc_url, "https://mainnet.base.org");
         assert!(orch.base_mainnet.token_audit.eip2612_permit);
         assert!(orch.base_mainnet.escrow_audit.non_reentrant_guard);
-        assert_eq!(orch.launch_kit.cmc_dossier_id, "cmc-cg-basescan-0xkia-base-8453");
+        assert_eq!(
+            orch.launch_kit.cmc_dossier_id,
+            "cmc-cg-basescan-0xkia-base-8453"
+        );
         let status = orch.status_summary();
         assert!(status.contains("SOVEREIGN MONOPOLY"));
         assert!(status.contains("8453"));
@@ -885,19 +1002,36 @@ mod tests {
                 1_000,
             )
             .unwrap();
-        assert_eq!(direct.kia_treasury_micros, 20_000_000, "\u{642}\u{627}\u{646}\u{648}\u{646}\u{650} \u{641}\u{631}\u{648}\u{634}\u{650} \u{645}\u{633}\u{62a}\u{642}\u{6cc}\u{645}\u{650} \u{628}\u{6cc}‌\u{645}\u{639}\u{631}\u{641}");
-        let boost =
-            orch.simulate_instant_boost(SettlementAsset::TelegramStarsXtr, BoostTier::FeaturedSlot24h, "buyer:1").unwrap();
+        assert_eq!(
+            direct.kia_treasury_micros, 20_000_000,
+            "\u{642}\u{627}\u{646}\u{648}\u{646}\u{650} \u{641}\u{631}\u{648}\u{634}\u{650} \u{645}\u{633}\u{62a}\u{642}\u{6cc}\u{645}\u{650} \u{628}\u{6cc}‌\u{645}\u{639}\u{631}\u{641}"
+        );
+        let boost = orch
+            .simulate_instant_boost(
+                SettlementAsset::TelegramStarsXtr,
+                BoostTier::FeaturedSlot24h,
+                "buyer:1",
+            )
+            .unwrap();
         assert_eq!(boost.effective_platform_bps, 10_000);
         assert!(boost.verify_zero_sum_precise().unwrap());
     }
 
     #[test]
     fn signature_and_file_schema_are_stable() {
-        assert_eq!(SOVEREIGN_MONOPOLY_SIGNATURE, "sovereign-monopoly::quad-genome::8453::wave7");
+        assert_eq!(
+            SOVEREIGN_MONOPOLY_SIGNATURE,
+            "sovereign-monopoly::quad-genome::8453::wave7"
+        );
         assert_eq!(CANONICAL_GENOME_FILES.len(), 9);
-        assert_eq!(CANONICAL_GENOME_FILES[0], "01_IDENTITY_AND_PERSONA_GENOME.md");
-        assert_eq!(CANONICAL_GENOME_FILES[8], "09_DISTILLED_CLONE_SYSTEM_PROMPT.md");
+        assert_eq!(
+            CANONICAL_GENOME_FILES[0],
+            "01_IDENTITY_AND_PERSONA_GENOME.md"
+        );
+        assert_eq!(
+            CANONICAL_GENOME_FILES[8],
+            "09_DISTILLED_CLONE_SYSTEM_PROMPT.md"
+        );
         assert_eq!(SOVEREIGN_MODEL_COUNT, 5);
         assert_eq!(SOVEREIGN_GENOME_FILE_COUNT, 45);
         assert_eq!(QUAD_GENOME_FILE_COUNT, 45);
@@ -917,7 +1051,12 @@ mod tests {
             "GLM 5.3 flash MAX",
         ] {
             let d = router.select_model("anything", false, Some(id)).unwrap();
-            assert_eq!(d.selection_mode, ModelSelectionMode::ManualOverride { model: id.to_owned() });
+            assert_eq!(
+                d.selection_mode,
+                ModelSelectionMode::ManualOverride {
+                    model: id.to_owned()
+                }
+            );
             assert_eq!(d.selection_mode_wire, "manual_override");
             assert!((d.confidence_score - 1.0).abs() < f32::EPSILON);
             assert_eq!(d.selected_model.exact_id(), id);
@@ -926,11 +1065,17 @@ mod tests {
         }
         // aliases resolve too; "auto" and empty do not override.
         assert_eq!(
-            router.select_model("x", true, Some("GLM-5.3-Flash-Max")).unwrap().selected_model,
+            router
+                .select_model("x", true, Some("GLM-5.3-Flash-Max"))
+                .unwrap()
+                .selected_model,
             QuadModelGenome::Glm53FlashMax
         );
         assert!(matches!(
-            router.select_model("x", true, Some("auto")).unwrap().selection_mode,
+            router
+                .select_model("x", true, Some("auto"))
+                .unwrap()
+                .selection_mode,
             ModelSelectionMode::AgentAutoDecision
         ));
         assert!(matches!(
@@ -945,7 +1090,11 @@ mod tests {
     fn agent_auto_decision_routes_telemetry_to_champions() {
         let router = QuadModelGenomeRouter::builtin();
         let flash = router
-            .select_model("run a fast batched agentic tool loop and ship a rapid crud patch", true, None)
+            .select_model(
+                "run a fast batched agentic tool loop and ship a rapid crud patch",
+                true,
+                None,
+            )
             .unwrap();
         assert_eq!(flash.selection_mode_wire, "agent_auto_decision");
         assert_eq!(flash.selected_model, QuadModelGenome::Glm53FlashMax);
@@ -953,29 +1102,52 @@ mod tests {
         assert!(flash.decision_rationale.contains("flash"));
 
         let quant = router
-            .select_model("derive the sharpe ratio and run a causal backtest with proof invariants", true, None)
+            .select_model(
+                "derive the sharpe ratio and run a causal backtest with proof invariants",
+                true,
+                None,
+            )
             .unwrap();
-        assert_eq!(quant.selected_model, QuadModelGenome::DeepSeek32WebThinkMode);
+        assert_eq!(
+            quant.selected_model,
+            QuadModelGenome::DeepSeek32WebThinkMode
+        );
 
         let audit = router
-            .select_model("surgical rust refactor with clippy gates and a solidity reentrancy audit", true, None)
+            .select_model(
+                "surgical rust refactor with clippy gates and a solidity reentrancy audit",
+                true,
+                None,
+            )
             .unwrap();
         assert_eq!(audit.selected_model, QuadModelGenome::ClaudeSonnet55Extra);
 
         let repo = router
-            .select_model("ingest the whole monorepo for 1m-token cross-repo archaeology", true, None)
+            .select_model(
+                "ingest the whole monorepo for 1m-token cross-repo archaeology",
+                true,
+                None,
+            )
             .unwrap();
         assert_eq!(repo.selected_model, QuadModelGenome::Gemini4AragonHigh);
 
         let web = router
-            .select_model("build a live web landing page with react frontend and marketing copy", true, None)
+            .select_model(
+                "build a live web landing page with react frontend and marketing copy",
+                true,
+                None,
+            )
             .unwrap();
         assert_eq!(web.selected_model, QuadModelGenome::Gpt6Web);
 
         // no signals — an honest default at base confidence.
         let plain = router.select_model("hello world", true, None).unwrap();
         assert!((plain.confidence_score - 0.55).abs() < 1e-6);
-        assert!(plain.decision_rationale.contains("no explicit telemetry signal"));
+        assert!(
+            plain
+                .decision_rationale
+                .contains("no explicit telemetry signal")
+        );
         // every selected model's prompt is complete.
         for d in [flash, quant, audit, repo, web, plain] {
             assert!(d.prompt.system_prompt.len() > 300);

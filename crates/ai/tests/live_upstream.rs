@@ -22,9 +22,12 @@ fn slot_from_env(name: &str) -> Option<SlotConfig> {
         env(&format!("KIAN_AI_{name}_MODEL")),
     );
     match (u, k, m) {
-        (Some(url), Some(key), Some(model)) => {
-            Some(SlotConfig { name: name.to_lowercase(), url, key, model })
-        }
+        (Some(url), Some(key), Some(model)) => Some(SlotConfig {
+            name: name.to_lowercase(),
+            url,
+            key,
+            model,
+        }),
         _ => None,
     }
 }
@@ -32,7 +35,10 @@ fn slot_from_env(name: &str) -> Option<SlotConfig> {
 /// Real primary slot — secret from env; without env the test is ignored.
 fn live_config() -> Option<AiConfig> {
     let slot = slot_from_env("PRIMARY")?;
-    Some(AiConfig { slots: vec![slot], daily_cap_tokens: 50_000 })
+    Some(AiConfig {
+        slots: vec![slot],
+        daily_cap_tokens: 50_000,
+    })
 }
 
 /// Simple live chat — the packet must be complete (non-empty content + non-negative tokens).

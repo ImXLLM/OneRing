@@ -65,7 +65,7 @@ impl SettlementAsset {
     ];
 
     /// Wire symbol — the on-chain wire contract's `code`.
-        #[allow(clippy::match_same_arms)] // wire symbols are deliberately explicit
+    #[allow(clippy::match_same_arms)] // wire symbols are deliberately explicit
     #[must_use]
     pub const fn code(self) -> &'static str {
         match self {
@@ -172,8 +172,11 @@ pub enum BoostTier {
 
 impl BoostTier {
     /// All tiers in canonical order.
-    pub const ALL: [BoostTier; 3] =
-        [Self::FeaturedSlot24h, Self::MaironFastTrackAudit, Self::ViralSwarmAmplifier];
+    pub const ALL: [BoostTier; 3] = [
+        Self::FeaturedSlot24h,
+        Self::MaironFastTrackAudit,
+        Self::ViralSwarmAmplifier,
+    ];
 
     /// XTR micro price — the XTR display unit has zero decimals, so micro =
     /// unit × 10^6.
@@ -432,10 +435,16 @@ pub fn compute_day_one_atomic_split(
     }
 
     // treasury sum = stream 1 + (stream 2 when referrer-less).
-    let treasury_micros =
-        tax_micros.add(&if referrer_user_id.is_none() { affiliate_micros } else { Precise::zero() })?;
-    let referrer_micros =
-        if referrer_user_id.is_some() { affiliate_micros } else { Precise::zero() };
+    let treasury_micros = tax_micros.add(&if referrer_user_id.is_none() {
+        affiliate_micros
+    } else {
+        Precise::zero()
+    })?;
+    let referrer_micros = if referrer_user_id.is_some() {
+        affiliate_micros
+    } else {
+        Precise::zero()
+    };
 
     // effective platform share at Precise precision: (treasury + affiliate) × 10000 / gross.
     let platform_total = treasury_micros.add(&referrer_micros)?;
@@ -625,7 +634,11 @@ pub fn compute_withdrawal_spread_split(
     let net = gross.sub(&spread)?;
     let net_c = net.coeff;
     let spread_c = spread.coeff;
-    debug_assert_eq!(net_c + spread_c, gross_micros, "\u{62c}\u{631}\u{6cc}\u{627}\u{646} \u{6f4} — \u{635}\u{641}\u{631} \u{627}\u{62a}\u{644}\u{627}\u{641}");
+    debug_assert_eq!(
+        net_c + spread_c,
+        gross_micros,
+        "\u{62c}\u{631}\u{6cc}\u{627}\u{646} \u{6f4} — \u{635}\u{641}\u{631} \u{627}\u{62a}\u{644}\u{627}\u{641}"
+    );
     Ok((net_c, spread_c))
 }
 
@@ -668,7 +681,9 @@ pub fn build_base_eip681_payment_uri(
     let exp = d - 6;
     let base_units: i128 = if exp >= 0 {
         let factor = crate::ccxt_core::pow10_checked(exp)?;
-        amount_micros.checked_mul(factor).ok_or(BaseTreasuryError::Overflow)?
+        amount_micros
+            .checked_mul(factor)
+            .ok_or(BaseTreasuryError::Overflow)?
     } else {
         let factor = crate::ccxt_core::pow10_checked(-exp)?;
         amount_micros / factor
@@ -679,7 +694,9 @@ pub fn build_base_eip681_payment_uri(
             "ethereum:{recipient_address}@{chain}?value={base_units}"
         )),
         SettlementAsset::BaseNativeUsdc | SettlementAsset::ZeroXKiaBaseToken => {
-            let token = asset.base_contract_address().ok_or(BaseTreasuryError::Overflow)?;
+            let token = asset
+                .base_contract_address()
+                .ok_or(BaseTreasuryError::Overflow)?;
             Ok(format!(
                 "ethereum:{token}@{chain}/transfer?address={recipient_address}&uint256={base_units}"
             ))
@@ -765,16 +782,12 @@ pub struct KiaBaseEscrowTreasuryAudit {
 impl KiaBaseEscrowTreasuryAudit {
     /// The canonical descriptor.
     #[must_use]
-pub fn canonical() -> Self {
+    pub fn canonical() -> Self {
         Self {
             source_path: "contracts/base/KiaBaseEscrowTreasury.sol".to_owned(),
             solidity_version: "^0.8.24".to_owned(),
             kia_treasury: "set at deployment (immutable)".to_owned(),
-            allowed_assets: vec![
-                "BaseNativeEth",
-                "BaseNativeUsdc",
-                "ZeroXKiaBaseToken",
-            ],
+            allowed_assets: vec!["BaseNativeEth", "BaseNativeUsdc", "ZeroXKiaBaseToken"],
             entrypoints: vec![
                 "settleMarketplaceSale",
                 "purchaseInstantBoost",
@@ -821,7 +834,10 @@ mod tests {
         assert_eq!(split.kia_treasury_micros, 10_000_000);
         assert_eq!(split.referrer_micros, 10_000_000);
         assert_eq!(split.creator_net_micros, 80_000_000);
-        assert_eq!(split.effective_platform_bps, 2_000, "\u{6f1}\u{6f0}\u{66a} \u{645}\u{627}\u{644}\u{6cc}\u{627}\u{62a} + \u{6f1}\u{6f0}\u{66a} \u{648}\u{627}\u{628}\u{633}\u{62a}\u{647}");
+        assert_eq!(
+            split.effective_platform_bps, 2_000,
+            "\u{6f1}\u{6f0}\u{66a} \u{645}\u{627}\u{644}\u{6cc}\u{627}\u{62a} + \u{6f1}\u{6f0}\u{66a} \u{648}\u{627}\u{628}\u{633}\u{62a}\u{647}"
+        );
         assert_eq!(split.legs.len(), 4);
         assert_eq!(split.legs[0].amount_micros, -GROSS);
         assert_eq!(split.legs[1].account_id, "system:kia_sovereign_treasury");
@@ -841,9 +857,15 @@ mod tests {
             AFFILIATE_DEFAULT_BPS,
         )
         .unwrap();
-        assert_eq!(split.kia_treasury_micros, 20_000_000, "\u{6f2}\u{6f0}\u{66a} \u{628}\u{647} \u{62e}\u{632}\u{627}\u{646}\u{647}\u{654} \u{62d}\u{627}\u{6a9}\u{645}");
+        assert_eq!(
+            split.kia_treasury_micros, 20_000_000,
+            "\u{6f2}\u{6f0}\u{66a} \u{628}\u{647} \u{62e}\u{632}\u{627}\u{646}\u{647}\u{654} \u{62d}\u{627}\u{6a9}\u{645}"
+        );
         assert_eq!(split.referrer_micros, 0);
-        assert_eq!(split.creator_net_micros, 80_000_000, "\u{6f8}\u{6f0}\u{66a} \u{628}\u{647} \u{633}\u{627}\u{632}\u{646}\u{62f}\u{647}");
+        assert_eq!(
+            split.creator_net_micros, 80_000_000,
+            "\u{6f8}\u{6f0}\u{66a} \u{628}\u{647} \u{633}\u{627}\u{632}\u{646}\u{62f}\u{647}"
+        );
         assert_eq!(split.effective_platform_bps, 2_000);
         // the referrer-less affiliate leg is zero — the treasury carries both streams.
         assert_eq!(split.legs[2].amount_micros, 0);
@@ -915,17 +937,23 @@ mod tests {
         assert_eq!(BoostTier::FeaturedSlot24h.price_xtr_micros(), 250_000_000);
         assert_eq!(BoostTier::FeaturedSlot24h.price_usdc_micros(), 5_000_000);
         assert_eq!(BoostTier::FeaturedSlot24h.price_micro_kian(), 5_000_000);
-        assert_eq!(BoostTier::MaironFastTrackAudit.price_xtr_micros(), 100_000_000);
-        assert_eq!(BoostTier::MaironFastTrackAudit.price_usdc_micros(), 2_000_000);
-        assert_eq!(BoostTier::ViralSwarmAmplifier.price_xtr_micros(), 500_000_000);
+        assert_eq!(
+            BoostTier::MaironFastTrackAudit.price_xtr_micros(),
+            100_000_000
+        );
+        assert_eq!(
+            BoostTier::MaironFastTrackAudit.price_usdc_micros(),
+            2_000_000
+        );
+        assert_eq!(
+            BoostTier::ViralSwarmAmplifier.price_xtr_micros(),
+            500_000_000
+        );
         for tier in BoostTier::ALL {
             assert_eq!(tier.routing_bps(), 10_000);
-            let split = compute_instant_boost_split(
-                SettlementAsset::BaseNativeUsdc,
-                tier,
-                "buyer:1",
-            )
-            .unwrap();
+            let split =
+                compute_instant_boost_split(SettlementAsset::BaseNativeUsdc, tier, "buyer:1")
+                    .unwrap();
             assert_eq!(split.effective_platform_bps, 10_000);
             assert_eq!(split.kia_treasury_micros, split.gross_amount_micros);
             let sum: i128 = split.legs.iter().map(|l| l.amount_micros).sum();
@@ -986,7 +1014,10 @@ mod tests {
         assert!(!t.pause);
         assert!(!t.mutable_tax_trap);
         assert!(t.eip2612_permit);
-        assert_eq!(t.total_supply_base_units, 1_000_000_000i128 * 10i128.pow(18));
+        assert_eq!(
+            t.total_supply_base_units,
+            1_000_000_000i128 * 10i128.pow(18)
+        );
         let e = KiaBaseEscrowTreasuryAudit::canonical();
         assert!(e.non_reentrant_guard);
         assert_eq!(e.charter_tax_bps, 1_000);
@@ -996,27 +1027,34 @@ mod tests {
 
     #[test]
     fn invalid_inputs_fail_closed() {
-        assert!(compute_day_one_atomic_split(
-            &DayOneRevenueCharter::DAY_ONE,
-            SettlementAsset::BaseNativeUsdc,
-            0,
-            "b",
-            "c",
-            None,
-            1_000,
-        )
-        .is_err());
-        assert!(compute_day_one_atomic_split(
-            &DayOneRevenueCharter::DAY_ONE,
-            SettlementAsset::BaseNativeUsdc,
-            GROSS,
-            " ",
-            "c",
-            None,
-            1_000,
-        )
-        .is_err());
-        let bad_charter = DayOneRevenueCharter { affiliate_bps: 9_000, ..DayOneRevenueCharter::DAY_ONE };
+        assert!(
+            compute_day_one_atomic_split(
+                &DayOneRevenueCharter::DAY_ONE,
+                SettlementAsset::BaseNativeUsdc,
+                0,
+                "b",
+                "c",
+                None,
+                1_000,
+            )
+            .is_err()
+        );
+        assert!(
+            compute_day_one_atomic_split(
+                &DayOneRevenueCharter::DAY_ONE,
+                SettlementAsset::BaseNativeUsdc,
+                GROSS,
+                " ",
+                "c",
+                None,
+                1_000,
+            )
+            .is_err()
+        );
+        let bad_charter = DayOneRevenueCharter {
+            affiliate_bps: 9_000,
+            ..DayOneRevenueCharter::DAY_ONE
+        };
         assert!(bad_charter.validate().is_err());
     }
 
@@ -1026,11 +1064,17 @@ mod tests {
         assert_eq!(BASE_MAINNET_CHAIN_ID, 8453);
         assert_eq!(BASE_MAINNET_RPC_URL, "https://mainnet.base.org");
         assert_eq!(BASE_BLOCK_EXPLORER, "https://basescan.org");
-        assert_eq!(SettlementAsset::BaseNativeUsdc.base_contract_address(), Some(BASE_USDC_CONTRACT));
+        assert_eq!(
+            SettlementAsset::BaseNativeUsdc.base_contract_address(),
+            Some(BASE_USDC_CONTRACT)
+        );
         assert!(SettlementAsset::BaseNativeEth.is_onchain_settleable());
         assert!(!SettlementAsset::InternalMicroKian.is_onchain_settleable());
         assert_eq!(SettlementAsset::ZeroXKiaBaseToken.display_decimals(), 18);
         assert_eq!(SettlementAsset::BaseNativeUsdc.to_string(), "USDC");
-        assert_eq!(BASE_TREASURY_SIGNATURE, "base-treasury::day-one-4-stream::8453");
+        assert_eq!(
+            BASE_TREASURY_SIGNATURE,
+            "base-treasury::day-one-4-stream::8453"
+        );
     }
 }

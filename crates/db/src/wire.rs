@@ -54,7 +54,11 @@ fn fill_transaction_posted(
     map: &mut serde_json::Map<String, serde_json::Value>,
     ev: &TransactionPostedEvent,
 ) {
-    put(map, "kind", serde_json::Value::String("TransactionPosted".into()));
+    put(
+        map,
+        "kind",
+        serde_json::Value::String("TransactionPosted".into()),
+    );
     put(map, "id", serde_json::Value::String(ev.id.clone()));
     put(map, "at", serde_json::Value::String(ev.at.clone()));
     put_opt(map, "correlationId", ev.correlation_id.as_ref());
@@ -64,11 +68,19 @@ fn fill_transaction_posted(
 }
 
 fn fill_escrow(map: &mut serde_json::Map<String, serde_json::Value>, ev: &EscrowEvent) {
-    put(map, "kind", serde_json::Value::String(ev.kind.as_str().into()));
+    put(
+        map,
+        "kind",
+        serde_json::Value::String(ev.kind.as_str().into()),
+    );
     put(map, "id", serde_json::Value::String(ev.id.clone()));
     put(map, "at", serde_json::Value::String(ev.at.clone()));
     put_opt(map, "correlationId", ev.correlation_id.as_ref());
-    put(map, "escrowId", serde_json::Value::String(ev.escrow_id.clone()));
+    put(
+        map,
+        "escrowId",
+        serde_json::Value::String(ev.escrow_id.clone()),
+    );
     put_opt(map, "buyerId", ev.buyer_id.as_ref());
     put_opt(map, "sellerId", ev.seller_id.as_ref());
     put_opt_num(map, "amount", ev.amount);
@@ -81,7 +93,7 @@ fn fill_escrow(map: &mut serde_json::Map<String, serde_json::Value>, ev: &Escrow
 #[cfg(test)]
 mod tests {
     use super::*;
-    use kian_domain::{EscrowEventKind, TransactionPostedEvent, EPOCH_ISO};
+    use kian_domain::{EPOCH_ISO, EscrowEventKind, TransactionPostedEvent};
     use serde_json::json;
 
     #[test]
@@ -103,9 +115,9 @@ mod tests {
             })
         );
         assert_eq!(
-            event_kind(&DomainEvent::TransactionPosted(TransactionPostedEvent::new(
-                "tx_1", EPOCH_ISO
-            ))),
+            event_kind(&DomainEvent::TransactionPosted(
+                TransactionPostedEvent::new("tx_1", EPOCH_ISO)
+            )),
             "TransactionPosted"
         );
     }

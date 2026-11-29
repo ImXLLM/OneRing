@@ -234,6 +234,17 @@ export type MaironSdkOptions = {
 };
 
 /** Body for `POST /api/v1/war-room/directive` etc. built by callers. */
+/** Mirror of the kernel decimal-aware boost quote (`POST /treasury/base/boost`). */
+export type BoostQuoteResponseT = {
+  chainId: number;
+  tier: string;
+  asset: string;
+  requiredGross: string;
+  decimals: number;
+  routingBps: number;
+  buyer: string;
+};
+
 export type MaironDirectiveInput = {
   directiveText: string;
   locale?: "fa" | "en";
@@ -573,6 +584,13 @@ export class MaironSdkClient {
         body: JSON.stringify(input),
       }),
 
+    /** Single-step causal advance — the Seal v5 tick alias (`POST /api/v1/war-room/tick`). */
+    warRoomTick: (input: WarRoomStepRequestT) =>
+      this.req<WarRoomStepResponseT>("/war-room/tick", {
+        method: "POST",
+        body: JSON.stringify(input),
+      }),
+
     /** Chairman directive + three in-persona replies (`POST /api/v1/war-room/directive`). */
     sendDirective: (input: MaironDirectiveInput) =>
       this.req<WarRoomDirectiveResponseT>("/war-room/directive", {
@@ -596,6 +614,22 @@ export class MaironSdkClient {
 
     /** The standalone War-Room dashboard URL on the kernel origin. */
     dashboardUrl: () => `${this.baseUrl.replace(/\/api\/v1$/, "")}/war-room`,
+
+    // ── Base-8453 instant-boost quoting (Seal v5) ──────────────────────────────
+
+    /** Decimal-aware instant-boost quote — mirror of the kernel quote DTO. */
+    treasuryBaseBoostQuote: (input: { tier: string; asset: string }) =>
+      this.req<BoostQuoteResponseT>("/treasury/base/boost", {
+        method: "POST",
+        body: JSON.stringify(input),
+      }),
+
+    /** Decimal-aware marketplace boost quote — same charter table. */
+    marketplaceBoostQuote: (input: { tier: string; asset: string }) =>
+      this.req<BoostQuoteResponseT>("/marketplace/boost", {
+        method: "POST",
+        body: JSON.stringify(input),
+      }),
   };
 
   // ── Admin control plane ──────────────────────────────────────────────────────

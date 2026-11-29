@@ -191,10 +191,7 @@ impl V3Store {
     ///
     /// # Errors
     /// SQL error.
-    pub async fn insert_chairman_directive(
-        &self,
-        row: &ChairmanDirectiveLogRow,
-    ) -> DbResult<()> {
+    pub async fn insert_chairman_directive(&self, row: &ChairmanDirectiveLogRow) -> DbResult<()> {
         sqlx::query(
             r#"INSERT INTO "ChairmanDirectiveLog"
                ("id","directive_text","target_founder","elon_response",
@@ -381,7 +378,10 @@ impl V3Store {
     ///
     /// # Errors
     /// SQL error.
-    pub async fn list_war_room_tick_events(&self, limit: u32) -> DbResult<Vec<WarRoomTickEventRow>> {
+    pub async fn list_war_room_tick_events(
+        &self,
+        limit: u32,
+    ) -> DbResult<Vec<WarRoomTickEventRow>> {
         let cap = i64::from(limit.clamp(1, 1000));
         let rows = sqlx::query(
             r#"SELECT "id","tick_index","simulation_second","speaker_id","revenue_stream",
@@ -435,7 +435,10 @@ mod tests {
             created_at: "2026-11-25T08:00:00.000Z".to_owned(),
         };
         store.insert_war_room_tick(&row).await.expect("insert");
-        store.insert_war_room_tick(&row).await.expect("idempotent insert");
+        store
+            .insert_war_room_tick(&row)
+            .await
+            .expect("idempotent insert");
         let rows = store.list_war_room_ticks(100).await.expect("list");
         assert_eq!(rows.len(), 1, "ON CONFLICT DO NOTHING keeps one row");
         assert_eq!(rows[0], row);
@@ -479,7 +482,10 @@ mod tests {
         store.migrate().await.expect("migrate");
 
         // Before the first step, the live state is absent — pure day zero.
-        let fresh = store.read_war_room_state("warroom:live").await.expect("read");
+        let fresh = store
+            .read_war_room_state("warroom:live")
+            .await
+            .expect("read");
         assert!(fresh.is_none(), "no state row before the first step");
 
         let state_row = WarRoomStateRow {
@@ -495,8 +501,14 @@ mod tests {
             locale: "en".to_owned(),
             updated_at: "2026-11-28T08:00:00.000Z".to_owned(),
         };
-        store.upsert_war_room_state(&state_row).await.expect("upsert");
-        store.upsert_war_room_state(&state_row).await.expect("idempotent upsert");
+        store
+            .upsert_war_room_state(&state_row)
+            .await
+            .expect("upsert");
+        store
+            .upsert_war_room_state(&state_row)
+            .await
+            .expect("idempotent upsert");
         let live = store
             .read_war_room_state("warroom:live")
             .await
@@ -515,10 +527,20 @@ mod tests {
             message_en: "full workspace suite: 828 passed, zero failures, zero clippy".to_owned(),
             created_at: "2026-11-28T08:00:00.000Z".to_owned(),
         };
-        store.record_war_room_tick_event(&event).await.expect("record");
-        store.record_war_room_tick_event(&event).await.expect("idempotent record");
+        store
+            .record_war_room_tick_event(&event)
+            .await
+            .expect("record");
+        store
+            .record_war_room_tick_event(&event)
+            .await
+            .expect("idempotent record");
         let events = store.list_war_room_tick_events(100).await.expect("list");
-        assert_eq!(events.len(), 1, "ON CONFLICT DO NOTHING keeps one ledger row");
+        assert_eq!(
+            events.len(),
+            1,
+            "ON CONFLICT DO NOTHING keeps one ledger row"
+        );
         assert_eq!(events[0], event);
 
         // Schema-level guards: out-of-range ticks and negative wallet totals are rejected.
@@ -547,13 +569,23 @@ mod tests {
 
         // Reset — the causal ledger and the live singleton clear with the ticks.
         let (ticks, directives) = store.reset_war_room_state().await.expect("reset");
-        assert_eq!((ticks, directives), (0, 0), "no persisted rows in this fixture");
+        assert_eq!(
+            (ticks, directives),
+            (0, 0),
+            "no persisted rows in this fixture"
+        );
         assert!(
-            store.read_war_room_state("warroom:live").await.expect("read").is_none(),
+            store
+                .read_war_room_state("warroom:live")
+                .await
+                .expect("read")
+                .is_none(),
             "reset must delete the WarRoomState singleton"
         );
         let events = store.list_war_room_tick_events(100).await.expect("list");
-        assert!(events.is_empty(), "reset must delete the WarRoomTickEvent ledger");
+        assert!(
+            events.is_empty(),
+            "reset must delete the WarRoomTickEvent ledger"
+        );
     }
-
 }

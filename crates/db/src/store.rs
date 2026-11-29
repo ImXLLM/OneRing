@@ -19,13 +19,13 @@
 use crate::error::{DbError, DbResult};
 use crate::wire;
 use kian_domain::{
-    escrow_account_id, Account, AccountKind, Din, DomainEvent, DomainResult, Escrow,
-    EscrowRegistry, EscrowStatus, LedgerState, PostedTransaction, Posting, BURN_ACCOUNT_ID,
-    MINT_ACCOUNT_ID, TREASURY_ACCOUNT_ID,
+    Account, AccountKind, BURN_ACCOUNT_ID, Din, DomainEvent, DomainResult, Escrow, EscrowRegistry,
+    EscrowStatus, LedgerState, MINT_ACCOUNT_ID, PostedTransaction, Posting, TREASURY_ACCOUNT_ID,
+    escrow_account_id,
 };
 use sqlx::{
-    sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteSynchronous},
     Row, Sqlite, SqliteConnection, SqlitePool,
+    sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteSynchronous},
 };
 use std::{path::Path, time::Duration};
 
@@ -34,6 +34,11 @@ const BUSY_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// The v3 store adapter — the single point where the domain touches SQLite.
 #[derive(Debug, Clone)]
+/// Seal v5 — opt-in switch for the destructive pre-migration checksum
+/// overwrite (env `KIAN_RECONCILE_MIGRATION_CHECKSUMS=true` or the test setter).
+static RECONCILE_MIGRATION_CHECKSUMS: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
 pub struct V3Store {
     pool: SqlitePool,
     /// Database file path — `None` means in-memory (the VACUUM INTO backup does not apply).
@@ -196,7 +201,9 @@ fn is_idempotency_conflict(err: &DbError) -> bool {
     match err {
         DbError::Sql(sqlx::Error::Database(db)) => {
             db.constraint().is_some_and(|c| c == "Tx.idempotencyKey")
-                || db.message().contains("UNIQUE constraint failed: Tx.idempotencyKey")
+                || db
+                    .message()
+                    .contains("UNIQUE constraint failed: Tx.idempotencyKey")
         }
         _ => false,
     }
@@ -241,7 +248,10 @@ pub(crate) async fn load_ledger_state(exec: &mut SqliteConnection) -> DbResult<L
         by_tx
             .entry(r.get::<String, _>("txId"))
             .or_default()
-            .push(Posting { account_id: r.get("accountId"), amount: r.get("amount") });
+            .push(Posting {
+                account_id: r.get("accountId"),
+                amount: r.get("amount"),
+            });
     }
     for r in tx_rows {
         let id: String = r.get("id");
@@ -261,7 +271,12 @@ pub(crate) async fn load_ledger_state(exec: &mut SqliteConnection) -> DbResult<L
             },
         );
     }
-    Ok(LedgerState { accounts, balances, txs, idempotency })
+    Ok(LedgerState {
+        accounts,
+        balances,
+        txs,
+        idempotency,
+    })
 }
 
 pub(crate) async fn load_escrow_registry(
@@ -278,7 +293,11 @@ pub(crate) async fn load_escrow_registry(
                 .fetch_all(&mut *exec)
                 .await?
         }
-        None => sqlx::query(r#"SELECT * FROM "Escrow""#).fetch_all(&mut *exec).await?,
+        None => {
+            sqlx::query(r#"SELECT * FROM "Escrow""#)
+                .fetch_all(&mut *exec)
+                .await?
+        }
     };
     let mut escrows = std::collections::BTreeMap::new();
     for r in rows {
@@ -291,7 +310,9 @@ pub(crate) async fn load_escrow_registry(
 pub(crate) fn row_to_escrow(r: &sqlx::sqlite::SqliteRow) -> DbResult<Escrow> {
     let affiliate_bps_raw: i64 = r.get("affiliateBps");
     let affiliate_bps = u16::try_from(affiliate_bps_raw).map_err(|_| {
-        DbError::Corrupt(format!("invalid affiliateBps {affiliate_bps_raw} in Escrow"))
+        DbError::Corrupt(format!(
+            "invalid affiliateBps {affiliate_bps_raw} in Escrow"
+        ))
     })?;
     Ok(Escrow {
         id: r.get("id"),
@@ -309,6 +330,49 @@ pub(crate) fn row_to_escrow(r: &sqlx::sqlite::SqliteRow) -> DbResult<Escrow> {
         referrer: r.get("referrer"),
         affiliate_bps,
     })
+}
+
+/// Tiered replay-escrow resolution — an idempotent purchase retry carries a
+/// freshly generated escrow id, so the replayed escrow is resolved:
+/// 1) `opts.escrow_id` when that row already exists,
+/// 2) the escrow whose `fundedTxId` equals the replayed transaction id,
+/// 3) the latest escrow with the same `productRef + buyerId`
+///    (`opts.target` = product ref, `opts.actor` = buyer on the purchase path).
+pub(crate) async fn resolve_replay_escrow(
+    exec: &mut SqliteConnection,
+    opts: &ApplyOptions,
+    tx_id: Option<&str>,
+) -> DbResult<Option<Escrow>> {
+    if let Some(id) = opts.escrow_id.as_deref()
+        && let Some(e) = load_escrow_opt(&mut *exec, Some(id)).await?
+    {
+        return Ok(Some(e));
+    }
+    if let Some(tx) = tx_id {
+        if let Some(r) = sqlx::query(
+            r#"SELECT * FROM "Escrow" WHERE "fundedTxId" = ? ORDER BY "createdAt" DESC LIMIT 1"#,
+        )
+        .bind(tx)
+        .fetch_optional(&mut *exec)
+        .await?
+        {
+            return Ok(Some(row_to_escrow(&r)?));
+        }
+    }
+    if let Some(product_ref) = opts.target.as_deref() {
+        if let Some(r) = sqlx::query(
+            r#"SELECT * FROM "Escrow" WHERE "productRef" = ? AND "buyerId" = ?
+               ORDER BY "createdAt" DESC, "id" DESC LIMIT 1"#,
+        )
+        .bind(product_ref)
+        .bind(&opts.actor)
+        .fetch_optional(&mut *exec)
+        .await?
+        {
+            return Ok(Some(row_to_escrow(&r)?));
+        }
+    }
+    Ok(None)
 }
 
 pub(crate) async fn tx_by_key(
@@ -332,7 +396,10 @@ pub(crate) async fn tx_by_key(
     .fetch_all(&mut *exec)
     .await?
     .into_iter()
-    .map(|p| Posting { account_id: p.get("accountId"), amount: p.get("amount") })
+    .map(|p| Posting {
+        account_id: p.get("accountId"),
+        amount: p.get("amount"),
+    })
     .collect();
     Ok(Some(PostedTransaction {
         idempotency_key: r.get("idempotencyKey"),
@@ -381,7 +448,9 @@ pub(crate) async fn insert_tx_with_postings(
     txn: &PostedTransaction,
     idempotency_override: Option<&str>,
 ) -> DbResult<()> {
-    let key = idempotency_override.map(str::to_owned).or_else(|| txn.idempotency_key.clone());
+    let key = idempotency_override
+        .map(str::to_owned)
+        .or_else(|| txn.idempotency_key.clone());
     sqlx::query(r#"INSERT INTO "Tx" ("id", "idempotencyKey", "memo", "at") VALUES (?, ?, ?, ?)"#)
         .bind(&txn.id)
         .bind(key)
@@ -497,9 +566,18 @@ pub(crate) async fn persist_outcome(
         insert_tx_with_postings(exec, txn, opts.idempotency_key.as_deref()).await?;
     }
     crate::outbox::enqueue(exec, &outcome.events).await?;
-    let meta = outcome.tx.as_ref().map(|t| serde_json::json!({ "txId": t.id }).to_string());
-    crate::outbox::audit(exec, &opts.actor, &opts.action, opts.target.as_deref(), meta.as_deref())
-        .await?;
+    let meta = outcome
+        .tx
+        .as_ref()
+        .map(|t| serde_json::json!({ "txId": t.id }).to_string());
+    crate::outbox::audit(
+        exec,
+        &opts.actor,
+        &opts.action,
+        opts.target.as_deref(),
+        meta.as_deref(),
+    )
+    .await?;
     Ok(())
 }
 
@@ -528,7 +606,9 @@ impl V3Store {
         let mut opts = if in_memory {
             // in-memory + shared cache — with the single connection below, the database
             // stays unified for the pool's lifetime.
-            SqliteConnectOptions::new().in_memory(true).shared_cache(true)
+            SqliteConnectOptions::new()
+                .in_memory(true)
+                .shared_cache(true)
         } else {
             let path = Path::new(normalized);
             if let Some(parent) = path.parent()
@@ -540,7 +620,10 @@ impl V3Store {
             }
             SqliteConnectOptions::new().filename(normalized)
         };
-        opts = opts.create_if_missing(true).foreign_keys(true).busy_timeout(BUSY_TIMEOUT);
+        opts = opts
+            .create_if_missing(true)
+            .foreign_keys(true)
+            .busy_timeout(BUSY_TIMEOUT);
         // 2025-11 load-test fix: WAL — concurrent reads during writes (the previous
         // journal=delete blocked every write against parallel reads); synchronous=NORMAL —
         // stable durability at lower fsync cost. Meaningless on :memory: and not applied.
@@ -551,8 +634,15 @@ impl V3Store {
         }
         // :memory: with multiple connections = several separate databases; we use a single connection.
         let max = if in_memory { 1 } else { 4 };
-        let pool = SqlitePoolOptions::new().max_connections(max).connect_with(opts).await?;
-        let file_path = if in_memory { None } else { Some(normalized.to_owned()) };
+        let pool = SqlitePoolOptions::new()
+            .max_connections(max)
+            .connect_with(opts)
+            .await?;
+        let file_path = if in_memory {
+            None
+        } else {
+            Some(normalized.to_owned())
+        };
         Ok(Self { pool, file_path })
     }
 
@@ -570,10 +660,18 @@ impl V3Store {
     /// The file is missing or SQLite fails to open.
     pub async fn connect_read_only(path: &str) -> DbResult<Self> {
         let file = path.strip_prefix("file:").unwrap_or(path);
-        let opts =
-            SqliteConnectOptions::new().filename(file).read_only(true).busy_timeout(BUSY_TIMEOUT);
-        let pool = SqlitePoolOptions::new().max_connections(1).connect_with(opts).await?;
-        Ok(Self { pool, file_path: Some(file.to_owned()) })
+        let opts = SqliteConnectOptions::new()
+            .filename(file)
+            .read_only(true)
+            .busy_timeout(BUSY_TIMEOUT);
+        let pool = SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect_with(opts)
+            .await?;
+        Ok(Self {
+            pool,
+            file_path: Some(file.to_owned()),
+        })
     }
 
     /// Is this store file-backed? — the `VACUUM INTO` backup only makes sense
@@ -596,7 +694,14 @@ impl V3Store {
     /// # Errors
     /// Migration execution failure.
     pub async fn migrate(&self) -> DbResult<()> {
-        Self::reconcile_sqlx_checksums(&self.pool).await?;
+        // Seal v5 — the destructive checksum overwrite is opt-in: it runs only
+        // when KIAN_RECONCILE_MIGRATION_CHECKSUMS=true (or the test setter
+        // [`V3Store::set_reconcile_migration_checksums`] flipped the atomic flag).
+        let env_enabled = std::env::var("KIAN_RECONCILE_MIGRATION_CHECKSUMS")
+            .is_ok_and(|v| v.trim().eq_ignore_ascii_case("true"));
+        if env_enabled || RECONCILE_MIGRATION_CHECKSUMS.load(std::sync::atomic::Ordering::Relaxed) {
+            Self::reconcile_sqlx_checksums(&self.pool).await?;
+        }
         sqlx::migrate!().run(&self.pool).await?;
         Ok(())
     }
@@ -613,6 +718,11 @@ impl V3Store {
     ///
     /// # Errors
     /// SQL error.
+    /// Enable the destructive pre-migration checksum reconciliation (tests).
+    pub fn set_reconcile_migration_checksums(enabled: bool) {
+        RECONCILE_MIGRATION_CHECKSUMS.store(enabled, std::sync::atomic::Ordering::Relaxed);
+    }
+
     pub async fn reconcile_sqlx_checksums(pool: &sqlx::SqlitePool) -> DbResult<()> {
         let tables: i64 = sqlx::query_scalar(
             "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = '_sqlx_migrations'",
@@ -691,9 +801,21 @@ impl V3Store {
     /// SQL error.
     pub async fn ensure_system_accounts(&self) -> DbResult<()> {
         let defs = [
-            (MINT_ACCOUNT_ID, AccountKind::Mint, "\u{645}\u{646}\u{628}\u{639} \u{639}\u{631}\u{636}\u{647} (\u{636}\u{631}\u{628})"),
-            (TREASURY_ACCOUNT_ID, AccountKind::Treasury, "\u{62e}\u{632}\u{627}\u{646}\u{647} \u{645}\u{644}\u{6cc}"),
-            (BURN_ACCOUNT_ID, AccountKind::Burn, "\u{645}\u{642}\u{635}\u{62f} \u{633}\u{648}\u{632}\u{627}\u{646}\u{62f}\u{646}"),
+            (
+                MINT_ACCOUNT_ID,
+                AccountKind::Mint,
+                "\u{645}\u{646}\u{628}\u{639} \u{639}\u{631}\u{636}\u{647} (\u{636}\u{631}\u{628})",
+            ),
+            (
+                TREASURY_ACCOUNT_ID,
+                AccountKind::Treasury,
+                "\u{62e}\u{632}\u{627}\u{646}\u{647} \u{645}\u{644}\u{6cc}",
+            ),
+            (
+                BURN_ACCOUNT_ID,
+                AccountKind::Burn,
+                "\u{645}\u{642}\u{635}\u{62f} \u{633}\u{648}\u{632}\u{627}\u{646}\u{62f}\u{646}",
+            ),
         ];
         let mut conn = self.pool.acquire().await?;
         sqlx::query("BEGIN IMMEDIATE").execute(&mut *conn).await?;
@@ -741,9 +863,15 @@ impl V3Store {
                 && let Some(existing) = tx_by_key(&mut conn, key).await?
             {
                 let ledger = load_ledger_state(&mut conn).await?;
-                let escrow = load_escrow_opt(&mut conn, opts.escrow_id.as_deref()).await?;
+                let escrow =
+                    resolve_replay_escrow(&mut conn, &opts, Some(existing.id.as_str())).await?;
                 tracing::info!(key, action = %opts.action, "apply replayed");
-                Ok(ApplyResult { replayed: true, tx: Some(existing), escrow, ledger })
+                Ok(ApplyResult {
+                    replayed: true,
+                    tx: Some(existing),
+                    escrow,
+                    ledger,
+                })
             } else {
                 // 2) full state load under the IMMEDIATE write lock.
                 let ledger = load_ledger_state(&mut conn).await?;
@@ -782,7 +910,8 @@ impl V3Store {
                     // race: a concurrent writer registered the same key first —
                     // the UNIQUE constraint saved us; convert to an honest replay read.
                     let ledger = load_ledger_state(&mut conn).await?;
-                    let escrow = load_escrow_opt(&mut conn, opts.escrow_id.as_deref()).await?;
+                    let escrow =
+                        resolve_replay_escrow(&mut conn, &opts, Some(existing.id.as_str())).await?;
                     tracing::info!(key, "apply replayed after unique conflict");
                     return Ok(ApplyResult {
                         replayed: true,
@@ -990,6 +1119,32 @@ impl V3Store {
             .transpose()
     }
 
+    /// All escrows where the account is the buyer or the seller — newest
+    /// first, SQL-side filter (the handler no longer scans the whole table).
+    ///
+    /// # Errors
+    /// SQL error.
+    pub async fn list_escrows_for_user(
+        &self,
+        account_id: &str,
+        limit: i64,
+    ) -> DbResult<Vec<Escrow>> {
+        let cap = limit.clamp(1, 200);
+        let rows = sqlx::query(
+            r#"SELECT * FROM "Escrow" WHERE "buyerId" = ?1 OR "sellerId" = ?1
+               ORDER BY "createdAt" DESC, "id" DESC LIMIT ?2"#,
+        )
+        .bind(account_id)
+        .bind(cap)
+        .fetch_all(&self.pool)
+        .await?;
+        let mut escrows = Vec::with_capacity(rows.len());
+        for r in &rows {
+            escrows.push(row_to_escrow(r)?);
+        }
+        Ok(escrows)
+    }
+
     /// List escrows — optional status filter, max 200 (like TS).
     ///
     /// # Errors
@@ -1016,9 +1171,9 @@ impl V3Store {
 mod tests {
     use super::*;
     use kian_domain::{
-        create_escrow_with_affiliate, deliver_escrow, fund_escrow, post, release_escrow,
         CreateEscrowCommand, DeliverEscrowCommand, EscrowRefCommand, PostCommand,
-        ReleaseEscrowCommand,
+        ReleaseEscrowCommand, create_escrow_with_affiliate, deliver_escrow, fund_escrow, post,
+        release_escrow,
     };
 
     #[tokio::test]
@@ -1029,7 +1184,10 @@ mod tests {
         store.ensure_system_accounts().await.unwrap();
 
         for acc in ["citizen:buyer", "citizen:seller", "citizen:ref"] {
-            store.create_account_if_missing(acc, AccountKind::User, None).await.unwrap();
+            store
+                .create_account_if_missing(acc, AccountKind::User, None)
+                .await
+                .unwrap();
         }
 
         // charge the buyer with 1000 Đ
@@ -1115,7 +1273,11 @@ mod tests {
             .unwrap();
 
         // restoring from SQLite must return referrer and affiliate_bps exactly
-        let loaded = store.get_escrow("esc:ref:1").await.unwrap().expect("escrow exists");
+        let loaded = store
+            .get_escrow("esc:ref:1")
+            .await
+            .unwrap()
+            .expect("escrow exists");
         assert_eq!(loaded.referrer.as_deref(), Some("citizen:ref"));
         assert_eq!(loaded.affiliate_bps, 1_500);
 
@@ -1162,7 +1324,10 @@ mod tests {
             .unwrap();
 
         assert_eq!(store.balance_of("citizen:seller").await.unwrap(), Some(300));
-        assert_eq!(store.balance_of(TREASURY_ACCOUNT_ID).await.unwrap(), Some(40));
+        assert_eq!(
+            store.balance_of(TREASURY_ACCOUNT_ID).await.unwrap(),
+            Some(40)
+        );
         assert_eq!(store.balance_of("citizen:ref").await.unwrap(), Some(60));
         assert_eq!(store.balance_of("escrow:esc:ref:1").await.unwrap(), Some(0));
         assert!(store.economy_summary().await.unwrap().balanced);
@@ -1175,6 +1340,8 @@ mod tests {
     /// applied but has been modified».
     #[tokio::test]
     async fn migrate_reconciles_historical_checksum_blobs() {
+        // Seal v5 — the reconcile pass is opt-in; this is the canonical user.
+        V3Store::set_reconcile_migration_checksums(true);
         let store = V3Store::connect_in_memory().await.unwrap();
         store.migrate().await.unwrap();
 
@@ -1193,7 +1360,10 @@ mod tests {
         );
 
         // The store's guarded path reconciles first and therefore succeeds.
-        store.migrate().await.expect("reconciled migration must succeed");
+        store
+            .migrate()
+            .await
+            .expect("reconciled migration must succeed");
 
         // Every recorded blob now matches the embedded checksum — 14/14.
         let migrator = sqlx::migrate!();
@@ -1213,6 +1383,4 @@ mod tests {
             );
         }
     }
-
-
 }

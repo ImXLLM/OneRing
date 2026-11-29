@@ -135,6 +135,9 @@ mod tests {
             memo: None,
             idempotency_key: None,
         };
-        assert_eq!(to_string(&req).unwrap(), r#"{"accountId":"user:x","amount":250}"#);
+        assert_eq!(
+            to_string(&req).unwrap(),
+            r#"{"accountId":"user:x","amount":250}"#
+        );
     }
 }

@@ -14,14 +14,17 @@
 use std::path::PathBuf;
 
 use dropagentx_tooling::parity::{
-    self, normalize_body, run_scenario, scenarios as scenario_registry, ScenarioCheck,
-    ScenarioResult,
+    self, ScenarioCheck, ScenarioResult, normalize_body, run_scenario,
+    scenarios as scenario_registry,
 };
-use dropagentx_tooling::parity::{compare, Golden};
+use dropagentx_tooling::parity::{Golden, compare};
 
 /// Read a `--flag value` argument.
 fn arg_of(args: &[String], flag: &str) -> Option<String> {
-    args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1)).cloned()
+    args.iter()
+        .position(|a| a == flag)
+        .and_then(|i| args.get(i + 1))
+        .cloned()
 }
 
 #[tokio::main]
@@ -41,7 +44,10 @@ async fn main() -> anyhow::Result<()> {
 
     if record {
         let count = parity::record_all(|_| "sqlite::memory:".into()).await?;
-        println!("recorded {count} golden scenarios → {:?}", parity::default_golden_dir());
+        println!(
+            "recorded {count} golden scenarios → {:?}",
+            parity::default_golden_dir()
+        );
         return Ok(());
     }
 
@@ -79,7 +85,9 @@ async fn main() -> anyhow::Result<()> {
 /// Live TS↔Rust comparison — the same scenarios at both engines; TS must run on a fresh
 /// database (identical setup is applied to both sides).
 async fn verify_against_ts(base: &str) -> anyhow::Result<parity::ParityReport> {
-    let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(30)).build()?;
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(30))
+        .build()?;
     let base = base.trim_end_matches('/').to_owned();
     let mut checks = Vec::new();
     for scenario in scenario_registry() {
@@ -131,11 +139,15 @@ async fn send_step_ts(
         req = req.header("x-kia-key", dropagentx_tooling::parity::PARITY_KEY);
     }
     if step.bot_secret_header {
-        req = req
-            .header("x-telegram-bot-api-secret-token", dropagentx_tooling::parity::PARITY_SECRET);
+        req = req.header(
+            "x-telegram-bot-api-secret-token",
+            dropagentx_tooling::parity::PARITY_SECRET,
+        );
     }
     if let Some(body) = &step.body {
-        req = req.header("content-type", "application/json").body(body.to_string());
+        req = req
+            .header("content-type", "application/json")
+            .body(body.to_string());
     }
     let res = req.send().await?;
     let status = res.status().as_u16();
@@ -156,7 +168,10 @@ fn compare_cross(rust: &ScenarioResult, ts: &ScenarioResult) -> ScenarioCheck {
         diffs.push(format!("status rust {} ≠ ts {}", rust.status, ts.status));
     }
     if rust.content_type != ts.content_type {
-        diffs.push(format!("content-type rust {:?} ≠ ts {:?}", rust.content_type, ts.content_type));
+        diffs.push(format!(
+            "content-type rust {:?} ≠ ts {:?}",
+            rust.content_type, ts.content_type
+        ));
     }
     if rust.body != ts.body {
         let first = rust
@@ -171,7 +186,11 @@ fn compare_cross(rust: &ScenarioResult, ts: &ScenarioResult) -> ScenarioCheck {
             ts.body.len()
         ));
     }
-    ScenarioCheck { name: rust.name.clone(), ok: diffs.is_empty(), diffs }
+    ScenarioCheck {
+        name: rust.name.clone(),
+        ok: diffs.is_empty(),
+        diffs,
+    }
 }
 
 /// Usage check — `compare` (golden-based) is used in the library verify path.

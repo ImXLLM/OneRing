@@ -11,7 +11,11 @@ impl Rng {
     /// Initial seed — zero is forbidden (xorshift dies on zero).
     #[must_use]
     pub fn seeded(seed: u64) -> Self {
-        Self(if seed == 0 { 0x9E37_79B9_7F4A_7C15 } else { seed })
+        Self(if seed == 0 {
+            0x9E37_79B9_7F4A_7C15
+        } else {
+            seed
+        })
     }
 
     /// Next random number — exactly `fuzz_lite.rs` (not the `Iterator` trait —

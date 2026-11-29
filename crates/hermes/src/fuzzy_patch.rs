@@ -73,11 +73,7 @@ pub fn normalize_typographic(input: &str) -> String {
 fn dominant_line_ending(text: &str) -> &'static str {
     let crlf = text.matches("\r\n").count();
     let lf = text.matches('\n').count().saturating_sub(crlf);
-    if crlf > lf {
-        "\r\n"
-    } else {
-        "\n"
-    }
+    if crlf > lf { "\r\n" } else { "\n" }
 }
 
 fn to_lf(text: &str) -> String {
@@ -173,13 +169,14 @@ fn find_indent_normalized_spans(haystack: &str, needle: &str) -> Vec<(usize, usi
     let mut spans = Vec::new();
     let mut i = 0;
     while i + pat_raw.len() <= src_lines.len() {
-        let window: Vec<&str> = src_lines[i..i + pat_raw.len()].iter().map(|l| l.2).collect();
-        let win_norm = strip_common_indent(&window);
-        if win_norm
+        let window: Vec<&str> = src_lines[i..i + pat_raw.len()]
             .iter()
-            .zip(pat_norm.iter())
-            .all(|(src, pat)| normalize_typographic(src.trim_end()) == normalize_typographic(pat.trim_end()))
-        {
+            .map(|l| l.2)
+            .collect();
+        let win_norm = strip_common_indent(&window);
+        if win_norm.iter().zip(pat_norm.iter()).all(|(src, pat)| {
+            normalize_typographic(src.trim_end()) == normalize_typographic(pat.trim_end())
+        }) {
             spans.push((src_lines[i].0, src_lines[i + pat_raw.len() - 1].1));
             i += pat_raw.len();
         } else {
@@ -236,11 +233,20 @@ fn find_block_anchor_spans(haystack: &str, needle: &str) -> Vec<(usize, usize)> 
         let src_first = normalize_typographic(src_lines[i].2.trim());
         let src_last = normalize_typographic(src_lines[i + pat.len() - 1].2.trim());
         if src_first == first && src_last == last {
-            let window: Vec<&str> = src_lines[i + 1..i + pat.len() - 1].iter().map(|l| l.2).collect();
+            let window: Vec<&str> = src_lines[i + 1..i + pat.len() - 1]
+                .iter()
+                .map(|l| l.2)
+                .collect();
             let score = window
                 .iter()
                 .zip(middle.iter())
-                .map(|(src, pat)| if line_similarity(src, pat) >= 0.5 { 1.0 } else { 0.0 })
+                .map(|(src, pat)| {
+                    if line_similarity(src, pat) >= 0.5 {
+                        1.0
+                    } else {
+                        0.0
+                    }
+                })
                 .sum::<f32>()
                 / middle.len() as f32;
             if score >= 0.5 {
@@ -299,7 +305,10 @@ pub fn miss_hint(source: &str, old_str: &str) -> Option<(usize, String)> {
         .map(|(idx, line)| format!("{}: {line}", best_start + idx + 1))
         .collect::<Vec<_>>()
         .join("\n");
-    Some((best_start + 1, format!("The closest lines in the file:\n{snippet}")))
+    Some((
+        best_start + 1,
+        format!("The closest lines in the file:\n{snippet}"),
+    ))
 }
 
 /// Apply a surgical patch with the 5-pass cascade, preserving the file's line endings.
@@ -312,7 +321,11 @@ pub fn miss_hint(source: &str, old_str: &str) -> Option<(usize, String)> {
 /// `IdenticalInputs`/`EmptyOldString` for illegitimate input; `NotFound` with
 /// the nearest line number and hint (including "already applied" if `new_str` is present);
 /// `MultipleMatches` for an ambiguous match.
-pub fn apply_surgical_patch(source: &str, old_str: &str, new_str: &str) -> Result<String, PatchError> {
+pub fn apply_surgical_patch(
+    source: &str,
+    old_str: &str,
+    new_str: &str,
+) -> Result<String, PatchError> {
     if old_str == new_str {
         return Err(PatchError::IdenticalInputs);
     }
@@ -390,7 +403,11 @@ pub const KIAN_DEFAULT_EXEC_POLICY: &[(&[&str], ExecDecision, &str)] = &[
         ExecDecision::Forbidden,
         "Destructive working-tree reset is forbidden in the KIAN builder sandbox.",
     ),
-    (&["rm", "-rf", "/"], ExecDecision::Forbidden, "Root deletion is forbidden."),
+    (
+        &["rm", "-rf", "/"],
+        ExecDecision::Forbidden,
+        "Root deletion is forbidden.",
+    ),
     (
         &["git", "push", "--force"],
         ExecDecision::Prompt,
@@ -401,10 +418,18 @@ pub const KIAN_DEFAULT_EXEC_POLICY: &[(&[&str], ExecDecision, &str)] = &[
         ExecDecision::Allow,
         "Read-only verification build with artifacts in the isolated target dir.",
     ),
-    (&["cargo", "clippy"], ExecDecision::Allow, "Lint-only diagnostics."),
+    (
+        &["cargo", "clippy"],
+        ExecDecision::Allow,
+        "Lint-only diagnostics.",
+    ),
     (&["cargo", "check"], ExecDecision::Allow, "Type-check only."),
     (&["ls"], ExecDecision::Allow, "Read-only directory listing."),
-    (&["pwd"], ExecDecision::Allow, "Read-only working directory check."),
+    (
+        &["pwd"],
+        ExecDecision::Allow,
+        "Read-only working directory check.",
+    ),
     (
         &["python3", "-c"],
         ExecDecision::Prompt,
@@ -455,7 +480,10 @@ mod tests {
     fn pass1_exact_match_preserves_crlf() {
         let src = "<div>\r\n  <h1>Hello</h1>\r\n</div>\r\n";
         let out = apply_surgical_patch(src, "  <h1>Hello</h1>", "  <h1>KIAN</h1>").unwrap();
-        assert!(out.contains("\r\n  <h1>KIAN</h1>\r\n"), "CRLF must survive: {out:?}");
+        assert!(
+            out.contains("\r\n  <h1>KIAN</h1>\r\n"),
+            "CRLF must survive: {out:?}"
+        );
     }
 
     #[test]
@@ -500,18 +528,31 @@ mod tests {
             "fn handle() {\n    let a = drifted_line_1();\n    let b = drifted_2();\n    finish_all(a, b)\n}",
         )
         .unwrap();
-        assert!(out.contains("drifted_line_1"), "block anchor must keep source: {out}");
-        assert!(out.contains("finish_all"), "block anchor must apply replacement: {out}");
+        assert!(
+            out.contains("drifted_line_1"),
+            "block anchor must keep source: {out}"
+        );
+        assert!(
+            out.contains("finish_all"),
+            "block anchor must apply replacement: {out}"
+        );
     }
 
     #[test]
     fn failure_returns_closest_line_hint() {
         let src = "fn main() {\n    println!(\"kian\");\n}\n";
-        let err = apply_surgical_patch(src, "fn missing() {\n    println!(\"kian\");\n}", "x").unwrap_err();
+        let err = apply_surgical_patch(src, "fn missing() {\n    println!(\"kian\");\n}", "x")
+            .unwrap_err();
         match err {
             PatchError::NotFound { closest_line, hint } => {
-                assert!(closest_line >= 1, "must report a 1-based line, got {closest_line}");
-                assert!(hint.contains("closest"), "hint must be human-readable: {hint}");
+                assert!(
+                    closest_line >= 1,
+                    "must report a 1-based line, got {closest_line}"
+                );
+                assert!(
+                    hint.contains("closest"),
+                    "hint must be human-readable: {hint}"
+                );
             }
             other => panic!("unexpected: {other:?}"),
         }
@@ -520,8 +561,8 @@ mod tests {
     #[test]
     fn already_applied_new_string_is_detected_in_hint() {
         let src = "value = compute_kian_v2();\n";
-        let err =
-            apply_surgical_patch(src, "value = old_impl();", "value = compute_kian_v2();").unwrap_err();
+        let err = apply_surgical_patch(src, "value = old_impl();", "value = compute_kian_v2();")
+            .unwrap_err();
         match err {
             PatchError::NotFound { hint, .. } => {
                 assert!(hint.contains("already be applied"), "hint: {hint}");
@@ -539,33 +580,62 @@ mod tests {
 
     #[test]
     fn identical_and_empty_inputs_are_typed_errors() {
-        assert_eq!(apply_surgical_patch("a\n", "a", "a").unwrap_err(), PatchError::IdenticalInputs);
-        assert_eq!(apply_surgical_patch("a\n", "", "b").unwrap_err(), PatchError::EmptyOldString);
+        assert_eq!(
+            apply_surgical_patch("a\n", "a", "a").unwrap_err(),
+            PatchError::IdenticalInputs
+        );
+        assert_eq!(
+            apply_surgical_patch("a\n", "", "b").unwrap_err(),
+            PatchError::EmptyOldString
+        );
     }
 
     #[test]
     fn exec_policy_blocks_destructive_allows_diagnostics() {
-        assert_eq!(evaluate_exec_policy(&["rm", "-rf", "/"]), ExecDecision::Forbidden);
-        assert_eq!(evaluate_exec_policy(&["git", "reset", "--hard"]), ExecDecision::Forbidden);
-        assert_eq!(evaluate_exec_policy(&["git", "push", "--force", "main"]), ExecDecision::Prompt);
+        assert_eq!(
+            evaluate_exec_policy(&["rm", "-rf", "/"]),
+            ExecDecision::Forbidden
+        );
+        assert_eq!(
+            evaluate_exec_policy(&["git", "reset", "--hard"]),
+            ExecDecision::Forbidden
+        );
+        assert_eq!(
+            evaluate_exec_policy(&["git", "push", "--force", "main"]),
+            ExecDecision::Prompt
+        );
         assert_eq!(evaluate_exec_policy(&["ls", "-la"]), ExecDecision::Allow);
         assert_eq!(evaluate_exec_policy(&["pwd"]), ExecDecision::Allow);
-        assert_eq!(evaluate_exec_policy(&["cargo", "test", "-p", "kian-ai"]), ExecDecision::Allow);
+        assert_eq!(
+            evaluate_exec_policy(&["cargo", "test", "-p", "kian-ai"]),
+            ExecDecision::Allow
+        );
         assert_eq!(
             evaluate_exec_policy(&["cargo", "clippy", "--", "-D", "warnings"]),
             ExecDecision::Allow
         );
-        assert_eq!(evaluate_exec_policy(&["python3", "-c", "print(1)"]), ExecDecision::Prompt);
-        assert_eq!(evaluate_exec_policy(&["curl", "http://x"]), ExecDecision::Prompt);
+        assert_eq!(
+            evaluate_exec_policy(&["python3", "-c", "print(1)"]),
+            ExecDecision::Prompt
+        );
+        assert_eq!(
+            evaluate_exec_policy(&["curl", "http://x"]),
+            ExecDecision::Prompt
+        );
     }
 
     #[test]
     fn longest_prefix_rule_wins() {
         let rules = [
             (&["git"] as &[&str], ExecDecision::Allow, "generic git"),
-            (&["git", "push", "--force"] as &[&str], ExecDecision::Prompt, "Force push needs approval"),
+            (
+                &["git", "push", "--force"] as &[&str],
+                ExecDecision::Prompt,
+                "Force push needs approval",
+            ),
         ];
-        let (decision, why) = evaluate_exec_policy_with_rules(&["git", "push", "--force", "x"], &rules);
+        let (decision, why) =
+            evaluate_exec_policy_with_rules(&["git", "push", "--force", "x"], &rules);
         assert_eq!(decision, ExecDecision::Prompt);
         assert!(why.contains("Force push"));
     }

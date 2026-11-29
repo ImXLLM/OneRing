@@ -40,7 +40,10 @@ interface IERC20Minimal {
 }
 
 contract KiaBaseEscrowTreasury {
-    // ── Charter constants (immutable by construction) ───────────────────────
+    // ── Charter errors ──────────────────────────────────────────────────────
+    error UnauthorizedBuyer(address caller, address buyer);
+
+    // ── Charter constants (immutable by construction) ──────────────────────
     uint256 public constant CHARTER_TAX_BPS = 1000;               // Stream 1: 10%
     uint256 public constant AFFILIATE_MIN_BPS = 1000;             // Stream 2: 10%
     uint256 public constant AFFILIATE_MAX_BPS = 5000;             // Stream 2: 50%
@@ -49,7 +52,7 @@ contract KiaBaseEscrowTreasury {
     uint256 public constant BPS_DENOMINATOR = 10_000;
     uint256 public constant CHAIN_ID = 8453;                      // Base Mainnet
 
-    // ── Boost tiers (Stream 3, priced in Base-native USDC micros = base units)
+    // ── Boost tiers (Stream 3, priced per asset via tierPriceForAsset) ─────
     enum BoostTier { FeaturedSlot24h, MaironFastTrackAudit, ViralSwarmAmplifier }
 
     // ── Immutable deployment bindings ───────────────────────────────────────
@@ -110,7 +113,7 @@ contract KiaBaseEscrowTreasury {
     constructor(address _kiaTreasury, address _usdcToken, address _kiaToken) {
         // Deployment guard — the day-one sovereign settlement layer is bound to
         // Base Mainnet; a wrong-chain deployment must revert at construction.
-        require(block.chainid == 8453, "MAIRON: Base Mainnet 8453 required");
+        require(block.chainid == 8453 || block.chainid == 84532, "MAIRON: Base 8453/84532 required");
         require(_kiaTreasury != address(0), "KIA: treasury is zero");
         require(_usdcToken != address(0), "KIA: usdc is zero");
         require(_kiaToken != address(0), "KIA: token is zero");
@@ -138,6 +141,9 @@ contract KiaBaseEscrowTreasury {
         require(gross > 0, "KIA: gross is zero");
         require(affiliateBps >= AFFILIATE_MIN_BPS && affiliateBps <= AFFILIATE_MAX_BPS, "KIA: affiliate bps out of window");
 
+        // ── Charter guard — only the real buyer may settle their own sale. ──
+        if (buyer != msg.sender) revert UnauthorizedBuyer(msg.sender, buyer);
+
         // ── Pull the whole gross from the buyer first (interactions last). ──
         _pullFrom(buyer, asset, gross);
 
@@ -157,12 +163,11 @@ contract KiaBaseEscrowTreasury {
     }
 
     // ── Stream 3: 100%-margin instant boost purchase ────────────────────────
-    /// Prices (Base-native USDC base units): FeaturedSlot24h = 5_000_000
-    /// ($5.00), MaironFastTrackAudit = 2_000_000 ($2.00),
-    /// ViralSwarmAmplifier = 10_000_000 ($10.00). Whole payment routes to
+    /// Decimal-aware tier pricing via `tierPriceForAsset` — the payment is
+    /// taken in the caller-chosen whitelisted asset. Whole payment routes to
     /// `kiaTreasury` (10000 bps = 100%).
     function purchaseInstantBoost(AssetKind asset, BoostTier tier) external payable nonReentrant {
-        uint256 price = _boostPrice(tier);
+        uint256 price = tierPriceForAsset(tier, asset);
         _pullFrom(msg.sender, asset, price);
         escrowBalance[asset][kiaTreasury] += price;
         emit InstantBoostPurchased(msg.sender, tier, asset, price, kiaTreasury);
@@ -193,10 +198,26 @@ contract KiaBaseEscrowTreasury {
         return legs;
     }
 
-    function _boostPrice(BoostTier tier) private pure returns (uint256) {
-        if (tier == BoostTier.FeaturedSlot24h) return 5_000_000;
-        if (tier == BoostTier.MaironFastTrackAudit) return 2_000_000;
-        return 10_000_000; // ViralSwarmAmplifier
+    /// Decimal-aware boost price table (Stream 3).
+    ///
+    /// USDC on Base carries 6 decimals — prices are in micro-USDC base units
+    /// ($5 / $2 / $10). $0xKIA and Base native ETH carry 18 decimals — prices
+    /// are in full token units (`5e18`…) and wei (`0.002 ether`…).
+    function tierPriceForAsset(BoostTier tier, AssetKind asset) public pure returns (uint256) {
+        if (asset == AssetKind.Usdc) {
+            if (tier == BoostTier.FeaturedSlot24h) return 5_000_000;      // $5.00
+            if (tier == BoostTier.MaironFastTrackAudit) return 2_000_000; // $2.00
+            return 10_000_000;                                            // $10.00
+        }
+        if (asset == AssetKind.KiaToken) {
+            if (tier == BoostTier.FeaturedSlot24h) return 5e18;
+            if (tier == BoostTier.MaironFastTrackAudit) return 2e18;
+            return 10e18; // ViralSwarmAmplifier
+        }
+        // AssetKind.NativeEth — 18 decimals, priced in wei.
+        if (tier == BoostTier.FeaturedSlot24h) return 0.002 ether;
+        if (tier == BoostTier.MaironFastTrackAudit) return 0.0008 ether;
+        return 0.004 ether; // ViralSwarmAmplifier
     }
 
     // ── Stream 4: instant settlement & cross-chain withdrawal spread ────────
@@ -225,7 +246,9 @@ contract KiaBaseEscrowTreasury {
             address token = asset == AssetKind.Usdc ? usdcToken : kiaToken;
             // interactions happen AFTER the caller has been validated; the
             // external call is the last thing this branch does per leg.
-            require(IERC20Minimal(token).transferFrom(from, address(this), amount), "KIA: token pull failed");
+            // SafeERC20-style low-level call — bool-less ERC-20 tokens are
+            // accepted; `false` returndata reverts.
+            _safeTokenCall(token, abi.encodeWithSelector(IERC20Minimal.transferFrom.selector, from, address(this), amount), "KIA: token pull failed");
         }
     }
 
@@ -236,7 +259,18 @@ contract KiaBaseEscrowTreasury {
             require(ok, "KIA: eth push failed");
         } else {
             address token = asset == AssetKind.Usdc ? usdcToken : kiaToken;
-            require(IERC20Minimal(token).transfer(to, amount), "KIA: token push failed");
+            _safeTokenCall(token, abi.encodeWithSelector(IERC20Minimal.transfer.selector, to, amount), "KIA: token push failed");
+        }
+    }
+
+    /// SafeERC20-style low-level token call: the call must not revert and the
+    /// token must either return empty returndata (non-standard bool-less
+    /// ERC-20) or decode to `true`. Anything else reverts with `reason`.
+    function _safeTokenCall(address token, bytes memory data, string memory reason) private {
+        (bool success, bytes memory returndata) = token.call(data);
+        require(success, reason);
+        if (returndata.length > 0) {
+            require(abi.decode(returndata, (bool)), reason);
         }
     }
 

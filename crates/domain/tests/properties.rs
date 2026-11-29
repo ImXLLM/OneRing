@@ -12,12 +12,12 @@
 //!    (weight `0.25`).
 
 use kian_domain::ledger::{
-    open_ledger, post, trial_balance, Account, AccountKind, LedgerState, MINT_ACCOUNT_ID,
-    PostCommand, Posting, TREASURY_ACCOUNT_ID,
+    Account, AccountKind, LedgerState, MINT_ACCOUNT_ID, PostCommand, Posting, TREASURY_ACCOUNT_ID,
+    open_ledger, post, trial_balance,
 };
 use kian_domain::mairon_rea_and_reviews::{
-    summarize_product_ratings, MaironProductVerdict, MaironReaPillarScores, ProductRatingSummary,
-    ProductReview,
+    MaironProductVerdict, MaironReaPillarScores, ProductRatingSummary, ProductReview,
+    summarize_product_ratings,
 };
 use proptest::prelude::*;
 
@@ -36,7 +36,14 @@ fn verdict() -> MaironProductVerdict {
 }
 
 fn add_account(state: &mut LedgerState, id: &str, kind: AccountKind) {
-    state.accounts.insert(id.to_owned(), Account { id: id.to_owned(), kind, label: None });
+    state.accounts.insert(
+        id.to_owned(),
+        Account {
+            id: id.to_owned(),
+            kind,
+            label: None,
+        },
+    );
 }
 
 fn ledger_with_citizens() -> LedgerState {

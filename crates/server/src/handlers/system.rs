@@ -3,9 +3,9 @@
 //! M2: the bot/ai chips were honestly "disabled" (real wiring came with M3/M4);
 //! the `VACUUM INTO` backup is admin-accessible from here.
 
+use axum::Json;
 use axum::extract::State;
 use axum::http::HeaderMap;
-use axum::Json;
 use std::sync::Arc;
 
 use kian_contracts::{
@@ -28,7 +28,11 @@ use crate::views::wire_din;
 pub async fn health(State(state): State<Arc<AppState>>) -> ApiResult<Json<HealthResponse>> {
     // light ping — catches a real gap between the process and the database; the deep reconciliation
     // read stayed in `/economy` (now with aggregate SQL, light and O(1) in account count).
-    state.store.ping().await.map_err(|_| kian_contracts::HttpFailure::db_down())?;
+    state
+        .store
+        .ping()
+        .await
+        .map_err(|_| kian_contracts::HttpFailure::db_down())?;
     // M4 — the AI gateway comes from boot configuration; an unconfigured slot is honestly disabled,
     // never a lie. The bot (M6) is "enabled" only with both token+webhook secrets —
     // the same fail-closed semantics; without secrets, honestly disabled.
@@ -38,7 +42,14 @@ pub async fn health(State(state): State<Arc<AppState>>) -> ApiResult<Json<Health
         .into_iter()
         .find(|s| s.enabled)
         // the health chip stays short — only the winning group's first model (a multi-model group arrives comma-separated)
-        .map(|s| s.model.split(',').next().unwrap_or_default().trim().to_owned())
+        .map(|s| {
+            s.model
+                .split(',')
+                .next()
+                .unwrap_or_default()
+                .trim()
+                .to_owned()
+        })
         .filter(|m| !m.is_empty());
     let bot_enabled = state.bot.is_some();
     Ok(Json(HealthResponse {
@@ -49,7 +60,14 @@ pub async fn health(State(state): State<Arc<AppState>>) -> ApiResult<Json<Health
         llm_model: primary,
         db: Some("ok".into()),
         bot: Some(if bot_enabled { "enabled" } else { "disabled" }.into()),
-        ai: Some(if state.ai.enabled() { "enabled" } else { "disabled" }.into()),
+        ai: Some(
+            if state.ai.enabled() {
+                "enabled"
+            } else {
+                "disabled"
+            }
+            .into(),
+        ),
         uptime: Some(state.started_at.elapsed().as_secs_f64()),
     }))
 }
@@ -68,7 +86,10 @@ pub async fn create_backup(
     }
     let info = state
         .store
-        .backup_to_dir(std::path::Path::new(&state.config.backup_dir), state.config.keep_backups)
+        .backup_to_dir(
+            std::path::Path::new(&state.config.backup_dir),
+            state.config.keep_backups,
+        )
         .await
         .map_err(|e| kian_contracts::HttpFailure {
             status: 500,

@@ -57,11 +57,14 @@ pub struct ServerConfig {
     pub port: u16,
     /// Request cap per 60-second window — from `KIAN_RATE_LIMIT`; default 120.
     pub rate_limit: usize,
-    /// `X-Forwarded-For` trust — from `KIAN_TRUST_PROXY`; default true
-    /// (deployment behind a trusted proxy such as Railway that writes XFF). false =
-    /// only the socket IP counts — direct deployment: any client with forged XFF could
-    /// slip past the rate cap (security fix from the 2025-11 load test).
+    /// `X-Forwarded-For` trust — from `KIAN_TRUST_PROXY`; default **false**
+    /// (Seal v5: only an explicit `1|true|yes|on` enables it). false = only the
+    /// socket IP counts — a direct deployment must never honor a client-controlled
+    /// XFF header (security fix from the 2025-11 load test).
     pub trust_proxy: bool,
+    /// Public base URL — from `KIAN_PUBLIC_URL` (alias `PUBLIC_BASE_URL`); empty by
+    /// default. Drives the absolute URLs in `/.well-known/agent-card.json`.
+    pub public_url: String,
     /// `VACUUM INTO` backups folder — from `KIAN_BACKUP_DIR`; default data/backups.
     pub backup_dir: String,
     /// Backups retained — from `KIAN_KEEP_BACKUPS`; default 7.
@@ -107,7 +110,8 @@ impl ServerConfig {
             host: "127.0.0.1".into(),
             port: 0,
             rate_limit: 10_000,
-            trust_proxy: true,
+            trust_proxy: false,
+            public_url: String::new(),
             backup_dir: "/tmp/kian-test-backups".into(),
             keep_backups: 1,
             cors_origins: Vec::new(),
@@ -133,7 +137,10 @@ impl ServerConfig {
             .filter(|&rest| rest != ":memory:")
             .unwrap_or(without_file);
         let normalized = without_scheme.split('?').next().unwrap_or(without_scheme);
-        if normalized == ":memory:" || normalized == "sqlite::memory:" || normalized.trim().is_empty() {
+        if normalized == ":memory:"
+            || normalized == "sqlite::memory:"
+            || normalized.trim().is_empty()
+        {
             return None;
         }
         Some(std::path::PathBuf::from(normalized))
@@ -143,13 +150,13 @@ impl ServerConfig {
     #[must_use]
     pub fn from_env() -> Self {
         let env = |k: &str| std::env::var(k).ok().filter(|v| !v.trim().is_empty());
-        let bot_token = env("KIAN_BOT_TOKEN");
+        let bot_token = env("KIAN_BOT_TOKEN").or_else(|| env("TELEGRAM_BOT_TOKEN"));
         // D1 (forensic commission #27): dev mode is strictly fail-closed — the flag's absence
         // never turns it on, even without a bot token (the old "missing bot token means dev on"
         // behavior was removed; the fail-open backdoor is closed).
         let dev_mode = dev_mode_from_env(std::env::var("KIAN_DEV_MODE").ok());
         Self {
-            admin_key: env("KIAN_ADMIN_KEY"),
+            admin_key: env("KIAN_ADMIN_KEY").or_else(|| env("ADMIN_API_KEY")),
             bot_token,
             bot_webhook_secret: env("KIAN_BOT_WEBHOOK_SECRET"),
             miniapp_url: env("KIAN_MINIAPP_URL").unwrap_or_else(|| "http://localhost:3000".into()),
@@ -179,9 +186,16 @@ impl ServerConfig {
             rate_limit: env("KIAN_RATE_LIMIT")
                 .and_then(|p| p.parse().ok())
                 .unwrap_or(120),
-            trust_proxy: env("KIAN_TRUST_PROXY").is_none_or(
-                |v| !matches!(v.to_ascii_lowercase().as_str(), "0" | "false" | "no" | "off"),
-            ),
+            // Seal v5 — default false; only an explicit truthy value trusts XFF
+            trust_proxy: env("KIAN_TRUST_PROXY").is_some_and(|v| {
+                matches!(
+                    v.trim().to_ascii_lowercase().as_str(),
+                    "1" | "true" | "yes" | "on"
+                )
+            }),
+            public_url: env("KIAN_PUBLIC_URL")
+                .or_else(|| env("PUBLIC_BASE_URL"))
+                .unwrap_or_default(),
             backup_dir: env("KIAN_BACKUP_DIR").unwrap_or_else(|| "data/backups".into()),
             keep_backups: env("KIAN_KEEP_BACKUPS")
                 .and_then(|p| p.parse().ok())
@@ -211,12 +225,7 @@ impl ServerConfig {
 /// any other value — even without a bot token — means off. Pure function so tests can
 /// run without env races (env is process-wide and parallel tests would interfere).
 fn dev_mode_from_env(raw: Option<String>) -> bool {
-    raw.is_some_and(|v| {
-        matches!(
-            v.trim().to_ascii_lowercase().as_str(),
-            "1" | "true" | "yes"
-        )
-    })
+    raw.is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes"))
 }
 
 #[cfg(test)]
@@ -259,7 +268,17 @@ mod tests {
         assert!(!dev_mode_from_env(Some(String::new())));
         assert!(!dev_mode_from_env(Some("   ".into())));
         // partial near-on values also stay off (strict fail-closed)
-        for off in ["0", "false", "no", "off", "on", "enabled", "dev", "1,0", "yes please"] {
+        for off in [
+            "0",
+            "false",
+            "no",
+            "off",
+            "on",
+            "enabled",
+            "dev",
+            "1,0",
+            "yes please",
+        ] {
             assert!(!dev_mode_from_env(Some(off.into())), "{off} must stay off");
         }
     }
@@ -316,16 +335,37 @@ mod tests {
         let json_path = root.join("railway-env-v1.0.0.json");
 
         let canonical = parse_env_keys(&env_path);
-        assert_eq!(canonical.len(), 69, ".env.example must carry exactly 69 keys");
-        let p0 = ["KIAN_DATABASE_URL", "KIAN_HOST", "KIAN_PORT", "KIAN_SEED_DATABASE_PATH", "KIAN_BACKUP_DIR", "KIAN_KEEP_BACKUPS"];
+        assert_eq!(
+            canonical.len(),
+            69,
+            ".env.example must carry exactly 69 keys"
+        );
+        let p0 = [
+            "KIAN_DATABASE_URL",
+            "KIAN_HOST",
+            "KIAN_PORT",
+            "KIAN_SEED_DATABASE_PATH",
+            "KIAN_BACKUP_DIR",
+            "KIAN_KEEP_BACKUPS",
+        ];
         for (idx, key) in p0.iter().enumerate() {
-            assert_eq!(canonical[idx], *key, "P0 block must open .env.example in order");
+            assert_eq!(
+                canonical[idx], *key,
+                "P0 block must open .env.example in order"
+            );
         }
 
         // railway.env.example — the same byte-for-byte order
         let railway = parse_env_keys(&railway_path);
-        assert_eq!(railway.len(), 69, "railway.env.example must carry exactly 69 keys");
-        assert_eq!(railway, canonical, "railway.env.example key order must mirror .env.example exactly");
+        assert_eq!(
+            railway.len(),
+            69,
+            "railway.env.example must carry exactly 69 keys"
+        );
+        assert_eq!(
+            railway, canonical,
+            "railway.env.example key order must mirror .env.example exactly"
+        );
 
         // railway-env-v1.0.0.json — P0..P5 groups with the same key set
         let raw = std::fs::read_to_string(&json_path)
@@ -354,9 +394,15 @@ mod tests {
         sorted_json.sort();
         let mut sorted_canonical = canonical.clone();
         sorted_canonical.sort();
-        assert_eq!(sorted_json, sorted_canonical, "json key set must equal the 69 canonical keys");
+        assert_eq!(
+            sorted_json, sorted_canonical,
+            "json key set must equal the 69 canonical keys"
+        );
         // KIAN_DEV_MODE=0 and a >=16-character admin key on the JSON wire
-        assert_eq!(parsed["P1_sovereign_security_fail_closed"]["KIAN_DEV_MODE"], "0");
+        assert_eq!(
+            parsed["P1_sovereign_security_fail_closed"]["KIAN_DEV_MODE"],
+            "0"
+        );
         assert_eq!(
             parsed["P1_sovereign_security_fail_closed"]["KIAN_ADMIN_KEY"],
             "replace-with-32-char-sovereign-admin-key-min16"
@@ -367,12 +413,13 @@ mod tests {
         let mut last: Option<usize> = None;
         for key in &canonical {
             let needle = format!("\"{key}\"");
-            let pos = raw.find(&needle).unwrap_or_else(|| panic!("key {key} absent from json"));
+            let pos = raw
+                .find(&needle)
+                .unwrap_or_else(|| panic!("key {key} absent from json"));
             if let Some(prev) = last {
                 assert!(pos > prev, "json key {key} appears out of P0→P5 order");
             }
             last = Some(pos);
         }
     }
-
 }

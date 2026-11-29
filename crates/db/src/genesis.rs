@@ -116,7 +116,14 @@ pub fn plan_genesis(users: &[LegacyUserRow]) -> GenesisPlan {
          legacy tx log implied 187,735.8; stored balances 187,672.8; gap −63.0 resolved: \
          9×50 purchases without tx rows (−450) + manual owner credit (+387) — genesis audit \u{6f1}\u{6f4}\u{6f0}\u{6f5}"
     );
-    GenesisPlan { citizens, sum_credits, sum_din, holders, banned, memo }
+    GenesisPlan {
+        citizens,
+        sum_credits,
+        sum_din,
+        holders,
+        banned,
+        memo,
+    }
 }
 
 /// Wire-safe Din for a genesis-plan amount — a helper for tests and reports.

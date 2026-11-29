@@ -144,8 +144,7 @@ pub fn generate_deterministic_ohlcv(symbol: &str, bars: usize, seed: u64) -> Vec
         let fi = i as f64;
         // growth line + multi-frequency volatility band
         let trend = base * (0.0006 * fi).exp();
-        let target = trend
-            * (1.0 + 0.05 * (fi * 0.06).sin() + 0.02 * (fi * 0.21).cos());
+        let target = trend * (1.0 + 0.05 * (fi * 0.06).sin() + 0.02 * (fi * 0.21).cos());
         // AR(1) pull toward the target + noise
         let pull = (target / price.max(1e-9)).ln().clamp(-0.06, 0.06);
         let noise = (unit01(&mut state) + unit01(&mut state) + unit01(&mut state) - 1.5) * 0.004;
@@ -155,8 +154,8 @@ pub fn generate_deterministic_ohlcv(symbol: &str, bars: usize, seed: u64) -> Vec
         let low = open.min(close) * (1.0 - unit01(&mut state) * 0.003);
         let volume = 1_000.0 * (0.5 + unit01(&mut state));
         out.push(OhlcvBar {
-            timestamp_ms: GENERATOR_START_MS + i64::try_from(i).unwrap_or(i64::MAX / 2)
-                * GENERATOR_BAR_SPACING_MS,
+            timestamp_ms: GENERATOR_START_MS
+                + i64::try_from(i).unwrap_or(i64::MAX / 2) * GENERATOR_BAR_SPACING_MS,
             open,
             high,
             low,
@@ -276,7 +275,8 @@ impl IndicatorSpec {
                 for idx in period + 1..total {
                     let delta = closes[idx] - closes[idx - 1];
                     avg_gain = (avg_gain * (period as f64 - 1.0) + delta.max(0.0)) / period as f64;
-                    avg_loss = (avg_loss * (period as f64 - 1.0) + (-delta).max(0.0)) / period as f64;
+                    avg_loss =
+                        (avg_loss * (period as f64 - 1.0) + (-delta).max(0.0)) / period as f64;
                 }
                 if avg_loss < f64::EPSILON {
                     return Some(100.0);
@@ -308,7 +308,9 @@ impl IndicatorSpec {
                 let true_range = |idx: usize| -> f64 {
                     let bar = bars[idx];
                     let prev_close = bars[idx - 1].close;
-                    (bar.high - bar.low).max((bar.high - prev_close).abs()).max((bar.low - prev_close).abs())
+                    (bar.high - bar.low)
+                        .max((bar.high - prev_close).abs())
+                        .max((bar.low - prev_close).abs())
                 };
                 let mut atr = (1..=period).map(true_range).sum::<f64>() / period as f64;
                 for idx in period + 1..total {
@@ -394,12 +396,14 @@ impl SignalRule {
     pub fn evaluate(&self, bars: &[OhlcvBar]) -> bool {
         let n = bars.len();
         match self {
-            Self::IndicatorAbove { indicator, threshold } => {
-                indicator.last_value(bars).is_some_and(|v| v > *threshold)
-            }
-            Self::IndicatorBelow { indicator, threshold } => {
-                indicator.last_value(bars).is_some_and(|v| v < *threshold)
-            }
+            Self::IndicatorAbove {
+                indicator,
+                threshold,
+            } => indicator.last_value(bars).is_some_and(|v| v > *threshold),
+            Self::IndicatorBelow {
+                indicator,
+                threshold,
+            } => indicator.last_value(bars).is_some_and(|v| v < *threshold),
             Self::IndicatorCrossesAbove { fast, slow } => {
                 // golden cross — fast > slow (warmed slice; no future data)
                 match (fast.last_value(bars), slow.last_value(bars)) {
@@ -432,7 +436,8 @@ impl SignalRule {
             Self::IndicatorAbove { indicator, .. } | Self::IndicatorBelow { indicator, .. } => {
                 into.push(*indicator);
             }
-            Self::IndicatorCrossesAbove { fast, slow } | Self::IndicatorCrossesBelow { fast, slow } => {
+            Self::IndicatorCrossesAbove { fast, slow }
+            | Self::IndicatorCrossesBelow { fast, slow } => {
                 into.push(*fast);
                 into.push(*slow);
             }
@@ -509,11 +514,13 @@ impl StrategyAst {
     /// The causal target weight on the `0..=t` slice — `None` means "hold".
     #[must_use]
     pub fn target_weight_at(&self, bars: &[OhlcvBar]) -> Option<f64> {
-        let exits_fire = !self.exit_rules.is_empty() && self.exit_rules.iter().all(|r| r.evaluate(bars));
+        let exits_fire =
+            !self.exit_rules.is_empty() && self.exit_rules.iter().all(|r| r.evaluate(bars));
         if exits_fire {
             return Some(0.0);
         }
-        let entries_fire = !self.entry_rules.is_empty() && self.entry_rules.iter().all(|r| r.evaluate(bars));
+        let entries_fire =
+            !self.entry_rules.is_empty() && self.entry_rules.iter().all(|r| r.evaluate(bars));
         if entries_fire {
             return Some(match self.bias {
                 BiasKind::Long => self.target_long_weight,
@@ -532,8 +539,12 @@ fn normalize_prompt(input: &str) -> String {
     input
         .chars()
         .map(|c| match c {
-            '\u{6f0}'..='\u{6f9}' => char::from_u32(u32::from(b'0') + u32::from(c) - u32::from('\u{6f0}')).unwrap_or(' '),
-            '\u{660}'..='\u{669}' => char::from_u32(u32::from(b'0') + u32::from(c) - u32::from('\u{660}')).unwrap_or(' '),
+            '\u{6f0}'..='\u{6f9}' => {
+                char::from_u32(u32::from(b'0') + u32::from(c) - u32::from('\u{6f0}')).unwrap_or(' ')
+            }
+            '\u{660}'..='\u{669}' => {
+                char::from_u32(u32::from(b'0') + u32::from(c) - u32::from('\u{660}')).unwrap_or(' ')
+            }
             '\u{200c}' | '\u{200f}' | '\u{200e}' => ' ',
             _ => c.to_ascii_lowercase(),
         })
@@ -614,8 +625,24 @@ fn extract_rules(text: &str) -> (Vec<SignalRule>, Vec<SignalRule>, bool) {
     let mut exit: Vec<SignalRule> = Vec::new();
 
     // direction — the first direction keyword wins; none → long (canonical default)
-    let buy_idx = ["\u{628}\u{62e}\u{631}", "\u{62e}\u{631}\u{6cc}\u{62f}", "buy", "long"].iter().filter_map(|k| text.find(k)).min();
-    let sell_idx = ["\u{628}\u{641}\u{631}\u{648}\u{634}", "\u{641}\u{631}\u{648}\u{634}", "sell", "short"].iter().filter_map(|k| text.find(k)).min();
+    let buy_idx = [
+        "\u{628}\u{62e}\u{631}",
+        "\u{62e}\u{631}\u{6cc}\u{62f}",
+        "buy",
+        "long",
+    ]
+    .iter()
+    .filter_map(|k| text.find(k))
+    .min();
+    let sell_idx = [
+        "\u{628}\u{641}\u{631}\u{648}\u{634}",
+        "\u{641}\u{631}\u{648}\u{634}",
+        "sell",
+        "short",
+    ]
+    .iter()
+    .filter_map(|k| text.find(k))
+    .min();
     let long_bias = match (buy_idx, sell_idx) {
         (Some(l), Some(s)) => l < s,
         (None, Some(_)) => false,
@@ -624,7 +651,9 @@ fn extract_rules(text: &str) -> (Vec<SignalRule>, Vec<SignalRule>, bool) {
 
     // RSI thresholds — direction-aware (below = dip buy, above = overbought sell)
     if text.contains("rsi") {
-        let rsi = IndicatorSpec::Rsi { period: DEFAULT_RSI_PERIOD };
+        let rsi = IndicatorSpec::Rsi {
+            period: DEFAULT_RSI_PERIOD,
+        };
         for (kw, below) in [
             ("\u{632}\u{6cc}\u{631}", true),
             ("below", true),
@@ -635,9 +664,15 @@ fn extract_rules(text: &str) -> (Vec<SignalRule>, Vec<SignalRule>, bool) {
         ] {
             if let Some(th) = number_after(text, kw) {
                 let rule = if below {
-                    SignalRule::IndicatorBelow { indicator: rsi, threshold: th }
+                    SignalRule::IndicatorBelow {
+                        indicator: rsi,
+                        threshold: th,
+                    }
                 } else {
-                    SignalRule::IndicatorAbove { indicator: rsi, threshold: th }
+                    SignalRule::IndicatorAbove {
+                        indicator: rsi,
+                        threshold: th,
+                    }
                 };
                 // direction-aware: below threshold = dip buy (long), above threshold = overbought sell
                 if below == long_bias {
@@ -647,16 +682,25 @@ fn extract_rules(text: &str) -> (Vec<SignalRule>, Vec<SignalRule>, bool) {
                 }
             }
         }
-        if entry.iter().all(|r| !matches!(r, SignalRule::IndicatorBelow { .. }))
-            && exit.iter().all(|r| !matches!(r, SignalRule::IndicatorAbove { .. }))
+        if entry
+            .iter()
+            .all(|r| !matches!(r, SignalRule::IndicatorBelow { .. }))
+            && exit
+                .iter()
+                .all(|r| !matches!(r, SignalRule::IndicatorAbove { .. }))
         {
             // rsi without an explicit threshold — the classic overbought filter
-            entry.push(SignalRule::IndicatorBelow { indicator: rsi, threshold: 70.0 });
+            entry.push(SignalRule::IndicatorBelow {
+                indicator: rsi,
+                threshold: 70.0,
+            });
         }
     }
 
     // EMA cross — the "12/26" or "crossover" pattern with the canonical default
-    let wants_cross = text.contains("crossover") || text.contains("\u{6a9}\u{631}\u{627}\u{633}") || text.contains("\u{639}\u{628}\u{648}\u{631}");
+    let wants_cross = text.contains("crossover")
+        || text.contains("\u{6a9}\u{631}\u{627}\u{633}")
+        || text.contains("\u{639}\u{628}\u{648}\u{631}");
     let mentions_ema = text.contains("ema");
     if mentions_ema || wants_cross {
         let (fast_p, slow_p) = slash_pair(text).unwrap_or((DEFAULT_EMA_FAST, DEFAULT_EMA_SLOW));
@@ -673,58 +717,119 @@ fn extract_rules(text: &str) -> (Vec<SignalRule>, Vec<SignalRule>, bool) {
 
     // momentum — direction-aware
     if text.contains("momentum") || text.contains("\u{634}\u{62a}\u{627}\u{628}") {
-        let mom = IndicatorSpec::Momentum { period: DEFAULT_MOMENTUM_PERIOD };
+        let mom = IndicatorSpec::Momentum {
+            period: DEFAULT_MOMENTUM_PERIOD,
+        };
         if long_bias {
-            entry.push(SignalRule::IndicatorAbove { indicator: mom, threshold: 0.0 });
-            exit.push(SignalRule::IndicatorBelow { indicator: mom, threshold: 0.0 });
+            entry.push(SignalRule::IndicatorAbove {
+                indicator: mom,
+                threshold: 0.0,
+            });
+            exit.push(SignalRule::IndicatorBelow {
+                indicator: mom,
+                threshold: 0.0,
+            });
         } else {
-            entry.push(SignalRule::IndicatorBelow { indicator: mom, threshold: 0.0 });
-            exit.push(SignalRule::IndicatorAbove { indicator: mom, threshold: 0.0 });
+            entry.push(SignalRule::IndicatorBelow {
+                indicator: mom,
+                threshold: 0.0,
+            });
+            exit.push(SignalRule::IndicatorAbove {
+                indicator: mom,
+                threshold: 0.0,
+            });
         }
     }
 
     // Bollinger / z-score — direction-aware mean reversion
-    if text.contains("bollinger") || text.contains("\u{628}\u{648}\u{644}\u{6cc}\u{646}\u{6af}\u{631}") {
-        let bb = IndicatorSpec::BollingerBands { period: DEFAULT_BOLLINGER_PERIOD, std_dev_x100: 200 };
+    if text.contains("bollinger")
+        || text.contains("\u{628}\u{648}\u{644}\u{6cc}\u{646}\u{6af}\u{631}")
+    {
+        let bb = IndicatorSpec::BollingerBands {
+            period: DEFAULT_BOLLINGER_PERIOD,
+            std_dev_x100: 200,
+        };
         if long_bias {
-            entry.push(SignalRule::IndicatorBelow { indicator: bb, threshold: 0.3 });
-            exit.push(SignalRule::IndicatorAbove { indicator: bb, threshold: 0.7 });
+            entry.push(SignalRule::IndicatorBelow {
+                indicator: bb,
+                threshold: 0.3,
+            });
+            exit.push(SignalRule::IndicatorAbove {
+                indicator: bb,
+                threshold: 0.7,
+            });
         } else {
-            entry.push(SignalRule::IndicatorAbove { indicator: bb, threshold: 0.7 });
-            exit.push(SignalRule::IndicatorBelow { indicator: bb, threshold: 0.3 });
+            entry.push(SignalRule::IndicatorAbove {
+                indicator: bb,
+                threshold: 0.7,
+            });
+            exit.push(SignalRule::IndicatorBelow {
+                indicator: bb,
+                threshold: 0.3,
+            });
         }
     }
     if text.contains("zscore") || text.contains("z-score") || text.contains("z score") {
-        let zs = IndicatorSpec::ZScore { period: DEFAULT_ZSCORE_PERIOD };
+        let zs = IndicatorSpec::ZScore {
+            period: DEFAULT_ZSCORE_PERIOD,
+        };
         if long_bias {
-            entry.push(SignalRule::IndicatorBelow { indicator: zs, threshold: -1.5 });
-            exit.push(SignalRule::IndicatorAbove { indicator: zs, threshold: 1.5 });
+            entry.push(SignalRule::IndicatorBelow {
+                indicator: zs,
+                threshold: -1.5,
+            });
+            exit.push(SignalRule::IndicatorAbove {
+                indicator: zs,
+                threshold: 1.5,
+            });
         } else {
-            entry.push(SignalRule::IndicatorAbove { indicator: zs, threshold: 1.5 });
-            exit.push(SignalRule::IndicatorBelow { indicator: zs, threshold: -1.5 });
+            entry.push(SignalRule::IndicatorAbove {
+                indicator: zs,
+                threshold: 1.5,
+            });
+            exit.push(SignalRule::IndicatorBelow {
+                indicator: zs,
+                threshold: -1.5,
+            });
         }
     }
 
     // trend filter — "bullish/uptrend" → price above the long average
-    if text.contains("\u{635}\u{639}\u{648}\u{62f}\u{6cc}") || text.contains("uptrend") || text.contains("bullish") {
+    if text.contains("\u{635}\u{639}\u{648}\u{62f}\u{6cc}")
+        || text.contains("uptrend")
+        || text.contains("bullish")
+    {
         if long_bias {
-            entry.push(SignalRule::PriceAboveSma { period: DEFAULT_TREND_SMA });
+            entry.push(SignalRule::PriceAboveSma {
+                period: DEFAULT_TREND_SMA,
+            });
         } else {
-            exit.push(SignalRule::PriceAboveSma { period: DEFAULT_TREND_SMA });
+            exit.push(SignalRule::PriceAboveSma {
+                period: DEFAULT_TREND_SMA,
+            });
         }
     }
     // downtrend filter — meaningful only for shorts
-    if text.contains("\u{646}\u{632}\u{648}\u{644}\u{6cc}") || text.contains("downtrend") || text.contains("bearish") {
+    if text.contains("\u{646}\u{632}\u{648}\u{644}\u{6cc}")
+        || text.contains("downtrend")
+        || text.contains("bearish")
+    {
         if long_bias {
-            exit.push(SignalRule::PriceBelowSma { period: DEFAULT_TREND_SMA });
+            exit.push(SignalRule::PriceBelowSma {
+                period: DEFAULT_TREND_SMA,
+            });
         } else {
-            entry.push(SignalRule::PriceBelowSma { period: DEFAULT_TREND_SMA });
+            entry.push(SignalRule::PriceBelowSma {
+                period: DEFAULT_TREND_SMA,
+            });
         }
     }
 
     // explicit simple average — the canonical trend filter
     if text.contains("sma") || text.contains("\u{645}\u{6cc}\u{627}\u{646}\u{6af}\u{6cc}\u{646}") {
-        entry.push(SignalRule::PriceAboveSma { period: DEFAULT_SMA_PERIOD });
+        entry.push(SignalRule::PriceAboveSma {
+            period: DEFAULT_SMA_PERIOD,
+        });
     }
 
     (entry, exit, long_bias)
@@ -754,27 +859,49 @@ fn vibe_strategy_id(vibe_prompt: &str, symbol: &str, timeframe: &str) -> String 
 /// is returned so the DAG always yields a valid output.
 #[must_use]
 #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // clamp+round before cast
-pub fn compile_vibe_to_strategy_ast(vibe_prompt: &str, symbol: &str, timeframe: &str) -> StrategyAst {
+pub fn compile_vibe_to_strategy_ast(
+    vibe_prompt: &str,
+    symbol: &str,
+    timeframe: &str,
+) -> StrategyAst {
     let text = normalize_prompt(vibe_prompt);
     let (mut entry_rules, exit_rules, long_bias) = extract_rules(&text);
 
     // deterministic fallback — the canonical trend-following strategy
     if entry_rules.is_empty() {
-        let fast = IndicatorSpec::Ema { period: DEFAULT_EMA_FAST };
-        let slow = IndicatorSpec::Ema { period: DEFAULT_EMA_SLOW };
-        let rsi = IndicatorSpec::Rsi { period: DEFAULT_RSI_PERIOD };
+        let fast = IndicatorSpec::Ema {
+            period: DEFAULT_EMA_FAST,
+        };
+        let slow = IndicatorSpec::Ema {
+            period: DEFAULT_EMA_SLOW,
+        };
+        let rsi = IndicatorSpec::Rsi {
+            period: DEFAULT_RSI_PERIOD,
+        };
         entry_rules = vec![
             SignalRule::IndicatorCrossesAbove { fast, slow },
-            SignalRule::IndicatorBelow { indicator: rsi, threshold: 70.0 },
+            SignalRule::IndicatorBelow {
+                indicator: rsi,
+                threshold: 70.0,
+            },
         ];
     }
     let mut exit_rules = exit_rules;
     if exit_rules.is_empty() {
-        let fast = IndicatorSpec::Ema { period: DEFAULT_EMA_FAST };
-        let slow = IndicatorSpec::Ema { period: DEFAULT_EMA_SLOW };
-        let rsi = IndicatorSpec::Rsi { period: DEFAULT_RSI_PERIOD };
+        let fast = IndicatorSpec::Ema {
+            period: DEFAULT_EMA_FAST,
+        };
+        let slow = IndicatorSpec::Ema {
+            period: DEFAULT_EMA_SLOW,
+        };
+        let rsi = IndicatorSpec::Rsi {
+            period: DEFAULT_RSI_PERIOD,
+        };
         exit_rules = vec![SignalRule::IndicatorCrossesBelow { fast, slow }];
-        exit_rules.push(SignalRule::IndicatorAbove { indicator: rsi, threshold: 90.0 });
+        exit_rules.push(SignalRule::IndicatorAbove {
+            indicator: rsi,
+            threshold: 90.0,
+        });
     }
 
     let mut indicators = Vec::new();
@@ -787,7 +914,11 @@ pub fn compile_vibe_to_strategy_ast(vibe_prompt: &str, symbol: &str, timeframe: 
     indicators.sort_by_key(IndicatorSpec::period);
     indicators.dedup();
 
-    let max_period = indicators.iter().map(IndicatorSpec::period).max().unwrap_or(DEFAULT_EMA_SLOW);
+    let max_period = indicators
+        .iter()
+        .map(IndicatorSpec::period)
+        .max()
+        .unwrap_or(DEFAULT_EMA_SLOW);
     let warmup = (max_period.saturating_mul(3)).saturating_add(5).max(30);
 
     // risk — stop loss/take profit/leverage from the prompt (conservative defaults)
@@ -796,14 +927,18 @@ pub fn compile_vibe_to_strategy_ast(vibe_prompt: &str, symbol: &str, timeframe: 
         .map_or(200.0, |v| (v * 100.0).clamp(10.0, 5_000.0).round()) as u32;
     let take_profit_bps = number_after(&text, "\u{62d}\u{62f} \u{633}\u{648}\u{62f}")
         .or_else(|| number_after(&text, "take profit"))
-        .map_or(400.0, |v| (v * 100.0).clamp(20.0, 10_000.0).round()) as u32;
+        .map_or(400.0, |v| (v * 100.0).clamp(20.0, 10_000.0).round())
+        as u32;
     let max_leverage = number_after(&text, "\u{627}\u{647}\u{631}\u{645}")
         .or_else(|| number_after(&text, "leverage"))
         .map_or(3.0, |v| v.clamp(1.0, MAX_LEVERAGE_CAP));
 
     let name = {
         let trimmed = vibe_prompt.trim();
-        let cut = trimmed.char_indices().nth(64).map_or(trimmed.len(), |(i, _)| i);
+        let cut = trimmed
+            .char_indices()
+            .nth(64)
+            .map_or(trimmed.len(), |(i, _)| i);
         trimmed[..cut].trim().to_owned()
     };
 
@@ -821,7 +956,11 @@ pub fn compile_vibe_to_strategy_ast(vibe_prompt: &str, symbol: &str, timeframe: 
         stop_loss_bps,
         take_profit_bps,
         max_leverage,
-        bias: if long_bias { BiasKind::Long } else { BiasKind::Short },
+        bias: if long_bias {
+            BiasKind::Long
+        } else {
+            BiasKind::Short
+        },
     }
 }
 
@@ -877,7 +1016,8 @@ impl PortfolioRiskGuard {
     /// Drawdown stop key violated?
     #[must_use]
     pub fn drawdown_kill_switch_breached(&self, equity: f64, peak_equity: f64) -> bool {
-        peak_equity > 0.0 && (peak_equity - equity) / peak_equity * 100.0 >= self.max_drawdown_kill_switch_pct
+        peak_equity > 0.0
+            && (peak_equity - equity) / peak_equity * 100.0 >= self.max_drawdown_kill_switch_pct
     }
 }
 
@@ -958,7 +1098,12 @@ pub struct CausalBacktestReport {
 }
 
 /// The "maximum purchasable quantity" measurement result — a 32-step binary search.
-fn solve_max_affordable_qty(target_qty: f64, fill_price: f64, available_cash: f64, fee_rate: f64) -> f64 {
+fn solve_max_affordable_qty(
+    target_qty: f64,
+    fill_price: f64,
+    available_cash: f64,
+    fee_rate: f64,
+) -> f64 {
     let afford = |q: f64| q * fill_price * (1.0 + fee_rate) <= available_cash;
     let (mut lo, mut hi) = (0.0_f64, target_qty.max(0.0));
     if !afford(hi) {
@@ -1162,13 +1307,20 @@ impl CausalBacktestEngine {
                 curve.push(cash);
                 break 'outer;
             }
-            if self.guard.daily_loss_breached(equity_mark, day_start_equity) {
+            if self
+                .guard
+                .daily_loss_breached(equity_mark, day_start_equity)
+            {
                 flatten(&mut pos, &mut cash, mark_price, slip_rate, fee_rate);
                 curve.push(cash);
                 break 'outer;
             }
 
-            let weight = if force_exit { Some(0.0) } else { ast.target_weight_at(slice) };
+            let weight = if force_exit {
+                Some(0.0)
+            } else {
+                ast.target_weight_at(slice)
+            };
             if let Some(w) = weight {
                 let target_notional = w * equity_mark * leverage;
                 let current_notional = pos.qty * mark_price;
@@ -1188,7 +1340,8 @@ impl CausalBacktestEngine {
                         // sell/short — leverage cap on the short notional
                         let fill = mark_price * (1.0 - slip_rate);
                         let mut want_qty = (-delta_notional) / fill;
-                        let short_room = (leverage * equity_mark - (pos.qty * fill).max(0.0)) / fill;
+                        let short_room =
+                            (leverage * equity_mark - (pos.qty * fill).max(0.0)) / fill;
                         want_qty = want_qty.min(short_room.max(0.0));
                         if want_qty > 1e-12 {
                             let fee = pos.sell(want_qty, fill, fee_rate);
@@ -1205,7 +1358,9 @@ impl CausalBacktestEngine {
 
             // maintenance margin — forced liquidation + the zeroed snapshot at +1ms
             let position_notional = pos.qty.abs() * next.close;
-            if position_notional > 0.0 && equity_after <= position_notional * MAINTENANCE_MARGIN_FRACTION {
+            if position_notional > 0.0
+                && equity_after <= position_notional * MAINTENANCE_MARGIN_FRACTION
+            {
                 let liq_fill = next.close * (1.0 - pos.qty.signum() * slip_rate);
                 flatten(&mut pos, &mut cash, liq_fill, 0.0, fee_rate);
                 liquidated = true;
@@ -1238,7 +1393,11 @@ impl CausalBacktestEngine {
             },
             cagr_pct: compute_cagr(&curve, self.config.initial_cash, ast.timeframe.as_str()),
             sharpe_ratio: compute_sharpe(&curve, self.config.initial_cash, ast.timeframe.as_str()),
-            sortino_ratio: compute_sortino(&curve, self.config.initial_cash, ast.timeframe.as_str()),
+            sortino_ratio: compute_sortino(
+                &curve,
+                self.config.initial_cash,
+                ast.timeframe.as_str(),
+            ),
             max_drawdown_pct: compute_max_drawdown(&curve, self.config.initial_cash),
             calmar_ratio: 0.0,
             win_rate_pct,
@@ -1422,7 +1581,11 @@ fn compute_skewness(curve: &[f64], initial: f64) -> f64 {
     }
     let mean = r.iter().sum::<f64>() / m as f64;
     let m2 = r.iter().map(|x| (x - mean) * (x - mean)).sum::<f64>() / m as f64;
-    let m3 = r.iter().map(|x| (x - mean) * (x - mean) * (x - mean)).sum::<f64>() / m as f64;
+    let m3 = r
+        .iter()
+        .map(|x| (x - mean) * (x - mean) * (x - mean))
+        .sum::<f64>()
+        / m as f64;
     if m2 <= 0.0 {
         return 0.0;
     }
@@ -1439,7 +1602,11 @@ fn compute_kurtosis(curve: &[f64], initial: f64) -> f64 {
     }
     let mean = r.iter().sum::<f64>() / m as f64;
     let m2 = r.iter().map(|x| (x - mean) * (x - mean)).sum::<f64>() / m as f64;
-    let m4 = r.iter().map(|x| (x - mean) * (x - mean) * (x - mean) * (x - mean)).sum::<f64>() / m as f64;
+    let m4 = r
+        .iter()
+        .map(|x| (x - mean) * (x - mean) * (x - mean) * (x - mean))
+        .sum::<f64>()
+        / m as f64;
     if m2 <= 0.0 {
         return 0.0;
     }
@@ -1492,7 +1659,8 @@ pub fn claim_hash(report: &CausalBacktestReport) -> String {
 /// Verify the claim ledger — burns any numeric tampering.
 #[must_use]
 pub fn verify_numeric_claims(report: &CausalBacktestReport) -> bool {
-    claim_hash(report) == report.claim_verification_hash && !report.claim_verification_hash.is_empty()
+    claim_hash(report) == report.claim_verification_hash
+        && !report.claim_verification_hash.is_empty()
 }
 
 // ── Mairon quant sovereign gate ───────────────────────────────────────────────
@@ -1572,7 +1740,10 @@ fn regime_boost_variants(ast: &StrategyAst) -> Vec<StrategyAst> {
         .entry_rules
         .iter()
         .map(|r| match r {
-            SignalRule::IndicatorBelow { indicator, threshold } => SignalRule::IndicatorBelow {
+            SignalRule::IndicatorBelow {
+                indicator,
+                threshold,
+            } => SignalRule::IndicatorBelow {
                 indicator: *indicator,
                 threshold: threshold + 5.0,
             },
@@ -1583,7 +1754,10 @@ fn regime_boost_variants(ast: &StrategyAst) -> Vec<StrategyAst> {
         .exit_rules
         .iter()
         .map(|r| match r {
-            SignalRule::IndicatorAbove { indicator, threshold } => SignalRule::IndicatorAbove {
+            SignalRule::IndicatorAbove {
+                indicator,
+                threshold,
+            } => SignalRule::IndicatorAbove {
                 indicator: *indicator,
                 threshold: threshold - 5.0,
             },
@@ -1605,9 +1779,13 @@ fn regime_boost_variants(ast: &StrategyAst) -> Vec<StrategyAst> {
     // variant 4 — trend confirmation over mean-reverting entry (dip-buy only in an uptrend)
     let mut v4 = ast.clone();
     let trend_rule = if ast.bias == BiasKind::Long {
-        SignalRule::PriceAboveSma { period: DEFAULT_TREND_SMA }
+        SignalRule::PriceAboveSma {
+            period: DEFAULT_TREND_SMA,
+        }
     } else {
-        SignalRule::PriceBelowSma { period: DEFAULT_TREND_SMA }
+        SignalRule::PriceBelowSma {
+            period: DEFAULT_TREND_SMA,
+        }
     };
     v4.entry_rules.push(trend_rule);
     out.push(v4);
@@ -1656,7 +1834,11 @@ pub fn forge_quant_skill_md(
         pf = report.profit_factor,
         turn = report.turnover_ratio,
         trades = report.total_trades,
-        verdict = if gate.approved { "APPROVED" } else { "REJECTED" },
+        verdict = if gate.approved {
+            "APPROVED"
+        } else {
+            "REJECTED"
+        },
         reason = gate.reason,
         fee = MIN_TAKER_FEE_BPS,
         slip = MIN_SLIPPAGE_BPS,
@@ -1822,8 +2004,16 @@ pub fn run_vibe_quant_swarm_dag(
         status: "ok".into(),
         summary: format!(
             "{} — boost={} · {}",
-            if verdict.approved { "APPROVED" } else { "REJECTED" },
-            if verdict.regime_boost_applied { "regime-tuned variant" } else { "none" },
+            if verdict.approved {
+                "APPROVED"
+            } else {
+                "REJECTED"
+            },
+            if verdict.regime_boost_applied {
+                "regime-tuned variant"
+            } else {
+                "none"
+            },
             verdict.reason
         ),
         deterministic_ticks: tick(4),
@@ -1855,7 +2045,10 @@ mod tests {
         let a = generate_deterministic_ohlcv("BTC-USDT", 300, 42);
         let b = generate_deterministic_ohlcv("BTC-USDT", 300, 42);
         assert_eq!(a.len(), 300);
-        assert_eq!(a, b, "\u{628}\u{627}\u{632}\u{67e}\u{62e}\u{634}\u{650} \u{6a9}\u{627}\u{645}\u{644} — \u{635}\u{641}\u{631} \u{634}\u{628}\u{6a9}\u{647}");
+        assert_eq!(
+            a, b,
+            "\u{628}\u{627}\u{632}\u{67e}\u{62e}\u{634}\u{650} \u{6a9}\u{627}\u{645}\u{644} — \u{635}\u{641}\u{631} \u{634}\u{628}\u{6a9}\u{647}"
+        );
         for bar in &a {
             assert!(bar.high >= bar.low);
             assert!(bar.high >= bar.open && bar.high >= bar.close);
@@ -1864,9 +2057,15 @@ mod tests {
             assert!(bar.timestamp_ms > 0);
         }
         let other = generate_deterministic_ohlcv("ETH-USDT", 300, 42);
-        assert_ne!(a[10], other[10], "\u{628}\u{630}\u{631}\u{650} \u{646}\u{645}\u{627}\u{62f}-\u{622}\u{6af}\u{627}\u{647}");
+        assert_ne!(
+            a[10], other[10],
+            "\u{628}\u{630}\u{631}\u{650} \u{646}\u{645}\u{627}\u{62f}-\u{622}\u{6af}\u{627}\u{647}"
+        );
         let base = generate_deterministic_ohlcv("BTC-USDT", 1, 0)[0].open;
-        assert!(feq(base, 65_000.0), "\u{642}\u{6cc}\u{645}\u{62a}\u{650} \u{67e}\u{627}\u{6cc}\u{647}\u{654} BTC");
+        assert!(
+            feq(base, 65_000.0),
+            "\u{642}\u{6cc}\u{645}\u{62a}\u{650} \u{67e}\u{627}\u{6cc}\u{647}\u{654} BTC"
+        );
     }
 
     #[test]
@@ -1886,7 +2085,11 @@ mod tests {
             "\u{648}\u{631}\u{648}\u{62f}\u{650} RSI<30: {:?}",
             ast.entry_rules
         );
-        assert!(ast.entry_rules.iter().any(|r| matches!(r, SignalRule::PriceAboveSma { .. })));
+        assert!(
+            ast.entry_rules
+                .iter()
+                .any(|r| matches!(r, SignalRule::PriceAboveSma { .. }))
+        );
         // exit: RSI above 70
         assert!(
             ast.exit_rules.iter().any(|r| matches!(
@@ -1896,7 +2099,11 @@ mod tests {
             "\u{62e}\u{631}\u{648}\u{62c}\u{650} RSI>70: {:?}",
             ast.exit_rules
         );
-        assert!(ast.indicators.iter().any(|i| matches!(i, IndicatorSpec::Rsi { period: 14 })));
+        assert!(
+            ast.indicators
+                .iter()
+                .any(|i| matches!(i, IndicatorSpec::Rsi { period: 14 }))
+        );
     }
 
     #[test]
@@ -1906,25 +2113,47 @@ mod tests {
             "ETH-USDT",
             "1h",
         );
-        assert!(ast.entry_rules.iter().any(|r| matches!(r,
-            SignalRule::IndicatorCrossesAbove {
-                fast: IndicatorSpec::Ema { period: 12 },
-                slow: IndicatorSpec::Ema { period: 26 }
-            })), "\u{6a9}\u{631}\u{627}\u{633}\u{650} 12/26: {:?}", ast.entry_rules);
+        assert!(
+            ast.entry_rules.iter().any(|r| matches!(
+                r,
+                SignalRule::IndicatorCrossesAbove {
+                    fast: IndicatorSpec::Ema { period: 12 },
+                    slow: IndicatorSpec::Ema { period: 26 }
+                }
+            )),
+            "\u{6a9}\u{631}\u{627}\u{633}\u{650} 12/26: {:?}",
+            ast.entry_rules
+        );
         assert!(ast.entry_rules.iter().any(|r| matches!(
             r,
             SignalRule::IndicatorAbove { indicator: IndicatorSpec::Momentum { .. }, threshold } if feq(*threshold, 0.0)
         )));
-        assert!(ast.exit_rules.iter().any(|r| matches!(r,
-            SignalRule::IndicatorCrossesBelow { fast: IndicatorSpec::Ema { period: 12 }, .. })));
+        assert!(ast.exit_rules.iter().any(|r| matches!(
+            r,
+            SignalRule::IndicatorCrossesBelow {
+                fast: IndicatorSpec::Ema { period: 12 },
+                ..
+            }
+        )));
         assert_eq!(ast.bias, BiasKind::Long);
     }
 
     #[test]
     fn parser_falls_back_to_canonical_strategy_on_noise() {
-        let ast = compile_vibe_to_strategy_ast("\u{647}\u{6cc}\u{686} \u{633}\u{6cc}\u{6af}\u{646}\u{627}\u{644} \u{634}\u{646}\u{627}\u{62e}\u{62a}\u{647}‌\u{634}\u{62f}\u{647}‌\u{627}\u{6cc} \u{646}\u{6cc}\u{633}\u{62a}", "SOL-USDT", "1d");
-        assert!(!ast.entry_rules.is_empty(), "\u{641}\u{627}\u{644}‌\u{628}\u{627}\u{6a9}\u{650} \u{6a9}\u{627}\u{646}\u{648}\u{646}\u{6cc}\u{6a9}");
-        assert!(ast.entry_rules.iter().any(|r| matches!(r, SignalRule::IndicatorCrossesAbove { .. })));
+        let ast = compile_vibe_to_strategy_ast(
+            "\u{647}\u{6cc}\u{686} \u{633}\u{6cc}\u{6af}\u{646}\u{627}\u{644} \u{634}\u{646}\u{627}\u{62e}\u{62a}\u{647}‌\u{634}\u{62f}\u{647}‌\u{627}\u{6cc} \u{646}\u{6cc}\u{633}\u{62a}",
+            "SOL-USDT",
+            "1d",
+        );
+        assert!(
+            !ast.entry_rules.is_empty(),
+            "\u{641}\u{627}\u{644}‌\u{628}\u{627}\u{6a9}\u{650} \u{6a9}\u{627}\u{646}\u{648}\u{646}\u{6cc}\u{6a9}"
+        );
+        assert!(
+            ast.entry_rules
+                .iter()
+                .any(|r| matches!(r, SignalRule::IndicatorCrossesAbove { .. }))
+        );
         // default leverage/stop/take-profit
         assert!(feq(ast.max_leverage, 3.0));
         assert_eq!(ast.stop_loss_bps, 200);
@@ -1943,13 +2172,28 @@ mod tests {
     #[test]
     fn risk_guard_caps_are_hard() {
         let g = PortfolioRiskGuard::default();
-        assert!(feq(g.clamp_leverage(50.0), 5.0), "\u{627}\u{647}\u{631}\u{645}\u{650} \u{6f5}\u{6f0}× \u{647}\u{631}\u{6af}\u{632}");
+        assert!(
+            feq(g.clamp_leverage(50.0), 5.0),
+            "\u{627}\u{647}\u{631}\u{645}\u{650} \u{6f5}\u{6f0}× \u{647}\u{631}\u{6af}\u{632}"
+        );
         assert!(feq(g.clamp_leverage(3.0), 3.0));
         assert!(feq(g.pre_trade_order_cap(10_000.0), 2_500.0));
-        assert!(g.daily_loss_breached(9_100.0, 10_000.0), "\u{6f9}\u{66a} \u{632}\u{6cc}\u{627}\u{646}\u{650} \u{631}\u{648}\u{632}\u{627}\u{646}\u{647}");
-        assert!(!g.daily_loss_breached(9_500.0, 10_000.0), "\u{6f5}\u{66a} \u{645}\u{62c}\u{627}\u{632}");
-        assert!(g.drawdown_kill_switch_breached(7_500.0, 10_000.0), "\u{6f2}\u{6f5}\u{66a} \u{62f}\u{631}\u{627}\u{648}\u{62f}\u{627}\u{646}");
-        assert!(!g.drawdown_kill_switch_breached(9_000.0, 10_000.0), "\u{6f1}\u{6f0}\u{66a} \u{645}\u{62c}\u{627}\u{632}");
+        assert!(
+            g.daily_loss_breached(9_100.0, 10_000.0),
+            "\u{6f9}\u{66a} \u{632}\u{6cc}\u{627}\u{646}\u{650} \u{631}\u{648}\u{632}\u{627}\u{646}\u{647}"
+        );
+        assert!(
+            !g.daily_loss_breached(9_500.0, 10_000.0),
+            "\u{6f5}\u{66a} \u{645}\u{62c}\u{627}\u{632}"
+        );
+        assert!(
+            g.drawdown_kill_switch_breached(7_500.0, 10_000.0),
+            "\u{6f2}\u{6f5}\u{66a} \u{62f}\u{631}\u{627}\u{648}\u{62f}\u{627}\u{646}"
+        );
+        assert!(
+            !g.drawdown_kill_switch_breached(9_000.0, 10_000.0),
+            "\u{6f1}\u{6f0}\u{66a} \u{645}\u{62c}\u{627}\u{632}"
+        );
     }
 
     #[test]
@@ -1978,9 +2222,15 @@ mod tests {
         // Sharpe tampering — the ledger must burn
         let tampered = report.sharpe_ratio + 0.001;
         report.sharpe_ratio = tampered;
-        assert!(!verify_numeric_claims(&report), "\u{627}\u{62f}\u{639}\u{627}\u{6cc} \u{62f}\u{633}\u{62a}\u{6a9}\u{627}\u{631}\u{6cc}‌\u{634}\u{62f}\u{647} \u{646}\u{645}\u{6cc}‌\u{6af}\u{630}\u{631}\u{62f}");
+        assert!(
+            !verify_numeric_claims(&report),
+            "\u{627}\u{62f}\u{639}\u{627}\u{6cc} \u{62f}\u{633}\u{62a}\u{6a9}\u{627}\u{631}\u{6cc}‌\u{634}\u{62f}\u{647} \u{646}\u{645}\u{6cc}‌\u{6af}\u{630}\u{631}\u{62f}"
+        );
         report.sharpe_ratio = tampered - 0.001;
-        assert!(verify_numeric_claims(&report), "\u{628}\u{627}\u{632}\u{6af}\u{634}\u{62a} \u{628}\u{647} \u{639}\u{62f}\u{62f}\u{650} \u{635}\u{627}\u{62f}\u{642}");
+        assert!(
+            verify_numeric_claims(&report),
+            "\u{628}\u{627}\u{632}\u{6af}\u{634}\u{62a} \u{628}\u{647} \u{639}\u{62f}\u{62f}\u{650} \u{635}\u{627}\u{62f}\u{642}"
+        );
         assert_eq!(report.claim_verification_hash, honest_hash);
     }
 
@@ -2001,14 +2251,25 @@ mod tests {
             ("omega", report.omega_ratio),
             ("tail", report.tail_ratio),
         ] {
-            assert!(v.is_finite(), "{name} \u{628}\u{627}\u{6cc}\u{62f} \u{645}\u{62a}\u{646}\u{627}\u{647}\u{6cc} \u{628}\u{627}\u{634}\u{62f}");
+            assert!(
+                v.is_finite(),
+                "{name} \u{628}\u{627}\u{6cc}\u{62f} \u{645}\u{62a}\u{646}\u{627}\u{647}\u{6cc} \u{628}\u{627}\u{634}\u{62f}"
+            );
         }
-        assert!(report.max_drawdown_pct <= 0.0, "\u{62f}\u{631}\u{627}\u{648}\u{62f}\u{627}\u{646} \u{647}\u{645}\u{6cc}\u{634}\u{647} ≤ \u{6f0}");
-        assert!(report.total_trades >= 1, "\u{631}\u{648}\u{6cc} \u{6f7}\u{6f2}\u{6f0} \u{6a9}\u{646}\u{62f}\u{644}\u{650} \u{631}\u{698}\u{6cc}\u{645}\u{6cc} \u{645}\u{639}\u{627}\u{645}\u{644}\u{647} \u{628}\u{627}\u{6cc}\u{62f} \u{628}\u{627}\u{634}\u{62f}");
-        assert!(feq(
-            report.calmar_ratio,
-            report.cagr_pct / report.max_drawdown_pct.abs().max(f64::EPSILON)
-        ) || report.max_drawdown_pct.abs() < f64::EPSILON);
+        assert!(
+            report.max_drawdown_pct <= 0.0,
+            "\u{62f}\u{631}\u{627}\u{648}\u{62f}\u{627}\u{646} \u{647}\u{645}\u{6cc}\u{634}\u{647} ≤ \u{6f0}"
+        );
+        assert!(
+            report.total_trades >= 1,
+            "\u{631}\u{648}\u{6cc} \u{6f7}\u{6f2}\u{6f0} \u{6a9}\u{646}\u{62f}\u{644}\u{650} \u{631}\u{698}\u{6cc}\u{645}\u{6cc} \u{645}\u{639}\u{627}\u{645}\u{644}\u{647} \u{628}\u{627}\u{6cc}\u{62f} \u{628}\u{627}\u{634}\u{62f}"
+        );
+        assert!(
+            feq(
+                report.calmar_ratio,
+                report.cagr_pct / report.max_drawdown_pct.abs().max(f64::EPSILON)
+            ) || report.max_drawdown_pct.abs() < f64::EPSILON
+        );
     }
 
     #[test]
@@ -2028,7 +2289,14 @@ mod tests {
         }
         assert_eq!(dag.nodes[0].name, "MarketDataScout");
         assert_eq!(dag.nodes[4].name, "MaironQuantRiskJudge");
-        assert!(dag.nodes.iter().map(|n| n.deterministic_ticks).collect::<Vec<_>>().windows(2).all(|w| w[0] < w[1]));
+        assert!(
+            dag.nodes
+                .iter()
+                .map(|n| n.deterministic_ticks)
+                .collect::<Vec<_>>()
+                .windows(2)
+                .all(|w| w[0] < w[1])
+        );
         assert_eq!(dag.signature, VIBE_QUANT_SIGNATURE);
         assert!(verify_numeric_claims(&dag.backtest));
     }
@@ -2037,9 +2305,19 @@ mod tests {
     fn dag_produces_gate_green_strategies_with_boost() {
         // three different prompts — all must go green either directly or via the regime pass
         for (prompt, symbol, tf, seed) in [
-            ("Momentum breakout with EMA 12/26 crossover and RSI filter", "BTC-USDT", "1h", 2026u64),
+            (
+                "Momentum breakout with EMA 12/26 crossover and RSI filter",
+                "BTC-USDT",
+                "1h",
+                2026u64,
+            ),
             ("buy rsi below 45 sell above 75", "BTC-USDT", "1h", 77u64),
-            ("buy rsi below 50 with trend filter", "ETH-USDT", "4h", 9001u64),
+            (
+                "buy rsi below 50 with trend filter",
+                "ETH-USDT",
+                "4h",
+                9001u64,
+            ),
         ] {
             let dag = run_vibe_quant_swarm_dag(prompt, symbol, tf, SWARM_DAG_DEFAULT_BARS, seed);
             assert!(
@@ -2051,7 +2329,10 @@ mod tests {
             assert!(dag.backtest.max_drawdown_pct.abs() <= MAIRON_MAX_DRAWDOWN_ABS);
             assert!(dag.backtest.total_trades >= MAIRON_MIN_TRADES);
             assert!(verify_numeric_claims(&dag.backtest));
-            assert!(!dag.skill_md.is_empty(), "SKILL.md \u{641}\u{648}\u{631}\u{62c} \u{634}\u{62f}\u{647} \u{628}\u{627}\u{634}\u{62f}");
+            assert!(
+                !dag.skill_md.is_empty(),
+                "SKILL.md \u{641}\u{648}\u{631}\u{62c} \u{634}\u{62f}\u{647} \u{628}\u{627}\u{634}\u{62f}"
+            );
             assert!(dag.skill_md.contains("causal_slice_proof=true"));
         }
     }
@@ -2072,7 +2353,10 @@ mod tests {
             SWARM_DAG_DEFAULT_BARS,
             13,
         );
-        assert_eq!(dag.skill_md, again.skill_md, "\u{641}\u{648}\u{631}\u{62c}\u{650} \u{642}\u{637}\u{639}\u{6cc}");
+        assert_eq!(
+            dag.skill_md, again.skill_md,
+            "\u{641}\u{648}\u{631}\u{62c}\u{650} \u{642}\u{637}\u{639}\u{6cc}"
+        );
         assert!(dag.skill_md.starts_with("---\n"));
         assert!(dag.skill_md.contains("## Verified metrics"));
         assert!(dag.skill_md.contains("## Mairon verdict"));
@@ -2084,20 +2368,23 @@ mod tests {
         let ast = compile_vibe_to_strategy_ast("buy rsi below 40", "BTC-USDT", "1h");
         let json = serde_json::to_string(&ast).unwrap();
         let back: StrategyAst = serde_json::from_str(&json).unwrap();
-        assert_eq!(back, ast, "AST \u{62a}\u{627}\u{6cc}\u{67e}‌\u{62f}\u{627}\u{631} — \u{6af}\u{631}\u{62f}\u{634}\u{650} \u{6a9}\u{627}\u{645}\u{644}\u{650} JSON");
+        assert_eq!(
+            back, ast,
+            "AST \u{62a}\u{627}\u{6cc}\u{67e}‌\u{62f}\u{627}\u{631} — \u{6af}\u{631}\u{62f}\u{634}\u{650} \u{6a9}\u{627}\u{645}\u{644}\u{650} JSON"
+        );
     }
 
     #[test]
     fn short_bias_weight_is_negative() {
-        let ast = compile_vibe_to_strategy_ast(
-            "sell rsi above 70 and cover below 30",
-            "BTC-USDT",
-            "1h",
-        );
+        let ast =
+            compile_vibe_to_strategy_ast("sell rsi above 70 and cover below 30", "BTC-USDT", "1h");
         assert_eq!(ast.bias, BiasKind::Short);
         let candles = generate_deterministic_ohlcv("BTC-USDT", 200, 5);
         if let Some(w) = ast.target_weight_at(&candles) {
-            assert!(w <= 0.0, "\u{648}\u{632}\u{646}\u{650} \u{634}\u{648}\u{631}\u{62a} \u{647}\u{631}\u{6af}\u{632} \u{645}\u{62b}\u{628}\u{62a} \u{646}\u{6cc}\u{633}\u{62a}");
+            assert!(
+                w <= 0.0,
+                "\u{648}\u{632}\u{646}\u{650} \u{634}\u{648}\u{631}\u{62a} \u{647}\u{631}\u{6af}\u{632} \u{645}\u{62b}\u{628}\u{62a} \u{646}\u{6cc}\u{633}\u{62a}"
+            );
         }
     }
 }

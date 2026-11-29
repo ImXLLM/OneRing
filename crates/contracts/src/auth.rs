@@ -194,7 +194,10 @@ mod tests {
             recent_txs: vec![],
         };
         let json = to_string(&me).unwrap();
-        assert!(json.contains("\"tonAddress\":null"), "explicit null — {json}");
+        assert!(
+            json.contains("\"tonAddress\":null"),
+            "explicit null — {json}"
+        );
         assert!(!json.contains("username"), "optional absent — {json}");
     }
 
@@ -222,8 +225,7 @@ mod tests {
     fn faucet_request_defaults_to_five_kian() {
         let req: FaucetRequest = from_str("{}").unwrap();
         assert_eq!(req.amount_micro, None);
-        let parsed: FaucetRequest =
-            from_str(r#"{"amountMicro":5000000000}"#).unwrap();
+        let parsed: FaucetRequest = from_str(r#"{"amountMicro":5000000000}"#).unwrap();
         assert_eq!(parsed.amount_micro, Some(5_000_000_000));
     }
 

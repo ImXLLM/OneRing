@@ -34,9 +34,22 @@ pub const SYSTEM_PROMPT_DYNAMIC_BOUNDARY: &str = "__SYSTEM_PROMPT_DYNAMIC_BOUNDA
 /// Distinctive font names — their presence means deliberate pairing, not the default `SaaS` stack.
 /// Generic `serif`/`monospace` are deliberately absent — `sans-serif` would spoof them.
 const DISTINCTIVE_FONT_HINTS: &[&str] = &[
-    "vazirmatn", "ibm plex", "jetbrains", "geist", "playfair", "crimson", "fraunces",
-    "space grotesk", "instrument", "sora", "outfit", "rubik", "lemonada", "vazir",
-    "iransans", "kalameh",
+    "vazirmatn",
+    "ibm plex",
+    "jetbrains",
+    "geist",
+    "playfair",
+    "crimson",
+    "fraunces",
+    "space grotesk",
+    "instrument",
+    "sora",
+    "outfit",
+    "rubik",
+    "lemonada",
+    "vazir",
+    "iransans",
+    "kalameh",
 ];
 
 /// Templated hero phrases — the marker of stock copy without a dedicated brief.
@@ -66,7 +79,9 @@ pub fn audit_frontend_slop(html_or_css: &str) -> Vec<&'static str> {
         .filter(|seg| seg.contains("font-family") || seg.contains("font-sans"))
         .map(str::to_string)
         .collect();
-    let generic_font = font_families.iter().any(|f| f.contains("inter") || f.contains("roboto"));
+    let generic_font = font_families
+        .iter()
+        .any(|f| f.contains("inter") || f.contains("roboto"));
     let distinctive = font_families
         .iter()
         .any(|f| DISTINCTIVE_FONT_HINTS.iter().any(|h| f.contains(h)));
@@ -75,30 +90,49 @@ pub fn audit_frontend_slop(html_or_css: &str) -> Vec<&'static str> {
     }
 
     // 2) purple-blue gradient on a white card — the SaaS cliché
-    let purple = lower.contains("purple") || lower.contains("indigo")
-        || lower.contains("#8b5cf6") || lower.contains("#7c3aed") || lower.contains("#a855f7");
-    let blue_target = lower.contains("to-blue") || lower.contains("#3b82f6")
-        || lower.contains("#2563eb") || lower.contains("blue-");
+    let purple = lower.contains("purple")
+        || lower.contains("indigo")
+        || lower.contains("#8b5cf6")
+        || lower.contains("#7c3aed")
+        || lower.contains("#a855f7");
+    let blue_target = lower.contains("to-blue")
+        || lower.contains("#3b82f6")
+        || lower.contains("#2563eb")
+        || lower.contains("blue-");
     let has_gradient = lower.contains("linear-gradient") || lower.contains("bg-gradient");
-    let white_card = lower.contains("#fff") || lower.contains("white") || lower.contains("bg-white");
+    let white_card =
+        lower.contains("#fff") || lower.contains("white") || lower.contains("bg-white");
     if has_gradient && purple && (blue_target || white_card) {
         out.push("SLOP_PURPLE_BLUE_GRADIENT");
     }
 
     // 3) bouncy/elastic easing — bounce/elastic or cubic-bezier with overshoot
-    let bounce_ease = lower.contains("bounce") || lower.contains("elastic")
-        || lower.contains("cubic-bezier(0.68, -0.55") || lower.contains("cubic-bezier(.68,-.55");
-    if bounce_ease && (lower.contains("@keyframes") || lower.contains("animation") || lower.contains("transition")) {
+    let bounce_ease = lower.contains("bounce")
+        || lower.contains("elastic")
+        || lower.contains("cubic-bezier(0.68, -0.55")
+        || lower.contains("cubic-bezier(.68,-.55");
+    if bounce_ease
+        && (lower.contains("@keyframes")
+            || lower.contains("animation")
+            || lower.contains("transition"))
+    {
         out.push("SLOP_BOUNCE_ELASTIC_EASING");
     }
 
     // 4) neon glow on an unrequested dark background
-    let dark_bg = lower.contains("#0a0a0a") || lower.contains("#000")
-        || lower.contains("background:#0") || lower.contains("background-color:#0")
-        || lower.contains("bg-black") || lower.contains("bg-[#0");
+    let dark_bg = lower.contains("#0a0a0a")
+        || lower.contains("#000")
+        || lower.contains("background:#0")
+        || lower.contains("background-color:#0")
+        || lower.contains("bg-black")
+        || lower.contains("bg-[#0");
     let neon_glow = lower.contains("text-shadow") || lower.contains("box-shadow");
-    let neon_color = lower.contains("#0f0") || lower.contains("#0ff") || lower.contains("#f0f")
-        || lower.contains("#39ff14") || lower.contains("#00ffff") || lower.contains("#ff00ff")
+    let neon_color = lower.contains("#0f0")
+        || lower.contains("#0ff")
+        || lower.contains("#f0f")
+        || lower.contains("#39ff14")
+        || lower.contains("#00ffff")
+        || lower.contains("#ff00ff")
         || lower.contains("neon");
     if dark_bg && neon_glow && neon_color {
         out.push("SLOP_UNREQUESTED_NEON_GLOW");
@@ -143,7 +177,9 @@ pub fn verify_completion_claim(
     let lower = claim_text.to_ascii_lowercase();
     for flag in HEDGE_RED_FLAGS {
         if lower.contains(flag) {
-            return Err("Red-flag rationalization detected: replace speculation with fresh command output.");
+            return Err(
+                "Red-flag rationalization detected: replace speculation with fresh command output.",
+            );
         }
     }
     if !has_fresh_command_evidence {
@@ -174,7 +210,11 @@ pub struct TwoStageReview {
 
 impl Default for TwoStageReview {
     fn default() -> Self {
-        Self { stage: ReviewStage::SpecCompliance, spec_findings: Vec::new(), quality_findings: Vec::new() }
+        Self {
+            stage: ReviewStage::SpecCompliance,
+            spec_findings: Vec::new(),
+            quality_findings: Vec::new(),
+        }
     }
 }
 
@@ -256,8 +296,17 @@ pub const INSTINCT_MAX_CONFIDENCE: f32 = 0.9;
 
 impl AtomicInstinct {
     /// A fresh instinct — always tentative at confidence 0.3.
-    pub fn new(id: impl Into<String>, trigger: impl Into<String>, action: impl Into<String>) -> Self {
-        Self { id: id.into(), trigger: trigger.into(), action: action.into(), confidence: INSTINCT_MIN_CONFIDENCE }
+    pub fn new(
+        id: impl Into<String>,
+        trigger: impl Into<String>,
+        action: impl Into<String>,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            trigger: trigger.into(),
+            action: action.into(),
+            confidence: INSTINCT_MIN_CONFIDENCE,
+        }
     }
 
     /// Clamps confidence into `0.3..=0.9` and returns it.
@@ -281,9 +330,17 @@ mod tests {
     fn dynamic_boundary_is_a_stable_sentinel() {
         // the cache boundary must stay fixed and lexeme-independent — builders weave it between blocks;
         // any string change breaks the provider cache.
-        assert_eq!(SYSTEM_PROMPT_DYNAMIC_BOUNDARY, "__SYSTEM_PROMPT_DYNAMIC_BOUNDARY__");
-        let static_prefix = format!("DNA blocks\n{SYSTEM_PROMPT_DYNAMIC_BOUNDARY}\nuser turn state");
-        assert!(static_prefix.split_once(SYSTEM_PROMPT_DYNAMIC_BOUNDARY).is_some());
+        assert_eq!(
+            SYSTEM_PROMPT_DYNAMIC_BOUNDARY,
+            "__SYSTEM_PROMPT_DYNAMIC_BOUNDARY__"
+        );
+        let static_prefix =
+            format!("DNA blocks\n{SYSTEM_PROMPT_DYNAMIC_BOUNDARY}\nuser turn state");
+        assert!(
+            static_prefix
+                .split_once(SYSTEM_PROMPT_DYNAMIC_BOUNDARY)
+                .is_some()
+        );
     }
 
     #[test]
@@ -306,22 +363,32 @@ mod tests {
         let good = "body{background:#0E1715;color:#EBF2EE;font-family:'Vazirmatn','IBM Plex Sans';\
                     box-shadow:0 1px 2px rgba(0,0,0,.3)}\
                     <h1>\u{62a}\u{631}\u{627}\u{632}\u{645}\u{62a} \u{634}\u{645}\u{627}: \u{6f5}\u{6f8}\u{66c}\u{6f7}\u{6f0}\u{6f0} \u{645}\u{6cc}\u{644}\u{6cc}‌KIAN</h1>";
-        assert!(audit_frontend_slop(good).is_empty(), "distinctive pairing + restrained chrome");
+        assert!(
+            audit_frontend_slop(good).is_empty(),
+            "distinctive pairing + restrained chrome"
+        );
     }
 
     #[test]
     fn completion_claims_require_fresh_evidence_and_no_hedging() {
         assert_eq!(
             verify_completion_claim("It should work now.", true),
-            Err("Red-flag rationalization detected: replace speculation with fresh command output.")
+            Err(
+                "Red-flag rationalization detected: replace speculation with fresh command output."
+            )
         );
         assert_eq!(
             verify_completion_claim("probably fixed the bug", true),
-            Err("Red-flag rationalization detected: replace speculation with fresh command output.")
+            Err(
+                "Red-flag rationalization detected: replace speculation with fresh command output."
+            )
         );
         assert!(verify_completion_claim("It should work now.", false).is_err());
         assert!(verify_completion_claim("All 244 tests pass; clippy exit 0.", false).is_err());
-        assert!(verify_completion_claim("cargo test: 95 passed; 0 failed (fresh this turn)", true).is_ok());
+        assert!(
+            verify_completion_claim("cargo test: 95 passed; 0 failed (fresh this turn)", true)
+                .is_ok()
+        );
     }
 
     #[test]
@@ -339,14 +406,21 @@ mod tests {
         assert!(review.record_quality_verdict(true, Vec::new()).is_err());
 
         // pass 1 cleared → pass 2 opens and approves
-        assert_eq!(review.record_spec_verdict(true, Vec::new()), ReviewStage::CodeQuality);
+        assert_eq!(
+            review.record_spec_verdict(true, Vec::new()),
+            ReviewStage::CodeQuality
+        );
         assert!(review.record_quality_verdict(true, Vec::new()).is_ok());
         assert_eq!(review.stage(), ReviewStage::CodeQuality);
 
         // pass 2 with a critical finding — rejected
         let mut review2 = TwoStageReview::default();
         review2.record_spec_verdict(true, Vec::new());
-        assert!(review2.record_quality_verdict(true, vec!["unwrap in prod".into()]).is_err());
+        assert!(
+            review2
+                .record_quality_verdict(true, vec!["unwrap in prod".into()])
+                .is_err()
+        );
     }
 
     #[test]

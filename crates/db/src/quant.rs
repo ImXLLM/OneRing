@@ -181,24 +181,42 @@ mod tests {
     async fn quant_strategy_roundtrip_and_list_order() {
         let store = fresh_store().await;
         assert_eq!(store.count_quant_strategies().await.unwrap(), 0);
-        store.create_quant_strategy(&sample_row("quant:a")).await.unwrap();
-        store.create_quant_strategy(&sample_row("quant:b")).await.unwrap();
+        store
+            .create_quant_strategy(&sample_row("quant:a"))
+            .await
+            .unwrap();
+        store
+            .create_quant_strategy(&sample_row("quant:b"))
+            .await
+            .unwrap();
         assert_eq!(store.count_quant_strategies().await.unwrap(), 2);
         let listed = store.list_quant_strategies(10).await.unwrap();
         assert_eq!(listed.len(), 2);
-        assert_eq!(listed[0].id, "quant:b", "\u{646}\u{648}\u{62a}\u{631}\u{6cc}\u{646} \u{627}\u{648}\u{644}");
+        assert_eq!(
+            listed[0].id, "quant:b",
+            "\u{646}\u{648}\u{62a}\u{631}\u{6cc}\u{646} \u{627}\u{648}\u{644}"
+        );
         let got = store.get_quant_strategy("quant:a").await.unwrap().unwrap();
         assert!(got.mairon_approved);
         assert!((got.sharpe_ratio - 1.4).abs() < 1e-12);
         assert!(got.skill_md.starts_with("---"));
-        assert!(store.get_quant_strategy("quant:missing").await.unwrap().is_none());
+        assert!(
+            store
+                .get_quant_strategy("quant:missing")
+                .await
+                .unwrap()
+                .is_none()
+        );
     }
 
     #[tokio::test]
     async fn quant_list_respects_limit_cap() {
         let store = fresh_store().await;
         for i in 0..5 {
-            store.create_quant_strategy(&sample_row(&format!("quant:{i}"))).await.unwrap();
+            store
+                .create_quant_strategy(&sample_row(&format!("quant:{i}")))
+                .await
+                .unwrap();
         }
         let listed = store.list_quant_strategies(3).await.unwrap();
         assert_eq!(listed.len(), 3);

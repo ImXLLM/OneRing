@@ -6,7 +6,7 @@
 
 use std::collections::BTreeMap;
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use super::BootCfg;
 
@@ -39,7 +39,13 @@ impl Step {
 
     /// GET with the admin key.
     pub fn get_admin(path: &str) -> Self {
-        Self { method: "GET", path: path.into(), admin: true, bot_secret_header: false, body: None }
+        Self {
+            method: "GET",
+            path: path.into(),
+            admin: true,
+            bot_secret_header: false,
+            body: None,
+        }
     }
 
     /// POST with the admin key and a body.
@@ -83,7 +89,13 @@ impl Step {
         bot_secret_header: bool,
         body: Option<Value>,
     ) -> Self {
-        Self { method, path: path.into(), admin, bot_secret_header, body }
+        Self {
+            method,
+            path: path.into(),
+            admin,
+            bot_secret_header,
+            body,
+        }
     }
 }
 
@@ -155,7 +167,11 @@ struct ScenarioBuilder {
 
 impl ScenarioBuilder {
     fn new(name: &'static str) -> Self {
-        Self { name, boot: BootCfg::default(), setup: Vec::new() }
+        Self {
+            name,
+            boot: BootCfg::default(),
+            setup: Vec::new(),
+        }
     }
 
     fn bot(mut self) -> Self {
@@ -179,7 +195,13 @@ impl ScenarioBuilder {
     }
 
     fn req(self, request: Step, db: DbExpect) -> Scenario {
-        Scenario { name: self.name, boot: self.boot, setup: self.setup, request, db }
+        Scenario {
+            name: self.name,
+            boot: self.boot,
+            setup: self.setup,
+            request,
+            db,
+        }
     }
 }
 

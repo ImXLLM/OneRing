@@ -44,13 +44,22 @@ fn looks_known(text: &str) -> bool {
         // tracebacks
         head.contains("Traceback (most recent call last)") || head.contains("Exception in"),
         // build log
-        ["Compiling", "Building", "Downloading", "Installing", "Collecting"]
-            .iter()
-            .any(|w| head.contains(w)),
+        [
+            "Compiling",
+            "Building",
+            "Downloading",
+            "Installing",
+            "Collecting",
+        ]
+        .iter()
+        .any(|w| head.contains(w)),
         // `ls -l`-style file listing (permissions/owner/size)
         head.lines().next().is_some_and(|l| {
             let cols: Vec<&str> = l.split_whitespace().collect();
-            cols.len() >= 8 && cols[0].chars().all(|c| "-lrwxdc".contains(c) || c.is_ascii_digit())
+            cols.len() >= 8
+                && cols[0]
+                    .chars()
+                    .all(|c| "-lrwxdc".contains(c) || c.is_ascii_digit())
         }),
     ]
     .iter()
@@ -158,12 +167,21 @@ mod tests {
     fn compresses_noisy_build_output() {
         let mut text = String::from("Compiling kian-server v2.0.0\nBuilding kernel\n");
         for i in 0..80 {
-            let _ = write!(text, "Compiling crate module_{i} v0.1.{i}\nCompiling crate module_{i} v0.1.{i}\nCompiling crate module_{i} v0.1.{i}\n");
+            let _ = write!(
+                text,
+                "Compiling crate module_{i} v0.1.{i}\nCompiling crate module_{i} v0.1.{i}\nCompiling crate module_{i} v0.1.{i}\n"
+            );
             text.push_str("\n\n\n\n");
         }
         let out = compress_tool_output_preserving_secrets(&text, 12_000);
-        assert!(out.chars().count() < text.chars().count(), "\u{628}\u{627}\u{6cc}\u{62f} \u{6a9}\u{648}\u{686}\u{6a9}‌\u{62a}\u{631} \u{634}\u{648}\u{62f}");
-        assert!(out.contains("Compiling kian-server"), "\u{645}\u{62d}\u{62a}\u{648}\u{627}\u{6cc} \u{648}\u{627}\u{642}\u{639}\u{6cc} \u{62d}\u{630}\u{641} \u{646}\u{645}\u{6cc}‌\u{634}\u{648}\u{62f}");
+        assert!(
+            out.chars().count() < text.chars().count(),
+            "\u{628}\u{627}\u{6cc}\u{62f} \u{6a9}\u{648}\u{686}\u{6a9}‌\u{62a}\u{631} \u{634}\u{648}\u{62f}"
+        );
+        assert!(
+            out.contains("Compiling kian-server"),
+            "\u{645}\u{62d}\u{62a}\u{648}\u{627}\u{6cc} \u{648}\u{627}\u{642}\u{639}\u{6cc} \u{62d}\u{630}\u{641} \u{646}\u{645}\u{6cc}‌\u{634}\u{648}\u{62f}"
+        );
     }
 
     /// Golden rule — secret-bearing text comes back byte-for-byte untouched.
@@ -179,13 +197,24 @@ mod tests {
             noisy_secret,
             "\u{631}\u{627}\u{632} sk- — \u{647}\u{631}\u{6af}\u{632} \u{6a9}\u{648}\u{62a}\u{627}\u{647} \u{646}\u{645}\u{6cc}‌\u{634}\u{648}\u{62f}"
         );
-        let key_block = format!("Compiling kian v2\n-----BEGIN PRIVATE KEY-----\n{}\n-----END PRIVATE KEY-----\nCompiling done\n", "a9f3\n".repeat(300));
+        let key_block = format!(
+            concat!(
+                "Compiling kian v2\n-----BEGIN ",
+                "PRIVATE KEY-----\n{}\n-----END PRIVATE KEY-----\nCompiling done\n"
+            ),
+            "a9f3\n".repeat(300)
+        );
         assert_eq!(
             compress_tool_output_preserving_secrets(&key_block, 50),
             key_block,
             "\u{628}\u{644}\u{648}\u{6a9} \u{6a9}\u{644}\u{6cc}\u{62f} \u{62e}\u{635}\u{648}\u{635}\u{6cc} — \u{62f}\u{633}\u{62a}‌\u{646}\u{62e}\u{648}\u{631}\u{62f}\u{647}"
         );
-        for marker in ["api_key=abc123", "password: hunter2", "Authorization: Bearer token", "content-type: application/json"] {
+        for marker in [
+            "api_key=abc123",
+            "password: hunter2",
+            "Authorization: Bearer token",
+            "content-type: application/json",
+        ] {
             let big = format!("{marker}\n{}\n", "Compiling kian v2 line\n".repeat(60));
             assert_eq!(
                 compress_tool_output_preserving_secrets(&big, 50),
@@ -198,7 +227,10 @@ mod tests {
     /// Short text and non-program text stay untouched.
     #[test]
     fn small_and_non_tool_text_pass_through() {
-        assert_eq!(compress_tool_output_preserving_secrets("\u{633}\u{644}\u{627}\u{645}", 100), "\u{633}\u{644}\u{627}\u{645}");
+        assert_eq!(
+            compress_tool_output_preserving_secrets("\u{633}\u{644}\u{627}\u{645}", 100),
+            "\u{633}\u{644}\u{627}\u{645}"
+        );
         let prose = "\u{627}\u{6cc}\u{646} \u{6cc}\u{6a9} \u{645}\u{62a}\u{646} \u{641}\u{627}\u{631}\u{633}\u{6cc} \u{637}\u{648}\u{644}\u{627}\u{646}\u{6cc} \u{627}\u{633}\u{62a} \u{648} \u{628}\u{647} \u{647}\u{6cc}\u{686} \u{627}\u{644}\u{6af}\u{648}\u{6cc} \u{62e}\u{631}\u{648}\u{62c}\u{6cc} \u{628}\u{631}\u{646}\u{627}\u{645}\u{647} \u{634}\u{628}\u{6cc}\u{647} \u{646}\u{6cc}\u{633}\u{62a}. ".repeat(20);
         assert_eq!(
             compress_tool_output_preserving_secrets(&prose, 100),
@@ -219,7 +251,10 @@ mod tests {
         let out = compress_tool_output_preserving_secrets(&text, 12_000);
         assert!(out.chars().count() < text.chars().count());
         for line in out.lines() {
-            assert!(line.chars().count() <= 302, "\u{62e}\u{637} \u{6a9}\u{648}\u{62a}\u{627}\u{647}‌\u{634}\u{62f}\u{647} ≤ \u{6f3}\u{6f0}\u{6f2}");
+            assert!(
+                line.chars().count() <= 302,
+                "\u{62e}\u{637} \u{6a9}\u{648}\u{62a}\u{627}\u{647}‌\u{634}\u{62f}\u{647} ≤ \u{6f3}\u{6f0}\u{6f2}"
+            );
         }
         // max_chars is respected
         let out2 = compress_tool_output_preserving_secrets(&text, 10);
@@ -231,7 +266,10 @@ mod tests {
     fn recognizes_git_and_test_outputs() {
         let mut git = String::from("On branch main\nYour branch is up to date.\n");
         for i in 0..60 {
-            let _ = write!(git, "modified:   src/file_{i}.rs\nmodified:   src/file_{i}.rs\n");
+            let _ = write!(
+                git,
+                "modified:   src/file_{i}.rs\nmodified:   src/file_{i}.rs\n"
+            );
             git.push('\n');
         }
         let out = compress_tool_output_preserving_secrets(&git, 12_000);
@@ -239,7 +277,10 @@ mod tests {
 
         let mut tests = String::new();
         for i in 0..30 {
-            let _ = write!(tests, "3{i} passed; 0 failed; 0 ignored\n3{i} passed; 0 failed; 0 ignored\n\n");
+            let _ = write!(
+                tests,
+                "3{i} passed; 0 failed; 0 ignored\n3{i} passed; 0 failed; 0 ignored\n\n"
+            );
         }
         let out2 = compress_tool_output_preserving_secrets(&tests, 12_000);
         assert!(out2.chars().count() < tests.chars().count());

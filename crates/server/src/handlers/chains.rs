@@ -61,6 +61,117 @@ fn deposit_view(d: &UsdtDepositRow) -> UsdtDepositView {
     }
 }
 
+// ── Base-8453 instant-boost quoting (Seal v5) ───────────────────────────────
+
+/// Boost tier names in canonical order.
+const BOOST_TIER_NAMES: [&str; 3] = [
+    "FeaturedSlot24h",
+    "MaironFastTrackAudit",
+    "ViralSwarmAmplifier",
+];
+
+/// Decimal-aware instant-boost quote request.
+#[derive(serde::Deserialize)]
+pub struct BoostQuoteRequest {
+    /// Boost tier: `FeaturedSlot24h` | `MaironFastTrackAudit` | `ViralSwarmAmplifier`.
+    pub tier: String,
+    /// Settlement asset: `NativeEth` | `Usdc` | `KiaToken`.
+    pub asset: String,
+}
+
+/// Decimal-aware instant-boost quote response.
+#[derive(serde::Serialize)]
+pub struct BoostQuoteResponse {
+    /// Canonical chain id — 8453 mainnet (84532 testnet rehearsal).
+    pub chain_id: u64,
+    /// Canonical tier name.
+    pub tier: &'static str,
+    /// Canonical asset name.
+    pub asset: &'static str,
+    /// Required gross in the asset's smallest on-chain unit (decimal-aware).
+    pub required_gross: String,
+    /// Asset decimals — 6 for USDC, 18 for $0xKIA and native ETH.
+    pub decimals: u32,
+    /// Routing to the sovereign treasury — 100% (10000 bps) by charter.
+    pub routing_bps: i64,
+    /// The quoting buyer (session account), echoed for the receipt.
+    pub buyer: String,
+}
+
+/// The decimal-aware tier price table — mirrors the committed Solidity charter
+/// (`KiaBaseEscrowTreasury::tierPriceForAsset` / `KianSovereignTreasury::minBoostGross`):
+/// USDC carries 6 decimals (micro-USDC base units: $5 / $2 / $10); $0xKIA and
+/// native ETH carry 18 decimals (5e18/2e18/10e18 and 0.002/0.0008/0.004 ether).
+pub(crate) fn boost_quote_table(
+    tier: &str,
+    asset: &str,
+) -> Option<(&'static str, &'static str, u128, u32)> {
+    let tier_idx = match tier.trim() {
+        "FeaturedSlot24h" => 0usize,
+        "MaironFastTrackAudit" => 1,
+        "ViralSwarmAmplifier" => 2,
+        _ => return None,
+    };
+    let (asset_name, decimals) = match asset.trim() {
+        "Usdc" => ("Usdc", 6u32),
+        "KiaToken" => ("KiaToken", 18),
+        "NativeEth" => ("NativeEth", 18),
+        _ => return None,
+    };
+    let price: u128 = match (asset_name, tier_idx) {
+        ("Usdc", 0) => 5_000_000,
+        ("Usdc", 1) => 2_000_000,
+        ("Usdc", 2) => 10_000_000,
+        ("KiaToken", 0) => 5_000_000_000_000_000_000,
+        ("KiaToken", 1) => 2_000_000_000_000_000_000,
+        ("KiaToken", 2) => 10_000_000_000_000_000_000,
+        ("NativeEth", 0) => 2_000_000_000_000_000_000, // 0.002 ether
+        ("NativeEth", 1) => 800_000_000_000_000_000,   // 0.0008 ether
+        ("NativeEth", 2) => 4_000_000_000_000_000_000, // 0.004 ether
+        _ => unreachable!("tier_idx and asset are bounded above"),
+    };
+    Some((BOOST_TIER_NAMES[tier_idx], asset_name, price, decimals))
+}
+
+/// Shared quote path for `/treasury/base/boost` and `/marketplace/boost`.
+///
+/// # Errors
+/// 400 malformed body or unknown tier/asset.
+pub(crate) async fn boost_quote_response(
+    state: &Arc<AppState>,
+    buyer: &str,
+    body: &axum::body::Bytes,
+) -> ApiResult<BoostQuoteResponse> {
+    let req: BoostQuoteRequest = parse_body(body)?;
+    let Some((tier, asset, price, decimals)) = boost_quote_table(&req.tier, &req.asset) else {
+        return Err(kian_contracts::HttpFailure::invalid_request(1).into());
+    };
+    Ok(BoostQuoteResponse {
+        chain_id: 8453,
+        tier,
+        asset,
+        required_gross: price.to_string(),
+        decimals,
+        routing_bps: 10_000,
+        buyer: buyer.to_owned(),
+    })
+}
+
+/// `POST /treasury/base/boost` — sessioned decimal-aware instant-boost quote
+/// for the Base-8453 sovereign-treasury settlement layer.
+///
+/// # Errors
+/// 401 session; 400 malformed body or unknown tier/asset.
+pub async fn treasury_base_boost(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> ApiResult<Json<BoostQuoteResponse>> {
+    let user = require_session(&state, &headers).await?;
+    let quote = boost_quote_response(&state, &user.account_id, &body).await?;
+    Ok(Json(quote))
+}
+
 /// `GET /wallet/chains` — metadata of the four chains + the canonical USDT contract. Public.
 ///
 /// # Errors
@@ -489,7 +600,12 @@ mod tests {
             .find(|c| c["chain"] == "BSC")
             .unwrap();
         assert_eq!(bsc["configured"], true);
-        assert!(body["movementPolicy"].as_str().unwrap().contains("Parliament"));
+        assert!(
+            body["movementPolicy"]
+                .as_str()
+                .unwrap()
+                .contains("Parliament")
+        );
     }
 
     #[tokio::test]

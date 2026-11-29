@@ -26,8 +26,8 @@ use kian_domain::{
 use crate::error::{DbError, DbResult};
 use crate::store::insert_audit;
 use crate::store::{
-    load_escrow_registry, load_ledger_state, now_iso, persist_outcome, ApplyOptions,
-    CommandOutcome, V3Store,
+    ApplyOptions, CommandOutcome, V3Store, load_escrow_registry, load_ledger_state, now_iso,
+    persist_outcome,
 };
 use crate::wire::event_payload;
 
@@ -132,7 +132,10 @@ impl V3Store {
     /// SQL error.
     pub async fn get_hitl(&self, id: &str) -> DbResult<Option<HitlRow>> {
         let sql = format!("{HITL_SELECT} WHERE \"id\" = ?");
-        let row = sqlx::query(sqlsafe::audited(sql.clone())).bind(id).fetch_optional(self.pool_ref()).await?;
+        let row = sqlx::query(sqlsafe::audited(sql.clone()))
+            .bind(id)
+            .fetch_optional(self.pool_ref())
+            .await?;
         Ok(row.map(hitl_row_from))
     }
 
@@ -148,11 +151,16 @@ impl V3Store {
                 ),
                 true,
             ),
-            None => (format!("{HITL_SELECT} ORDER BY \"createdAt\" DESC, \"id\" DESC"), false),
+            None => (
+                format!("{HITL_SELECT} ORDER BY \"createdAt\" DESC, \"id\" DESC"),
+                false,
+            ),
         };
         let q = sqlx::query(sqlsafe::audited(sql.clone()));
         let rows = if has_filter {
-            q.bind(status.unwrap_or_default()).fetch_all(self.pool_ref()).await?
+            q.bind(status.unwrap_or_default())
+                .fetch_all(self.pool_ref())
+                .await?
         } else {
             q.fetch_all(self.pool_ref()).await?
         };
@@ -197,11 +205,21 @@ impl V3Store {
         .execute(&mut *tx)
         .await?;
         let sql = format!("{HITL_SELECT} WHERE \"id\" = ?");
-        let existing =
-            sqlx::query(sqlsafe::audited(sql.clone())).bind(&row.id).fetch_one(&mut *tx).await.map(hitl_row_from)?;
+        let existing = sqlx::query(sqlsafe::audited(sql.clone()))
+            .bind(&row.id)
+            .fetch_one(&mut *tx)
+            .await
+            .map(hitl_row_from)?;
         if existing.created_at == row.created_at && existing.status == "PENDING" {
             // This insert was fresh — audit once
-            insert_audit(&mut tx, "server", "hitl.create", Some(&row.id), Some(&row.kind)).await?;
+            insert_audit(
+                &mut tx,
+                "server",
+                "hitl.create",
+                Some(&row.id),
+                Some(&row.kind),
+            )
+            .await?;
         }
         tx.commit().await?;
         Ok(existing)
@@ -312,7 +330,11 @@ impl V3Store {
                 ledger: released.ledger,
                 tx: released.tx,
                 escrow: Some(released.escrow),
-                events: released.events.into_iter().map(DomainEvent::Escrow).collect(),
+                events: released
+                    .events
+                    .into_iter()
+                    .map(DomainEvent::Escrow)
+                    .collect(),
             })
         })() {
             Ok(o) => o,
@@ -329,7 +351,12 @@ impl V3Store {
         request.decided_by = Some(decided_by.into());
         request.decided_at = Some(now);
         request.decision_note = note.map(str::to_owned);
-        Ok(HitlDecision { request, escrow: outcome.escrow, tx: outcome.tx, replayed: false })
+        Ok(HitlDecision {
+            request,
+            escrow: outcome.escrow,
+            tx: outcome.tx,
+            replayed: false,
+        })
     }
 
     /// "PENDING" guard inside a transaction — returns typed domain errors.
@@ -345,15 +372,18 @@ impl V3Store {
             .await?
             .map(hitl_row_from)
             .ok_or_else(|| {
-            DomainError::new(
-                DomainErrorCode::HitlNotFound,
-                format!("HITL request {id} does not exist"),
-            )
-        })?;
+                DomainError::new(
+                    DomainErrorCode::HitlNotFound,
+                    format!("HITL request {id} does not exist"),
+                )
+            })?;
         if row.status != "PENDING" {
             return Err(DomainError::new(
                 DomainErrorCode::HitlAlreadyDecided,
-                format!("HITL request {id} has already been decided ({})", row.status),
+                format!(
+                    "HITL request {id} has already been decided ({})",
+                    row.status
+                ),
             )
             .into());
         }
@@ -384,8 +414,14 @@ impl V3Store {
         .await?;
         let n = i64::try_from(res.rows_affected()).unwrap_or(i64::MAX);
         if n > 0 {
-            insert_audit(&mut tx, "server", "hitl.sweep", None, Some(&format!("expired:{n}")))
-                .await?;
+            insert_audit(
+                &mut tx,
+                "server",
+                "hitl.sweep",
+                None,
+                Some(&format!("expired:{n}")),
+            )
+            .await?;
         }
         tx.commit().await?;
         Ok(n)
@@ -473,8 +509,7 @@ fn product_review_row_from(row: sqlx::sqlite::SqliteRow) -> ProductReviewRow {
         stars: u8::try_from(row.get::<i64, _>("stars")).unwrap_or(1),
         comment: row.get("comment"),
         verified_purchase: row.get::<i64, _>("verifiedPurchase") != 0,
-        mairon_score_at_review: u8::try_from(row.get::<i64, _>("maironScoreAtReview"))
-            .unwrap_or(0),
+        mairon_score_at_review: u8::try_from(row.get::<i64, _>("maironScoreAtReview")).unwrap_or(0),
         created_at: row.get("createdAt"),
     }
 }
@@ -573,14 +608,21 @@ impl V3Store {
         );
         // like is kept outside the if — bind holds its borrow until fetch_all
         let like = f.q.as_ref().map(|qs| {
-            let escaped = qs.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_");
+            let escaped = qs
+                .replace('\\', "\\\\")
+                .replace('%', "\\%")
+                .replace('_', "\\_");
             format!("%{escaped}%")
         });
         let mut q = sqlx::query(sqlsafe::audited(sql.clone()));
         if let Some(pattern) = &like {
             q = q.bind(pattern).bind(pattern);
         }
-        let rows = q.bind(f.limit).bind(f.offset).fetch_all(self.pool_ref()).await?;
+        let rows = q
+            .bind(f.limit)
+            .bind(f.offset)
+            .fetch_all(self.pool_ref())
+            .await?;
         Ok(rows.into_iter().map(product_row_public_from).collect())
     }
 
@@ -603,7 +645,10 @@ impl V3Store {
         };
         let sql = format!(r#"SELECT COUNT(*) AS c FROM "Product"{where_sql}"#);
         let like = f.q.as_ref().map(|qs| {
-            let escaped = qs.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_");
+            let escaped = qs
+                .replace('\\', "\\\\")
+                .replace('%', "\\%")
+                .replace('_', "\\_");
             format!("%{escaped}%")
         });
         let mut q = sqlx::query(sqlsafe::audited(sql.clone()));
@@ -621,7 +666,10 @@ impl V3Store {
     /// SQL error.
     pub async fn get_product(&self, id: &str) -> DbResult<Option<ProductRow>> {
         let sql = format!("{PRODUCT_PUBLIC_SELECT} WHERE \"id\" = ?");
-        let row = sqlx::query(sqlsafe::audited(sql.clone())).bind(id).fetch_optional(self.pool_ref()).await?;
+        let row = sqlx::query(sqlsafe::audited(sql.clone()))
+            .bind(id)
+            .fetch_optional(self.pool_ref())
+            .await?;
         Ok(row.map(product_row_public_from))
     }
 
@@ -681,7 +729,8 @@ impl V3Store {
         .bind(&p.arda_last_localized_at)
         .execute(self.pool_ref())
         .await?;
-        self.audit_ext("server", "product.create", Some(&p.id), None).await?;
+        self.audit_ext("server", "product.create", Some(&p.id), None)
+            .await?;
         Ok(())
     }
 
@@ -690,21 +739,15 @@ impl V3Store {
     ///
     /// # Errors
     /// Missing product → `PRODUCT_NOT_FOUND` (domain); SQL error.
-    pub async fn stamp_product_mairon(
-        &self,
-        id: &str,
-        score: u8,
-        badge: &str,
-    ) -> DbResult<()> {
-        let updated = sqlx::query(
-            r#"UPDATE "Product" SET "maironScore"=?, "maironBadge"=? WHERE "id"=?"#,
-        )
-        .bind(i64::from(score))
-        .bind(badge)
-        .bind(id)
-        .execute(self.pool_ref())
-        .await?
-        .rows_affected();
+    pub async fn stamp_product_mairon(&self, id: &str, score: u8, badge: &str) -> DbResult<()> {
+        let updated =
+            sqlx::query(r#"UPDATE "Product" SET "maironScore"=?, "maironBadge"=? WHERE "id"=?"#)
+                .bind(i64::from(score))
+                .bind(badge)
+                .bind(id)
+                .execute(self.pool_ref())
+                .await?
+                .rows_affected();
         if updated == 0 {
             return Err(DomainError::new(
                 DomainErrorCode::ProductNotFound,
@@ -712,7 +755,8 @@ impl V3Store {
             )
             .into());
         }
-        self.audit_ext("server", "product.mairon_stamp", Some(id), None).await?;
+        self.audit_ext("server", "product.mairon_stamp", Some(id), None)
+            .await?;
         Ok(())
     }
 
@@ -752,7 +796,8 @@ impl V3Store {
             )
             .into());
         }
-        self.audit_ext("server", "product.arda_stamp", Some(id), None).await?;
+        self.audit_ext("server", "product.arda_stamp", Some(id), None)
+            .await?;
         Ok(())
     }
 
@@ -802,7 +847,8 @@ impl V3Store {
         .bind(&r.created_at)
         .execute(self.pool_ref())
         .await?;
-        self.audit_ext("server", "product.review", Some(&r.id), None).await?;
+        self.audit_ext("server", "product.review", Some(&r.id), None)
+            .await?;
         Ok(())
     }
 
@@ -860,7 +906,9 @@ impl V3Store {
         })?;
         let merged = ProductRow {
             title: title.map_or_else(|| existing.title.clone(), str::to_owned),
-            category: category.map(str::to_owned).or_else(|| existing.category.clone()),
+            category: category
+                .map(str::to_owned)
+                .or_else(|| existing.category.clone()),
             price_din: price_din.unwrap_or(existing.price_din),
             description: description.map_or_else(|| existing.description.clone(), str::to_owned),
             active: active.unwrap_or(existing.active),
@@ -878,7 +926,8 @@ impl V3Store {
         .bind(id)
         .execute(self.pool_ref())
         .await?;
-        self.audit_ext("server", "product.update", Some(id), None).await?;
+        self.audit_ext("server", "product.update", Some(id), None)
+            .await?;
         Ok(merged)
     }
 
@@ -898,7 +947,8 @@ impl V3Store {
             )
             .into());
         }
-        self.audit_ext("server", "product.delete", Some(id), None).await?;
+        self.audit_ext("server", "product.delete", Some(id), None)
+            .await?;
         Ok(())
     }
 }
@@ -1009,7 +1059,10 @@ impl V3Store {
         .fetch_all(self.pool_ref())
         .await?;
         use sqlx::Row;
-        Ok(rows.into_iter().map(|r| (r.get("id"), r.get("title"), r.get("body"))).collect())
+        Ok(rows
+            .into_iter()
+            .map(|r| (r.get("id"), r.get("title"), r.get("body")))
+            .collect())
     }
 
     /// Insert/update a knowledge base entry — `kb.upsert` skill (staff only).
@@ -1092,8 +1145,9 @@ impl V3Store {
     /// # Errors
     /// SQL error.
     pub async fn count_escrows(&self) -> DbResult<i64> {
-        let row =
-            sqlx::query(r#"SELECT COUNT(*) AS c FROM "Escrow""#).fetch_one(self.pool_ref()).await?;
+        let row = sqlx::query(r#"SELECT COUNT(*) AS c FROM "Escrow""#)
+            .fetch_one(self.pool_ref())
+            .await?;
         use sqlx::Row;
         Ok(row.get("c"))
     }
@@ -1200,7 +1254,9 @@ impl V3Store {
     /// # Errors
     /// SQL error.
     pub async fn product_title(&self, product_ref: Option<&str>) -> DbResult<Option<String>> {
-        let Some(pref) = product_ref else { return Ok(None) };
+        let Some(pref) = product_ref else {
+            return Ok(None);
+        };
         let row = sqlx::query(r#"SELECT "title" FROM "Product" WHERE "id" = ?"#)
             .bind(pref)
             .fetch_optional(self.pool_ref())
@@ -1240,7 +1296,9 @@ impl V3Store {
     /// maps it to `BACKUP_UNSUPPORTED` 503); SQL/file error.
     pub async fn backup_to_dir(&self, dir: &std::path::Path, keep: usize) -> DbResult<BackupInfo> {
         let Some(src) = self.file_path() else {
-            return Err(DbError::Config("in-memory store has no file to snapshot".into()));
+            return Err(DbError::Config(
+                "in-memory store has no file to snapshot".into(),
+            ));
         };
         tokio::fs::create_dir_all(dir)
             .await
@@ -1271,7 +1329,9 @@ impl V3Store {
     ) -> DbResult<BackupInfo> {
         let dest_str = dest.display().to_string().replace('\'', "''");
         let sql = format!("VACUUM INTO '{dest_str}'");
-        let res = sqlx::query(sqlsafe::audited(sql.clone())).execute(self.pool_ref()).await;
+        let res = sqlx::query(sqlsafe::audited(sql.clone()))
+            .execute(self.pool_ref())
+            .await;
         if let Err(e) = res {
             return Err(DbError::Sql(e));
         }
@@ -1304,8 +1364,19 @@ impl V3Store {
         #[allow(clippy::cast_possible_truncation)] // removed ∈ [0, entries.len]
         let kept = i64::try_from(entries.len().saturating_sub(removed as usize)).unwrap_or(0);
         let created_at = now_iso();
-        self.audit("server", "system.backup", Some(&dest.display().to_string()), None).await?;
-        Ok(BackupInfo { file: dest.display().to_string(), size_bytes: size, kept, created_at })
+        self.audit(
+            "server",
+            "system.backup",
+            Some(&dest.display().to_string()),
+            None,
+        )
+        .await?;
+        Ok(BackupInfo {
+            file: dest.display().to_string(),
+            size_bytes: size,
+            kept,
+            created_at,
+        })
     }
 }
 
@@ -1329,7 +1400,9 @@ fn utc_today() -> String {
 
 /// UTC "today minus n days" date — for the 14-day series window.
 fn utc_today_minus(n: u32) -> String {
-    (chrono::Utc::now() - chrono::Duration::days(i64::from(n))).format("%Y-%m-%d").to_string()
+    (chrono::Utc::now() - chrono::Duration::days(i64::from(n)))
+        .format("%Y-%m-%d")
+        .to_string()
 }
 
 // silence unused-import warnings for re-exported helpers used only in docs
@@ -1339,7 +1412,10 @@ use crate::store::RecentPosting;
 /// Domain events as wire JSON — for manual outbox insertion (Phase 5).
 #[must_use]
 pub fn wire_event(event: &DomainEvent) -> (String, String) {
-    (crate::wire::event_kind(event).to_owned(), event_payload(event))
+    (
+        crate::wire::event_kind(event).to_owned(),
+        event_payload(event),
+    )
 }
 
 /// Reload the full ledger state + one escrow — for future composite paths.

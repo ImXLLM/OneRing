@@ -180,7 +180,8 @@ pub fn evaluate_user_product_with_mairon(
     } else {
         "⚠️ \u{646}\u{6cc}\u{627}\u{632}\u{645}\u{646}\u{62f} \u{628}\u{627}\u{632}\u{646}\u{6af}\u{631}\u{6cc} \u{645}\u{627}\u{6cc}\u{631}\u{648}\u{646} (REA < 85)".to_owned()
     };
-    let feedback_fa = build_dual_voice_feedback(clamped, total_score, &hard_failures, approved_for_listing);
+    let feedback_fa =
+        build_dual_voice_feedback(clamped, total_score, &hard_failures, approved_for_listing);
     MaironProductVerdict {
         product_id: product_id.to_owned(),
         total_score,
@@ -370,11 +371,13 @@ pub fn summarize_product_ratings(
     mairon_verdict: &MaironProductVerdict,
     reviews: &[ProductReview],
 ) -> ProductRatingSummary {
-    let mine: Vec<&ProductReview> =
-        reviews.iter().filter(|r| r.product_id == product_id).collect();
+    let mine: Vec<&ProductReview> = reviews
+        .iter()
+        .filter(|r| r.product_id == product_id)
+        .collect();
     let total_reviews = u32::try_from(mine.len()).unwrap_or(0);
-    let verified_reviews = u32::try_from(mine.iter().filter(|r| r.verified_purchase).count())
-        .unwrap_or(0);
+    let verified_reviews =
+        u32::try_from(mine.iter().filter(|r| r.verified_purchase).count()).unwrap_or(0);
     let mut star_histogram = [0u32; 5];
     let mut weighted_star_sum = 0.0_f64;
     let mut weight_sum = 0.0_f64;
@@ -463,8 +466,7 @@ mod tests {
         );
         assert!(verdict.feedback_fa.contains("\u{622}\u{647}\u{646}\u{6af}\u{631}\u{6cc} \u{67e}\u{630}\u{6cc}\u{631}\u{641}\u{62a}\u{647} \u{634}\u{62f}"));
         assert!(verdict.feedback_fa.contains("🔊 \u{635}\u{62f}\u{627}\u{6cc} \u{645}\u{647}\u{646}\u{62f}\u{633} \u{645}\u{627}\u{6cc}\u{631}\u{648}\u{646}"));
-        let listing =
-            confirm_and_publish_product(&verdict, true).expect("approved + confirmed");
+        let listing = confirm_and_publish_product(&verdict, true).expect("approved + confirmed");
         assert_eq!(listing.mairon_rea_score, 96);
         assert!(listing.mairon_visible_badge.contains("Forge-Grade"));
         assert!(listing.creator_confirmed);
@@ -482,12 +484,23 @@ mod tests {
         let verdict = evaluate_user_product_with_mairon("prod:weak-1", weak, vec![]);
         assert_eq!(verdict.total_score, 78);
         assert!(!verdict.approved_for_listing);
-        assert_eq!(verdict.visible_badge, "⚠️ \u{646}\u{6cc}\u{627}\u{632}\u{645}\u{646}\u{62f} \u{628}\u{627}\u{632}\u{646}\u{6af}\u{631}\u{6cc} \u{645}\u{627}\u{6cc}\u{631}\u{648}\u{646} (REA < 85)");
-        assert!(verdict.feedback_fa.contains("\u{622}\u{647}\u{646}\u{6af}\u{631}\u{6cc} \u{631}\u{62f} \u{634}\u{62f}"));
-        assert!(verdict.feedback_fa.contains("\u{622}\u{633}\u{62a}\u{627}\u{646}\u{647}\u{654} 85"));
+        assert_eq!(
+            verdict.visible_badge,
+            "⚠️ \u{646}\u{6cc}\u{627}\u{632}\u{645}\u{646}\u{62f} \u{628}\u{627}\u{632}\u{646}\u{6af}\u{631}\u{6cc} \u{645}\u{627}\u{6cc}\u{631}\u{648}\u{646} (REA < 85)"
+        );
+        assert!(
+            verdict.feedback_fa.contains(
+                "\u{622}\u{647}\u{646}\u{6af}\u{631}\u{6cc} \u{631}\u{62f} \u{634}\u{62f}"
+            )
+        );
+        assert!(
+            verdict
+                .feedback_fa
+                .contains("\u{622}\u{633}\u{62a}\u{627}\u{646}\u{647}\u{654} 85")
+        );
         assert!(verdict.feedback_fa.contains("\u{636}\u{639}\u{6cc}\u{641}‌\u{62a}\u{631}\u{6cc}\u{646} \u{633}\u{62a}\u{648}\u{646}: \u{645}\u{639}\u{645}\u{627}\u{631}\u{6cc}"));
-        let err = confirm_and_publish_product(&verdict, true)
-            .expect_err("rejected must not publish");
+        let err =
+            confirm_and_publish_product(&verdict, true).expect_err("rejected must not publish");
         assert!(err.contains("not approved"));
     }
 
@@ -505,8 +518,15 @@ mod tests {
             vec!["hardcoded secret detected in src/config.rs".to_owned()],
         );
         assert_eq!(verdict.total_score, 98);
-        assert!(!verdict.approved_for_listing, "\u{62e}\u{637} \u{642}\u{631}\u{645}\u{632} \u{627}\u{645}\u{646}\u{6cc}\u{62a}\u{6cc} \u{631}\u{627} \u{631}\u{62f} \u{645}\u{6cc}‌\u{6a9}\u{646}\u{62f}");
-        assert!(verdict.feedback_fa.contains("\u{62e}\u{637} \u{642}\u{631}\u{645}\u{632}"));
+        assert!(
+            !verdict.approved_for_listing,
+            "\u{62e}\u{637} \u{642}\u{631}\u{645}\u{632} \u{627}\u{645}\u{646}\u{6cc}\u{62a}\u{6cc} \u{631}\u{627} \u{631}\u{62f} \u{645}\u{6cc}‌\u{6a9}\u{646}\u{62f}"
+        );
+        assert!(
+            verdict
+                .feedback_fa
+                .contains("\u{62e}\u{637} \u{642}\u{631}\u{645}\u{632}")
+        );
         assert!(verdict.feedback_fa.contains("hardcoded secret"));
     }
 
@@ -522,8 +542,8 @@ mod tests {
         let verdict = evaluate_user_product_with_mairon("prod:shy-1", perfect, vec![]);
         assert_eq!(verdict.total_score, 95);
         assert!(verdict.approved_for_listing);
-        let err = confirm_and_publish_product(&verdict, false)
-            .expect_err("unconfirmed must not publish");
+        let err =
+            confirm_and_publish_product(&verdict, false).expect_err("unconfirmed must not publish");
         assert_eq!(
             err,
             "Creator confirmation is required before marketplace publication"
@@ -534,10 +554,25 @@ mod tests {
     #[test]
     fn stars_outside_range_rejected_and_valid_range_accepted() {
         let base = |s: u8| {
-            submit_product_review(&[], "rv:x", "prod:1", "citizen:1", s, "\u{633}\u{62e}\u{62a} \u{648} \u{62a}\u{645}\u{6cc}\u{632}", true, 96)
+            submit_product_review(
+                &[],
+                "rv:x",
+                "prod:1",
+                "citizen:1",
+                s,
+                "\u{633}\u{62e}\u{62a} \u{648} \u{62a}\u{645}\u{6cc}\u{632}",
+                true,
+                96,
+            )
         };
-        assert_eq!(base(0).expect_err("zero stars"), "Star rating must be between 1 and 5");
-        assert_eq!(base(6).expect_err("six stars"), "Star rating must be between 1 and 5");
+        assert_eq!(
+            base(0).expect_err("zero stars"),
+            "Star rating must be between 1 and 5"
+        );
+        assert_eq!(
+            base(6).expect_err("six stars"),
+            "Star rating must be between 1 and 5"
+        );
         assert!(base(1).is_ok());
         assert!(base(5).is_ok());
     }
@@ -558,7 +593,10 @@ mod tests {
             .expect_err("oversized comment");
         assert_eq!(err, "Review comment must not exceed 2000 characters");
         let exact = "\u{62f}".repeat(2_000);
-        assert!(submit_product_review(&[], "rv:ok", "prod:1", "citizen:1", 5, &exact, false, 90).is_ok());
+        assert!(
+            submit_product_review(&[], "rv:ok", "prod:1", "citizen:1", 5, &exact, false, 90)
+                .is_ok()
+        );
     }
 
     /// One vote per (citizen, product) — Sybil has no way in.
@@ -586,19 +624,24 @@ mod tests {
             96,
         )
         .expect_err("duplicate (product, citizen)");
-        assert_eq!(dup_same_product, "Citizen has already reviewed this product");
+        assert_eq!(
+            dup_same_product,
+            "Citizen has already reviewed this product"
+        );
         // the same citizen on a different product is allowed.
-        assert!(submit_product_review(
-            std::slice::from_ref(&first),
-            "rv:3",
-            "prod:2",
-            "citizen:ada",
-            4,
-            "\u{645}\u{62d}\u{635}\u{648}\u{644} \u{62f}\u{6cc}\u{6af}\u{631}",
-            false,
-            88,
-        )
-        .is_ok());
+        assert!(
+            submit_product_review(
+                std::slice::from_ref(&first),
+                "rv:3",
+                "prod:2",
+                "citizen:ada",
+                4,
+                "\u{645}\u{62d}\u{635}\u{648}\u{644} \u{62f}\u{6cc}\u{6af}\u{631}",
+                false,
+                88,
+            )
+            .is_ok()
+        );
     }
 
     /// The histogram and arithmetic mean are exact.
@@ -606,7 +649,8 @@ mod tests {
     fn histogram_and_average_are_exact() {
         let verdict = evaluate_user_product_with_mairon("prod:hist", forge_pillars(), vec![]);
         let mk = |rv: &str, s: u8, v: bool| {
-            submit_product_review(&[], rv, "prod:hist", rv, s, "\u{631}\u{623}\u{6cc}", v, 96).expect("review")
+            submit_product_review(&[], rv, "prod:hist", rv, s, "\u{631}\u{623}\u{6cc}", v, 96)
+                .expect("review")
         };
         let reviews = [mk("a", 5, true), mk("b", 1, false), mk("c", 4, true)];
         let sum = summarize_product_ratings("prod:hist", &verdict, &reviews);
@@ -622,15 +666,22 @@ mod tests {
     fn bayesian_weighting_proves_verified_beats_unverified() {
         let verdict = evaluate_user_product_with_mairon("prod:bayes", forge_pillars(), vec![]);
         let mk = |rv: &str, v: bool| {
-            submit_product_review(&[], rv, "prod:bayes", rv, 4, "\u{686}\u{647}\u{627}\u{631} \u{633}\u{62a}\u{627}\u{631}\u{647}", v, 96)
-                .expect("review")
+            submit_product_review(
+                &[],
+                rv,
+                "prod:bayes",
+                rv,
+                4,
+                "\u{686}\u{647}\u{627}\u{631} \u{633}\u{62a}\u{627}\u{631}\u{647}",
+                v,
+                96,
+            )
+            .expect("review")
         };
         let all_verified = [mk("v1", true)];
         let all_unverified = [mk("u1", false)];
-        let verified_summary =
-            summarize_product_ratings("prod:bayes", &verdict, &all_verified);
-        let unverified_summary =
-            summarize_product_ratings("prod:bayes", &verdict, &all_unverified);
+        let verified_summary = summarize_product_ratings("prod:bayes", &verdict, &all_verified);
+        let unverified_summary = summarize_product_ratings("prod:bayes", &verdict, &all_unverified);
         // verified: (5*4.2 + 1.0*4) / (5 + 1) = 25/6 ≈ 4.1667 — slides toward the real vote of 4.
         assert!((verified_summary.bayesian_stars - 25.0 / 6.0).abs() < 1e-9);
         // unverified: (5*4.2 + 0.25*4) / (5 + 0.25) = 22/5.25 ≈ 4.1905 — sticks to the 4.2 prior.
@@ -650,8 +701,17 @@ mod tests {
     #[test]
     fn five_star_display_shows_rating_and_mairon_score_side_by_side() {
         let verdict = evaluate_user_product_with_mairon("prod:disp", forge_pillars(), vec![]);
-        let r1 = submit_product_review(&[], "rv:1", "prod:disp", "c1", 5, "\u{639}\u{627}\u{644}\u{6cc}", true, 96)
-            .expect("r1");
+        let r1 = submit_product_review(
+            &[],
+            "rv:1",
+            "prod:disp",
+            "c1",
+            5,
+            "\u{639}\u{627}\u{644}\u{6cc}",
+            true,
+            96,
+        )
+        .expect("r1");
         let r2 = submit_product_review(
             std::slice::from_ref(&r1),
             "rv:2",
@@ -668,7 +728,10 @@ mod tests {
         assert!(sum.five_star_display.starts_with("★★★★☆"));
         assert!(sum.five_star_display.contains("4.3 / 5.0"));
         assert!(sum.five_star_display.contains("(2 verified reviews)"));
-        assert!(sum.five_star_display.contains("⚒️ MAIRON REA score: 96/100"));
+        assert!(
+            sum.five_star_display
+                .contains("⚒️ MAIRON REA score: 96/100")
+        );
     }
 
     /// Composite rank score — exact formula `0.60 * (bayes*20) + 0.40 * REA`.
@@ -678,7 +741,10 @@ mod tests {
         let empty = summarize_product_ratings("prod:rank", &verdict, &[]);
         let expected = 0.60 * (BAYESIAN_PRIOR_MEAN * 20.0) + 0.40 * f64::from(96_u8);
         assert!((empty.combined_rank_score - expected).abs() < 1e-9);
-        assert!(empty.combined_rank_score > 85.0, "\u{645}\u{62d}\u{635}\u{648}\u{644} forge-grade \u{635}\u{62f}\u{631} \u{645}\u{6cc}‌\u{645}\u{627}\u{646}\u{62f}");
+        assert!(
+            empty.combined_rank_score > 85.0,
+            "\u{645}\u{62d}\u{635}\u{648}\u{644} forge-grade \u{635}\u{62f}\u{631} \u{645}\u{6cc}‌\u{645}\u{627}\u{646}\u{62f}"
+        );
     }
 
     /// Runaway pillars are clamped — the score never exceeds 100.

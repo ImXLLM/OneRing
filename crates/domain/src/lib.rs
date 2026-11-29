@@ -41,38 +41,39 @@ pub fn hello() -> &'static str {
 }
 
 // ---------- main re-exports (ergonomic API for adapters) ----------
+pub use cas::{
+    CasEscrowRecord, CasEscrowState, CasEscrowTransition, CasTransitionOutcome,
+    build_cas_update_sql,
+};
 pub use charter::{
-    assert_mint_within_cap, requires_hitl, split_seller_tax, split_seller_tax_affiliate, tax_of,
-    Charter, CharterArticle, SellerSplit, CHARTER_ARTICLES, DEFAULT_AFFILIATE_BPS,
-    MAX_AFFILIATE_BPS,
+    CHARTER_ARTICLES, Charter, CharterArticle, DEFAULT_AFFILIATE_BPS, MAX_AFFILIATE_BPS,
+    SellerSplit, assert_mint_within_cap, requires_hitl, split_seller_tax,
+    split_seller_tax_affiliate, tax_of,
 };
 pub use errors::{DomainError, DomainErrorCode, DomainResult, Meta, MetaValue};
-pub use cas::{
-    build_cas_update_sql, CasEscrowRecord, CasEscrowState, CasEscrowTransition, CasTransitionOutcome,
-};
-pub use mairon_rea_and_reviews::{
-    confirm_and_publish_product, evaluate_user_product_with_mairon, submit_product_review,
-    summarize_product_ratings, MaironProductVerdict, MaironReaPillarScores, ProductRatingSummary,
-    ProductReview, PublishedProductListing,
-};
 pub use escrow::{
+    CreateEscrowCommand, DeliverEscrowCommand, DisputeEscrowCommand, ESCROW_TERMINAL_STATUSES,
+    Escrow, EscrowOutcome, EscrowRefCommand, EscrowRegistry, EscrowStatus, ReleaseEscrowCommand,
     cancel_escrow, create_escrow, create_escrow_with_affiliate, deliver_escrow, dispute_escrow,
     escrow_account_id, escrow_transitions, expire_escrow, find_expired, fund_escrow, open_registry,
-    refund_escrow, release_escrow, CreateEscrowCommand, DeliverEscrowCommand, DisputeEscrowCommand,
-    Escrow, EscrowOutcome, EscrowRefCommand, EscrowRegistry, EscrowStatus, ReleaseEscrowCommand,
-    ESCROW_TERMINAL_STATUSES,
+    refund_escrow, release_escrow,
 };
-pub use events::{DomainEvent, EscrowEvent, EscrowEventKind, TransactionPostedEvent, EPOCH_ISO};
+pub use events::{DomainEvent, EPOCH_ISO, EscrowEvent, EscrowEventKind, TransactionPostedEvent};
 pub use ledger::{
+    Account, AccountId, AccountKind, BURN_ACCOUNT_ID, LedgerState, MINT_ACCOUNT_ID, PostCommand,
+    PostOutcome, PostedTransaction, Posting, TREASURY_ACCOUNT_ID, TrialBalance, TrialBalanceRow,
     add_account, balance_of, circulating_supply, is_overdraft_violation, open_ledger, post,
-    trial_balance, Account, AccountId, AccountKind, LedgerState, PostCommand, PostOutcome,
-    PostedTransaction, Posting, TrialBalance, TrialBalanceRow, BURN_ACCOUNT_ID, MINT_ACCOUNT_ID,
-    TREASURY_ACCOUNT_ID,
+    trial_balance,
 };
-pub use money::{format_din, Din, MAX_DIN};
+pub use mairon_rea_and_reviews::{
+    MaironProductVerdict, MaironReaPillarScores, ProductRatingSummary, ProductReview,
+    PublishedProductListing, confirm_and_publish_product, evaluate_user_product_with_mairon,
+    submit_product_review, summarize_product_ratings,
+};
+pub use money::{Din, MAX_DIN, format_din};
 pub use viral_ranker::{
-    fuse_score, inject_cold_start, score_with_defaults, ColdStartCandidate, ColdStartPolicy,
-    ProductSignals, RankedProduct, ViralEngagementWeights,
+    ColdStartCandidate, ColdStartPolicy, ProductSignals, RankedProduct, ViralEngagementWeights,
+    fuse_score, inject_cold_start, score_with_defaults,
 };
 
 #[cfg(test)]
@@ -93,22 +94,38 @@ mod tests {
         let l0 = open_ledger();
         let l = add_account(
             &l0,
-            Account { id: MINT_ACCOUNT_ID.into(), kind: AccountKind::Mint, label: None },
+            Account {
+                id: MINT_ACCOUNT_ID.into(),
+                kind: AccountKind::Mint,
+                label: None,
+            },
         )
         .unwrap();
         let l = add_account(
             &l,
-            Account { id: TREASURY_ACCOUNT_ID.into(), kind: AccountKind::Treasury, label: None },
+            Account {
+                id: TREASURY_ACCOUNT_ID.into(),
+                kind: AccountKind::Treasury,
+                label: None,
+            },
         )
         .unwrap();
         let l = add_account(
             &l,
-            Account { id: "user:kia".into(), kind: AccountKind::User, label: Some("\u{6a9}\u{6cc}\u{627}".into()) },
+            Account {
+                id: "user:kia".into(),
+                kind: AccountKind::User,
+                label: Some("\u{6a9}\u{6cc}\u{627}".into()),
+            },
         )
         .unwrap();
         let l = add_account(
             &l,
-            Account { id: "user:ada".into(), kind: AccountKind::User, label: None },
+            Account {
+                id: "user:ada".into(),
+                kind: AccountKind::User,
+                label: None,
+            },
         )
         .unwrap();
         // Mint 1000 Đ for Kian

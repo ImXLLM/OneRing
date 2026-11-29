@@ -57,8 +57,12 @@ pub async fn run(cfg: BotRunConfig) -> anyhow::Result<()> {
     let mut updates = std::pin::pin!(listener.as_stream());
     while let Some(Ok(update)) = updates.next().await {
         let teloxide::types::Update { id, kind } = update;
-        let teloxide::types::UpdateKind::Message(msg) = kind else { continue };
-        let Some(from) = msg.from.as_ref() else { continue }; // channel post — no sender
+        let teloxide::types::UpdateKind::Message(msg) = kind else {
+            continue;
+        };
+        let Some(from) = msg.from.as_ref() else {
+            continue;
+        }; // channel post — no sender
         if from.is_bot {
             continue; // bots get no replies
         }
@@ -67,8 +71,13 @@ pub async fn run(cfg: BotRunConfig) -> anyhow::Result<()> {
             continue;
         }
         let Some(text) = msg.text() else { continue }; // photo/media — no text, no reply
-        let bot_update =
-            BotUpdate::from_parts(i64::from(id.0), msg.chat.id.0, from_id, from.username.as_deref(), text);
+        let bot_update = BotUpdate::from_parts(
+            i64::from(id.0),
+            msg.chat.id.0,
+            from_id,
+            from.username.as_deref(),
+            text,
+        );
         let now_ms = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX));

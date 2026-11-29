@@ -50,12 +50,24 @@ impl ApprovalCategory {
     #[must_use]
     pub const fn label_fa(self) -> &'static str {
         match self {
-            Self::SendMessages => "\u{627}\u{631}\u{633}\u{627}\u{644} \u{67e}\u{6cc}\u{627}\u{645} \u{628}\u{647} \u{62f}\u{6cc}\u{6af}\u{631}\u{627}\u{646}",
-            Self::MakePurchasesOrTransfers => "\u{62e}\u{631}\u{6cc}\u{62f} \u{6cc}\u{627} \u{62c}\u{627}\u{628}\u{647}‌\u{62c}\u{627}\u{6cc}\u{6cc} \u{67e}\u{648}\u{644}",
-            Self::DeleteOrModifyData => "\u{62d}\u{630}\u{641} \u{6cc}\u{627} \u{62a}\u{63a}\u{6cc}\u{6cc}\u{631} \u{62f}\u{627}\u{62f}\u{647}",
-            Self::PublishPublicContent => "\u{627}\u{646}\u{62a}\u{634}\u{627}\u{631} \u{645}\u{62d}\u{62a}\u{648}\u{627}\u{6cc} \u{639}\u{645}\u{648}\u{645}\u{6cc}",
-            Self::ManageCredentialsOrPermissions => "\u{645}\u{62f}\u{6cc}\u{631}\u{6cc}\u{62a} \u{627}\u{639}\u{62a}\u{628}\u{627}\u{631}\u{646}\u{627}\u{645}\u{647} \u{6cc}\u{627} \u{62f}\u{633}\u{62a}\u{631}\u{633}\u{6cc}",
-            Self::SubmitFormsOrApplications => "\u{62b}\u{628}\u{62a} \u{641}\u{631}\u{645} \u{6cc}\u{627} \u{62f}\u{631}\u{62e}\u{648}\u{627}\u{633}\u{62a}",
+            Self::SendMessages => {
+                "\u{627}\u{631}\u{633}\u{627}\u{644} \u{67e}\u{6cc}\u{627}\u{645} \u{628}\u{647} \u{62f}\u{6cc}\u{6af}\u{631}\u{627}\u{646}"
+            }
+            Self::MakePurchasesOrTransfers => {
+                "\u{62e}\u{631}\u{6cc}\u{62f} \u{6cc}\u{627} \u{62c}\u{627}\u{628}\u{647}‌\u{62c}\u{627}\u{6cc}\u{6cc} \u{67e}\u{648}\u{644}"
+            }
+            Self::DeleteOrModifyData => {
+                "\u{62d}\u{630}\u{641} \u{6cc}\u{627} \u{62a}\u{63a}\u{6cc}\u{6cc}\u{631} \u{62f}\u{627}\u{62f}\u{647}"
+            }
+            Self::PublishPublicContent => {
+                "\u{627}\u{646}\u{62a}\u{634}\u{627}\u{631} \u{645}\u{62d}\u{62a}\u{648}\u{627}\u{6cc} \u{639}\u{645}\u{648}\u{645}\u{6cc}"
+            }
+            Self::ManageCredentialsOrPermissions => {
+                "\u{645}\u{62f}\u{6cc}\u{631}\u{6cc}\u{62a} \u{627}\u{639}\u{62a}\u{628}\u{627}\u{631}\u{646}\u{627}\u{645}\u{647} \u{6cc}\u{627} \u{62f}\u{633}\u{62a}\u{631}\u{633}\u{6cc}"
+            }
+            Self::SubmitFormsOrApplications => {
+                "\u{62b}\u{628}\u{62a} \u{641}\u{631}\u{645} \u{6cc}\u{627} \u{62f}\u{631}\u{62e}\u{648}\u{627}\u{633}\u{62a}"
+            }
         }
     }
 }
@@ -95,8 +107,12 @@ impl ApprovalOutcome {
     pub const fn outcome_for_person_fa(self) -> &'static str {
         match self {
             Self::Approved => "\u{627}\u{646}\u{62c}\u{627}\u{645} \u{634}\u{62f}.",
-            Self::DeclinedByPerson => "\u{62f}\u{631}\u{62e}\u{648}\u{627}\u{633}\u{62a} \u{62a}\u{648}\u{633}\u{637} \u{634}\u{645}\u{627} \u{631}\u{62f} \u{634}\u{62f}.",
-            Self::TimedOut => "\u{632}\u{645}\u{627}\u{646} \u{62a}\u{623}\u{6cc}\u{6cc}\u{62f} \u{628}\u{647} \u{67e}\u{627}\u{6cc}\u{627}\u{646} \u{631}\u{633}\u{6cc}\u{62f} \u{648} \u{6a9}\u{627}\u{631}\u{6cc} \u{627}\u{646}\u{62c}\u{627}\u{645} \u{646}\u{634}\u{62f}.",
+            Self::DeclinedByPerson => {
+                "\u{62f}\u{631}\u{62e}\u{648}\u{627}\u{633}\u{62a} \u{62a}\u{648}\u{633}\u{637} \u{634}\u{645}\u{627} \u{631}\u{62f} \u{634}\u{62f}."
+            }
+            Self::TimedOut => {
+                "\u{632}\u{645}\u{627}\u{646} \u{62a}\u{623}\u{6cc}\u{6cc}\u{62f} \u{628}\u{647} \u{67e}\u{627}\u{6cc}\u{627}\u{646} \u{631}\u{633}\u{6cc}\u{62f} \u{648} \u{6a9}\u{627}\u{631}\u{6cc} \u{627}\u{646}\u{62c}\u{627}\u{645} \u{646}\u{634}\u{62f}."
+            }
         }
     }
 }
@@ -117,7 +133,11 @@ impl ApprovalContext {
     /// A plain non-monetary, non-destructive context.
     #[must_use]
     pub fn plain(detail: impl Into<String>) -> Self {
-        Self { amount_din: None, destructive: false, detail: detail.into() }
+        Self {
+            amount_din: None,
+            destructive: false,
+            detail: detail.into(),
+        }
     }
 }
 
@@ -138,9 +158,15 @@ impl PolicyVerdict {
     #[must_use]
     pub const fn reason_fa(self) -> &'static str {
         match self {
-            Self::AutoApprove => "\u{633}\u{6cc}\u{627}\u{633}\u{62a} \u{627}\u{6cc}\u{646} \u{627}\u{642}\u{62f}\u{627}\u{645} \u{631}\u{627} \u{628}\u{62f}\u{648}\u{646} \u{6a9}\u{627}\u{631}\u{62a} \u{62a}\u{623}\u{6cc}\u{6cc}\u{62f} \u{627}\u{62c}\u{631}\u{627} \u{645}\u{6cc}‌\u{6a9}\u{646}\u{62f}.",
-            Self::RequiresHumanConfirmation => "\u{627}\u{6cc}\u{646} \u{627}\u{642}\u{62f}\u{627}\u{645} \u{6a9}\u{627}\u{631}\u{62a} \u{62a}\u{623}\u{6cc}\u{6cc}\u{62f} \u{627}\u{646}\u{633}\u{627}\u{646}\u{6cc} \u{645}\u{6cc}‌\u{62e}\u{648}\u{627}\u{647}\u{62f}.",
-            Self::Blocked => "\u{633}\u{6cc}\u{627}\u{633}\u{62a} \u{627}\u{6cc}\u{646} \u{627}\u{642}\u{62f}\u{627}\u{645} \u{631}\u{627} \u{628}\u{647}‌\u{6a9}\u{644}\u{6cc} \u{645}\u{6cc}‌\u{628}\u{646}\u{62f}\u{62f} — \u{6a9}\u{627}\u{631}\u{650} \u{62e}\u{648}\u{62f} \u{627}\u{646}\u{633}\u{627}\u{646} \u{627}\u{633}\u{62a}.",
+            Self::AutoApprove => {
+                "\u{633}\u{6cc}\u{627}\u{633}\u{62a} \u{627}\u{6cc}\u{646} \u{627}\u{642}\u{62f}\u{627}\u{645} \u{631}\u{627} \u{628}\u{62f}\u{648}\u{646} \u{6a9}\u{627}\u{631}\u{62a} \u{62a}\u{623}\u{6cc}\u{6cc}\u{62f} \u{627}\u{62c}\u{631}\u{627} \u{645}\u{6cc}‌\u{6a9}\u{646}\u{62f}."
+            }
+            Self::RequiresHumanConfirmation => {
+                "\u{627}\u{6cc}\u{646} \u{627}\u{642}\u{62f}\u{627}\u{645} \u{6a9}\u{627}\u{631}\u{62a} \u{62a}\u{623}\u{6cc}\u{6cc}\u{62f} \u{627}\u{646}\u{633}\u{627}\u{646}\u{6cc} \u{645}\u{6cc}‌\u{62e}\u{648}\u{627}\u{647}\u{62f}."
+            }
+            Self::Blocked => {
+                "\u{633}\u{6cc}\u{627}\u{633}\u{62a} \u{627}\u{6cc}\u{646} \u{627}\u{642}\u{62f}\u{627}\u{645} \u{631}\u{627} \u{628}\u{647}‌\u{6a9}\u{644}\u{6cc} \u{645}\u{6cc}‌\u{628}\u{646}\u{62f}\u{62f} — \u{6a9}\u{627}\u{631}\u{650} \u{62e}\u{648}\u{62f} \u{627}\u{646}\u{633}\u{627}\u{646} \u{627}\u{633}\u{62a}."
+            }
         }
     }
 }
@@ -161,7 +187,10 @@ impl PolicyVerdict {
 /// if…" button and for the real gate, so the simulator and reality can never
 /// disagree.
 #[must_use]
-pub fn simulate_approval_policy(category: ApprovalCategory, context: &ApprovalContext) -> PolicyVerdict {
+pub fn simulate_approval_policy(
+    category: ApprovalCategory,
+    context: &ApprovalContext,
+) -> PolicyVerdict {
     // 1. Secret box — even a human does not pass this gate.
     if matches!(category, ApprovalCategory::ManageCredentialsOrPermissions) {
         return PolicyVerdict::Blocked;
@@ -176,7 +205,9 @@ pub fn simulate_approval_policy(category: ApprovalCategory, context: &ApprovalCo
             None => PolicyVerdict::RequiresHumanConfirmation,
             // an invalid amount (negative or beyond the safe 2^53−1 bound) is fully blocked.
             Some(amount) => match kian_domain::Din::new(amount) {
-                Ok(din) if kian_domain::requires_hitl(din) => PolicyVerdict::RequiresHumanConfirmation,
+                Ok(din) if kian_domain::requires_hitl(din) => {
+                    PolicyVerdict::RequiresHumanConfirmation
+                }
                 Ok(_) => PolicyVerdict::AutoApprove,
                 Err(_) => PolicyVerdict::Blocked,
             },
@@ -225,9 +256,7 @@ fn looks_like_uuid(value: &str) -> bool {
 pub fn deterministic_subagent_thread_id(parent_thread_id: &str, tool_call_id: &str) -> String {
     use std::fmt::Write as _;
 
-    let digest = Sha256::digest(
-        format!("subagent\n{parent_thread_id}\n{tool_call_id}").as_bytes(),
-    );
+    let digest = Sha256::digest(format!("subagent\n{parent_thread_id}\n{tool_call_id}").as_bytes());
     let mut bytes = [0u8; 16];
     bytes.copy_from_slice(&digest[..16]);
     if looks_like_uuid(parent_thread_id) {
@@ -273,11 +302,21 @@ impl FireDecision {
     #[must_use]
     pub const fn reason_fa(self) -> &'static str {
         match self {
-            Self::Fire => "\u{631}\u{648}\u{62a}\u{6cc}\u{646} \u{62f}\u{631} \u{67e}\u{646}\u{62c}\u{631}\u{647}\u{654} \u{62e}\u{648}\u{62f}\u{634} \u{634}\u{644}\u{6cc}\u{6a9} \u{645}\u{6cc}‌\u{6a9}\u{646}\u{62f}.",
-            Self::Throttled => "\u{641}\u{627}\u{635}\u{644}\u{647}\u{654} \u{62d}\u{62f}\u{627}\u{642}\u{644}\u{6cc} \u{6f1}\u{6f5} \u{62f}\u{642}\u{6cc}\u{642}\u{647} \u{647}\u{646}\u{648}\u{632} \u{62a}\u{645}\u{627}\u{645} \u{646}\u{634}\u{62f}\u{647} \u{627}\u{633}\u{62a}.",
-            Self::CapReached => "\u{633}\u{642}\u{641} \u{6f2}\u{6f0} \u{631}\u{648}\u{62a}\u{6cc}\u{646} \u{641}\u{639}\u{627}\u{644} \u{67e}\u{631} \u{627}\u{633}\u{62a}\u{61b} \u{62a}\u{627} \u{62e}\u{627}\u{644}\u{6cc} \u{634}\u{62f}\u{646} \u{635}\u{628}\u{631} \u{6a9}\u{646}.",
-            Self::DisabledAfterFailures => "\u{631}\u{648}\u{62a}\u{6cc}\u{646} \u{67e}\u{633} \u{627}\u{632} \u{6f1}\u{6f0} \u{634}\u{6a9}\u{633}\u{62a} \u{67e}\u{6cc}\u{627}\u{67e}\u{6cc} \u{62e}\u{648}\u{62f}\u{6a9}\u{627}\u{631} \u{62e}\u{627}\u{645}\u{648}\u{634} \u{634}\u{62f}.",
-            Self::SkippedMissedWindow => "\u{67e}\u{646}\u{62c}\u{631}\u{647}\u{654} \u{627}\u{632} \u{62f}\u{633}\u{62a} \u{631}\u{641}\u{62a}\u{647} \u{67e}\u{633} \u{627}\u{632} \u{631}\u{6cc}‌\u{627}\u{633}\u{62a}\u{627}\u{631}\u{62a} \u{67e}\u{631}\u{634} \u{645}\u{6cc}‌\u{634}\u{648}\u{62f}\u{60c} \u{646}\u{647} \u{634}\u{644}\u{6cc}\u{6a9} \u{627}\u{646}\u{628}\u{648}\u{647}.",
+            Self::Fire => {
+                "\u{631}\u{648}\u{62a}\u{6cc}\u{646} \u{62f}\u{631} \u{67e}\u{646}\u{62c}\u{631}\u{647}\u{654} \u{62e}\u{648}\u{62f}\u{634} \u{634}\u{644}\u{6cc}\u{6a9} \u{645}\u{6cc}‌\u{6a9}\u{646}\u{62f}."
+            }
+            Self::Throttled => {
+                "\u{641}\u{627}\u{635}\u{644}\u{647}\u{654} \u{62d}\u{62f}\u{627}\u{642}\u{644}\u{6cc} \u{6f1}\u{6f5} \u{62f}\u{642}\u{6cc}\u{642}\u{647} \u{647}\u{646}\u{648}\u{632} \u{62a}\u{645}\u{627}\u{645} \u{646}\u{634}\u{62f}\u{647} \u{627}\u{633}\u{62a}."
+            }
+            Self::CapReached => {
+                "\u{633}\u{642}\u{641} \u{6f2}\u{6f0} \u{631}\u{648}\u{62a}\u{6cc}\u{646} \u{641}\u{639}\u{627}\u{644} \u{67e}\u{631} \u{627}\u{633}\u{62a}\u{61b} \u{62a}\u{627} \u{62e}\u{627}\u{644}\u{6cc} \u{634}\u{62f}\u{646} \u{635}\u{628}\u{631} \u{6a9}\u{646}."
+            }
+            Self::DisabledAfterFailures => {
+                "\u{631}\u{648}\u{62a}\u{6cc}\u{646} \u{67e}\u{633} \u{627}\u{632} \u{6f1}\u{6f0} \u{634}\u{6a9}\u{633}\u{62a} \u{67e}\u{6cc}\u{627}\u{67e}\u{6cc} \u{62e}\u{648}\u{62f}\u{6a9}\u{627}\u{631} \u{62e}\u{627}\u{645}\u{648}\u{634} \u{634}\u{62f}."
+            }
+            Self::SkippedMissedWindow => {
+                "\u{67e}\u{646}\u{62c}\u{631}\u{647}\u{654} \u{627}\u{632} \u{62f}\u{633}\u{62a} \u{631}\u{641}\u{62a}\u{647} \u{67e}\u{633} \u{627}\u{632} \u{631}\u{6cc}‌\u{627}\u{633}\u{62a}\u{627}\u{631}\u{62a} \u{67e}\u{631}\u{634} \u{645}\u{6cc}‌\u{634}\u{648}\u{62f}\u{60c} \u{646}\u{647} \u{634}\u{644}\u{6cc}\u{6a9} \u{627}\u{646}\u{628}\u{648}\u{647}."
+            }
         }
     }
 }
@@ -398,13 +437,31 @@ mod tests {
             declined.outcome_for_model(),
             "DECLINED_BY_PERSON: The user explicitly declined this action. Do not retry, rephrase, or work around it."
         );
-        assert_eq!(declined.outcome_for_person_fa(), "\u{62f}\u{631}\u{62e}\u{648}\u{627}\u{633}\u{62a} \u{62a}\u{648}\u{633}\u{637} \u{634}\u{645}\u{627} \u{631}\u{62f} \u{634}\u{62f}.");
-        assert!(declined.outcome_for_model().starts_with("DECLINED_BY_PERSON"));
+        assert_eq!(
+            declined.outcome_for_person_fa(),
+            "\u{62f}\u{631}\u{62e}\u{648}\u{627}\u{633}\u{62a} \u{62a}\u{648}\u{633}\u{637} \u{634}\u{645}\u{627} \u{631}\u{62f} \u{634}\u{62f}."
+        );
+        assert!(
+            declined
+                .outcome_for_model()
+                .starts_with("DECLINED_BY_PERSON")
+        );
         assert!(!declined.outcome_for_person_fa().contains("DECLINED"));
 
-        assert!(ApprovalOutcome::Approved.outcome_for_model().starts_with("APPROVED"));
-        assert!(ApprovalOutcome::TimedOut.outcome_for_model().starts_with("TIMED_OUT"));
-        assert_eq!(ApprovalOutcome::TimedOut.outcome_for_person_fa(), "\u{632}\u{645}\u{627}\u{646} \u{62a}\u{623}\u{6cc}\u{6cc}\u{62f} \u{628}\u{647} \u{67e}\u{627}\u{6cc}\u{627}\u{646} \u{631}\u{633}\u{6cc}\u{62f} \u{648} \u{6a9}\u{627}\u{631}\u{6cc} \u{627}\u{646}\u{62c}\u{627}\u{645} \u{646}\u{634}\u{62f}.");
+        assert!(
+            ApprovalOutcome::Approved
+                .outcome_for_model()
+                .starts_with("APPROVED")
+        );
+        assert!(
+            ApprovalOutcome::TimedOut
+                .outcome_for_model()
+                .starts_with("TIMED_OUT")
+        );
+        assert_eq!(
+            ApprovalOutcome::TimedOut.outcome_for_person_fa(),
+            "\u{632}\u{645}\u{627}\u{646} \u{62a}\u{623}\u{6cc}\u{6cc}\u{62f} \u{628}\u{647} \u{67e}\u{627}\u{6cc}\u{627}\u{646} \u{631}\u{633}\u{6cc}\u{62f} \u{648} \u{6a9}\u{627}\u{631}\u{6cc} \u{627}\u{646}\u{62c}\u{627}\u{645} \u{646}\u{634}\u{62f}."
+        );
     }
 
     /// The simulator's layer order: the secret box blocks, the destructive tool wants a card,
@@ -413,7 +470,12 @@ mod tests {
     fn what_if_policy_layers_match_the_product_order() {
         // secret box — even a zero, non-destructive amount is blocked.
         assert_eq!(
-            simulate_approval_policy(ApprovalCategory::ManageCredentialsOrPermissions, &ApprovalContext::plain("\u{62a}\u{63a}\u{6cc}\u{6cc}\u{631} \u{631}\u{645}\u{632} \u{6a9}\u{6cc}\u{641}")),
+            simulate_approval_policy(
+                ApprovalCategory::ManageCredentialsOrPermissions,
+                &ApprovalContext::plain(
+                    "\u{62a}\u{63a}\u{6cc}\u{6cc}\u{631} \u{631}\u{645}\u{632} \u{6a9}\u{6cc}\u{641}"
+                )
+            ),
             PolicyVerdict::Blocked
         );
         // destructive-labeled — wants a card in any class.
@@ -423,22 +485,43 @@ mod tests {
             PolicyVerdict::RequiresHumanConfirmation
         );
         // money: below the charter threshold auto-approve, at the threshold human, negative blocked.
-        let buy_small = ApprovalContext { amount_din: Some(Charter::HITL_THRESHOLD_DIN.as_i64() - 1), destructive: false, detail: "\u{62e}\u{631}\u{6cc}\u{62f} \u{645}\u{62d}\u{635}\u{648}\u{644}".into() };
+        let buy_small = ApprovalContext {
+            amount_din: Some(Charter::HITL_THRESHOLD_DIN.as_i64() - 1),
+            destructive: false,
+            detail: "\u{62e}\u{631}\u{6cc}\u{62f} \u{645}\u{62d}\u{635}\u{648}\u{644}".into(),
+        };
         assert_eq!(
             simulate_approval_policy(ApprovalCategory::MakePurchasesOrTransfers, &buy_small),
             PolicyVerdict::AutoApprove
         );
-        let buy_big = ApprovalContext { amount_din: Some(Charter::HITL_THRESHOLD_DIN.as_i64()), destructive: false, detail: "\u{627}\u{646}\u{62a}\u{642}\u{627}\u{644} \u{628}\u{632}\u{631}\u{6af}".into() };
+        let buy_big = ApprovalContext {
+            amount_din: Some(Charter::HITL_THRESHOLD_DIN.as_i64()),
+            destructive: false,
+            detail: "\u{627}\u{646}\u{62a}\u{642}\u{627}\u{644} \u{628}\u{632}\u{631}\u{6af}"
+                .into(),
+        };
         assert_eq!(
             simulate_approval_policy(ApprovalCategory::MakePurchasesOrTransfers, &buy_big),
             PolicyVerdict::RequiresHumanConfirmation
         );
-        let buy_negative = ApprovalContext { amount_din: Some(-1), destructive: false, detail: "\u{645}\u{628}\u{644}\u{63a} \u{646}\u{627}\u{645}\u{639}\u{62a}\u{628}\u{631}".into() };
+        let buy_negative = ApprovalContext {
+            amount_din: Some(-1),
+            destructive: false,
+            detail:
+                "\u{645}\u{628}\u{644}\u{63a} \u{646}\u{627}\u{645}\u{639}\u{62a}\u{628}\u{631}"
+                    .into(),
+        };
         assert_eq!(
             simulate_approval_policy(ApprovalCategory::MakePurchasesOrTransfers, &buy_negative),
             PolicyVerdict::Blocked
         );
-        let buy_unknown = ApprovalContext { amount_din: None, destructive: false, detail: "\u{645}\u{628}\u{644}\u{63a} \u{646}\u{627}\u{645}\u{639}\u{644}\u{648}\u{645}".into() };
+        let buy_unknown = ApprovalContext {
+            amount_din: None,
+            destructive: false,
+            detail:
+                "\u{645}\u{628}\u{644}\u{63a} \u{646}\u{627}\u{645}\u{639}\u{644}\u{648}\u{645}"
+                    .into(),
+        };
         assert_eq!(
             simulate_approval_policy(ApprovalCategory::MakePurchasesOrTransfers, &buy_unknown),
             PolicyVerdict::RequiresHumanConfirmation
@@ -451,7 +534,12 @@ mod tests {
             ApprovalCategory::SubmitFormsOrApplications,
         ] {
             assert_eq!(
-                simulate_approval_policy(category, &ApprovalContext::plain("\u{627}\u{642}\u{62f}\u{627}\u{645} \u{641}\u{631}\u{636}\u{6cc}")),
+                simulate_approval_policy(
+                    category,
+                    &ApprovalContext::plain(
+                        "\u{627}\u{642}\u{62f}\u{627}\u{645} \u{641}\u{631}\u{636}\u{6cc}"
+                    )
+                ),
                 PolicyVerdict::RequiresHumanConfirmation,
                 "{category:?}"
             );
@@ -468,7 +556,11 @@ mod tests {
 
         // UUIDv8 shape: version on the high 8 bits and the RFC variant.
         assert_eq!(a.len(), 36);
-        assert_eq!(a.chars().nth(14), Some('8'), "version nibble must be 8: {a}");
+        assert_eq!(
+            a.chars().nth(14),
+            Some('8'),
+            "version nibble must be 8: {a}"
+        );
         assert!(
             matches!(a.chars().nth(19), Some('8' | '9' | 'a' | 'b')),
             "variant nibble must be RFC: {a}"
@@ -478,7 +570,10 @@ mod tests {
 
         // the first 6 bytes are inherited from the parent (deployment fingerprint); the
         // version-8 nibble is locked in the third group (8 in the high nibble).
-        assert!(a.starts_with("11111111-2222-8"), "parent fingerprint + version 8: {a}");
+        assert!(
+            a.starts_with("11111111-2222-8"),
+            "parent fingerprint + version 8: {a}"
+        );
 
         // non-UUID parents work too and stay deterministic.
         let d1 = deterministic_subagent_thread_id("chat:fa:900", "c1");
@@ -492,12 +587,21 @@ mod tests {
     fn routine_fatigue_enforces_fifteen_minute_floor() {
         let mut guard = RoutineFatigueGuard::new();
         assert_eq!(guard.evaluate("r1", 1_000, 1_000, 0), FireDecision::Fire);
-        assert_eq!(guard.evaluate("r1", 1_000 + 899, 1_899, 0), FireDecision::Throttled);
+        assert_eq!(
+            guard.evaluate("r1", 1_000 + 899, 1_899, 0),
+            FireDecision::Throttled
+        );
         let fired = guard.evaluate("r1", 1_000 + 900, 1_900, 0);
         assert_eq!(fired, FireDecision::Fire);
-        assert_eq!(fired.reason_fa(), "\u{631}\u{648}\u{62a}\u{6cc}\u{646} \u{62f}\u{631} \u{67e}\u{646}\u{62c}\u{631}\u{647}\u{654} \u{62e}\u{648}\u{62f}\u{634} \u{634}\u{644}\u{6cc}\u{6a9} \u{645}\u{6cc}‌\u{6a9}\u{646}\u{62f}.");
+        assert_eq!(
+            fired.reason_fa(),
+            "\u{631}\u{648}\u{62a}\u{6cc}\u{646} \u{62f}\u{631} \u{67e}\u{646}\u{62c}\u{631}\u{647}\u{654} \u{62e}\u{648}\u{62f}\u{634} \u{634}\u{644}\u{6cc}\u{6a9} \u{645}\u{6cc}‌\u{6a9}\u{646}\u{62f}."
+        );
         // again immediately? throttled — the 15-minute floor counts from the fresh firing.
-        assert_eq!(guard.evaluate("r1", 1_900, 1_900, 0), FireDecision::Throttled);
+        assert_eq!(
+            guard.evaluate("r1", 1_900, 1_900, 0),
+            FireDecision::Throttled
+        );
         // the second routine is independent.
         assert_eq!(guard.evaluate("r2", 1_001, 1_001, 0), FireDecision::Fire);
     }
@@ -506,14 +610,30 @@ mod tests {
     #[test]
     fn routine_cap_and_missed_window_skip_work() {
         let mut guard = RoutineFatigueGuard::new();
-        assert_eq!(guard.evaluate("fresh", 5_000, 5_000, RoutineFatigueGuard::MAX_ACTIVE_ROUTINES), FireDecision::CapReached);
         assert_eq!(
-            guard.evaluate("fresh", 5_000, 5_000, RoutineFatigueGuard::MAX_ACTIVE_ROUTINES - 1),
+            guard.evaluate(
+                "fresh",
+                5_000,
+                5_000,
+                RoutineFatigueGuard::MAX_ACTIVE_ROUTINES
+            ),
+            FireDecision::CapReached
+        );
+        assert_eq!(
+            guard.evaluate(
+                "fresh",
+                5_000,
+                5_000,
+                RoutineFatigueGuard::MAX_ACTIVE_ROUTINES - 1
+            ),
             FireDecision::Fire,
             "19 active leaves one seat"
         );
         // the backlogged window after a restart: skipped, even if the interval floor has elapsed.
-        assert_eq!(guard.evaluate("fresh", 100_000, 90_000, 0), FireDecision::SkippedMissedWindow);
+        assert_eq!(
+            guard.evaluate("fresh", 100_000, 90_000, 0),
+            FireDecision::SkippedMissedWindow
+        );
     }
 
     /// Circuit breaker: disabled after 10 consecutive failures; one success resets the count.
@@ -527,7 +647,10 @@ mod tests {
         }
         guard.record_failure("r1");
         assert!(guard.is_disabled("r1"), "10th failure opens the breaker");
-        assert_eq!(guard.evaluate("r1", 50_000, 50_000, 0), FireDecision::DisabledAfterFailures);
+        assert_eq!(
+            guard.evaluate("r1", 50_000, 50_000, 0),
+            FireDecision::DisabledAfterFailures
+        );
         // success closes the circuit and the routine fires again.
         guard.record_success("r1");
         assert!(!guard.is_disabled("r1"));
@@ -537,12 +660,17 @@ mod tests {
     /// Six classes and three verdicts — honors the `SCREAMING_SNAKE` serialization contract.
     #[test]
     fn categories_and_verdicts_serialize_stable() {
-        let json = serde_json::to_string(&ApprovalCategory::MakePurchasesOrTransfers).expect("serialize");
+        let json =
+            serde_json::to_string(&ApprovalCategory::MakePurchasesOrTransfers).expect("serialize");
         assert_eq!(json, "\"MAKE_PURCHASES_OR_TRANSFERS\"");
-        let json = serde_json::to_string(&PolicyVerdict::RequiresHumanConfirmation).expect("serialize");
+        let json =
+            serde_json::to_string(&PolicyVerdict::RequiresHumanConfirmation).expect("serialize");
         assert_eq!(json, "\"REQUIRES_HUMAN_CONFIRMATION\"");
         let json = serde_json::to_string(&ApprovalOutcome::DeclinedByPerson).expect("serialize");
         assert_eq!(json, "\"DECLINED_BY_PERSON\"");
-        assert_eq!(ApprovalCategory::ManageCredentialsOrPermissions.label_fa(), "\u{645}\u{62f}\u{6cc}\u{631}\u{6cc}\u{62a} \u{627}\u{639}\u{62a}\u{628}\u{627}\u{631}\u{646}\u{627}\u{645}\u{647} \u{6cc}\u{627} \u{62f}\u{633}\u{62a}\u{631}\u{633}\u{6cc}");
+        assert_eq!(
+            ApprovalCategory::ManageCredentialsOrPermissions.label_fa(),
+            "\u{645}\u{62f}\u{6cc}\u{631}\u{6cc}\u{62a} \u{627}\u{639}\u{62a}\u{628}\u{627}\u{631}\u{646}\u{627}\u{645}\u{647} \u{6cc}\u{627} \u{62f}\u{633}\u{62a}\u{631}\u{633}\u{6cc}"
+        );
     }
 }

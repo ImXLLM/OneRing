@@ -81,7 +81,10 @@ impl Posting {
     /// Posting construction shortcut.
     #[must_use]
     pub fn new(account_id: impl Into<String>, amount: i64) -> Self {
-        Self { account_id: account_id.into(), amount }
+        Self {
+            account_id: account_id.into(),
+            amount,
+        }
     }
 }
 
@@ -209,7 +212,10 @@ pub fn post(state: &LedgerState, cmd: &PostCommand) -> DomainResult<PostOutcome>
     if cmd.postings.len() < 2 {
         return Err(DomainError::new(
             DomainErrorCode::TooFewPostings,
-            format!("A transaction needs at least 2 postings, got {}", cmd.postings.len()),
+            format!(
+                "A transaction needs at least 2 postings, got {}",
+                cmd.postings.len()
+            ),
         ));
     }
     for p in &cmd.postings {
@@ -217,7 +223,10 @@ pub fn post(state: &LedgerState, cmd: &PostCommand) -> DomainResult<PostOutcome>
         if p.amount.unsigned_abs() > MAX_DIN as u64 {
             return Err(DomainError::new(
                 DomainErrorCode::NonIntegerAmount,
-                format!("Posting to {} must be a safe integer, got {}", p.account_id, p.amount),
+                format!(
+                    "Posting to {} must be a safe integer, got {}",
+                    p.account_id, p.amount
+                ),
             ));
         }
         if !state.accounts.contains_key(&p.account_id) {
@@ -271,7 +280,10 @@ pub fn post(state: &LedgerState, cmd: &PostCommand) -> DomainResult<PostOutcome>
     }
 
     // 4) Commit — a new immutable state.
-    let tx_id = cmd.id.clone().unwrap_or_else(|| format!("tx_{}", state.txs.len() + 1));
+    let tx_id = cmd
+        .id
+        .clone()
+        .unwrap_or_else(|| format!("tx_{}", state.txs.len() + 1));
     let tx = PostedTransaction {
         id: tx_id,
         idempotency_key: cmd.idempotency_key.clone(),
@@ -286,7 +298,12 @@ pub fn post(state: &LedgerState, cmd: &PostCommand) -> DomainResult<PostOutcome>
         idempotency.insert(key.clone(), tx.id.clone());
     }
     Ok(PostOutcome {
-        state: LedgerState { accounts: state.accounts.clone(), balances: draft, txs, idempotency },
+        state: LedgerState {
+            accounts: state.accounts.clone(),
+            balances: draft,
+            txs,
+            idempotency,
+        },
         tx,
         replayed: false,
     })
@@ -298,7 +315,10 @@ pub fn post(state: &LedgerState, cmd: &PostCommand) -> DomainResult<PostOutcome>
 /// `UNKNOWN_ACCOUNT` if the account does not exist.
 pub fn balance_of(state: &LedgerState, account_id: &str) -> DomainResult<i64> {
     state.balances.get(account_id).copied().ok_or_else(|| {
-        DomainError::new(DomainErrorCode::UnknownAccount, format!("Unknown account {account_id}"))
+        DomainError::new(
+            DomainErrorCode::UnknownAccount,
+            format!("Unknown account {account_id}"),
+        )
     })
 }
 
@@ -339,7 +359,11 @@ pub fn trial_balance(state: &LedgerState) -> TrialBalance {
             sum += balance;
         }
     }
-    TrialBalance { sum, balanced: sum == 0, rows }
+    TrialBalance {
+        sum,
+        balanced: sum == 0,
+        rows,
+    }
 }
 
 /// Money in citizens' hands (user + escrow + treasury) = minted − burned.
@@ -369,15 +393,33 @@ mod tests {
 
     fn new_ledger() -> LedgerState {
         let l = open_ledger();
-        let l = add_account(&l, Account { id: MINT.into(), kind: AccountKind::Mint, label: None })
-            .unwrap();
         let l = add_account(
             &l,
-            Account { id: TREASURY.into(), kind: AccountKind::Treasury, label: None },
+            Account {
+                id: MINT.into(),
+                kind: AccountKind::Mint,
+                label: None,
+            },
         )
         .unwrap();
-        let l = add_account(&l, Account { id: BURN.into(), kind: AccountKind::Burn, label: None })
-            .unwrap();
+        let l = add_account(
+            &l,
+            Account {
+                id: TREASURY.into(),
+                kind: AccountKind::Treasury,
+                label: None,
+            },
+        )
+        .unwrap();
+        let l = add_account(
+            &l,
+            Account {
+                id: BURN.into(),
+                kind: AccountKind::Burn,
+                label: None,
+            },
+        )
+        .unwrap();
         let l = add_account(
             &l,
             Account {
@@ -396,8 +438,15 @@ mod tests {
             },
         )
         .unwrap();
-        add_account(&l, Account { id: "user:c".into(), kind: AccountKind::User, label: None })
-            .unwrap()
+        add_account(
+            &l,
+            Account {
+                id: "user:c".into(),
+                kind: AccountKind::User,
+                label: None,
+            },
+        )
+        .unwrap()
     }
 
     fn mint_to(state: &LedgerState, account_id: &str, amount: i64) -> LedgerState {
@@ -406,7 +455,10 @@ mod tests {
             &PostCommand {
                 id: None,
                 idempotency_key: None,
-                postings: vec![Posting::new(MINT, -amount), Posting::new(account_id, amount)],
+                postings: vec![
+                    Posting::new(MINT, -amount),
+                    Posting::new(account_id, amount),
+                ],
                 memo: Some(format!("mint {amount} → {account_id}")),
                 at: None,
             },
@@ -419,8 +471,14 @@ mod tests {
     fn opens_empty_and_keeps_accounts_unique() {
         let l = new_ledger();
         assert_eq!(trial_balance(&l).sum, 0);
-        let dup =
-            add_account(&l, Account { id: MINT.into(), kind: AccountKind::Mint, label: None });
+        let dup = add_account(
+            &l,
+            Account {
+                id: MINT.into(),
+                kind: AccountKind::Mint,
+                label: None,
+            },
+        );
         assert!(dup.is_err());
         assert_eq!(dup.unwrap_err().code, DomainErrorCode::DuplicateAccount);
     }
@@ -444,7 +502,10 @@ mod tests {
             &PostCommand {
                 id: None,
                 idempotency_key: None,
-                postings: vec![Posting::new("user:buyer", 10), Posting::new("user:seller", 5)],
+                postings: vec![
+                    Posting::new("user:buyer", 10),
+                    Posting::new("user:seller", 5),
+                ],
                 memo: None,
                 at: None,
             },
@@ -478,7 +539,10 @@ mod tests {
             &PostCommand {
                 id: None,
                 idempotency_key: None,
-                postings: vec![Posting::new("user:buyer", -10), Posting::new("user:ghost", 10)],
+                postings: vec![
+                    Posting::new("user:buyer", -10),
+                    Posting::new("user:ghost", 10),
+                ],
                 memo: None,
                 at: None,
             },
@@ -510,7 +574,10 @@ mod tests {
             &PostCommand {
                 id: None,
                 idempotency_key: None,
-                postings: vec![Posting::new("user:buyer", -600), Posting::new("user:seller", 600)],
+                postings: vec![
+                    Posting::new("user:buyer", -600),
+                    Posting::new("user:seller", 600),
+                ],
                 memo: None,
                 at: None,
             },
@@ -534,7 +601,10 @@ mod tests {
             &PostCommand {
                 id: None,
                 idempotency_key: None,
-                postings: vec![Posting::new("user:buyer", -1_100), Posting::new(MINT, 1_100)],
+                postings: vec![
+                    Posting::new("user:buyer", -1_100),
+                    Posting::new(MINT, 1_100),
+                ],
                 memo: None,
                 at: None,
             },
@@ -571,7 +641,10 @@ mod tests {
         let cmd = PostCommand {
             id: None,
             idempotency_key: Some("order:42:settle".into()),
-            postings: vec![Posting::new("user:buyer", -100), Posting::new("user:seller", 100)],
+            postings: vec![
+                Posting::new("user:buyer", -100),
+                Posting::new("user:seller", 100),
+            ],
             memo: Some("pay order 42".into()),
             at: None,
         };
@@ -592,7 +665,10 @@ mod tests {
         let cmd = PostCommand {
             id: None,
             idempotency_key: None,
-            postings: vec![Posting::new("user:buyer", -10), Posting::new("user:seller", 10)],
+            postings: vec![
+                Posting::new("user:buyer", -10),
+                Posting::new("user:seller", 10),
+            ],
             memo: None,
             at: None,
         };
@@ -610,7 +686,10 @@ mod tests {
             &PostCommand {
                 id: None,
                 idempotency_key: None,
-                postings: vec![Posting::new("user:buyer", -1), Posting::new("user:seller", 1)],
+                postings: vec![
+                    Posting::new("user:buyer", -1),
+                    Posting::new("user:seller", 1),
+                ],
                 memo: None,
                 at: None,
             },
@@ -621,7 +700,10 @@ mod tests {
             &PostCommand {
                 id: None,
                 idempotency_key: None,
-                postings: vec![Posting::new("user:buyer", -1), Posting::new("user:seller", 1)],
+                postings: vec![
+                    Posting::new("user:buyer", -1),
+                    Posting::new("user:seller", 1),
+                ],
                 memo: None,
                 at: None,
             },
@@ -634,7 +716,11 @@ mod tests {
     /// Deterministic PRNG — an exact mulberry32 port so it stays identical to the TS version.
     #[allow(clippy::many_single_char_names)] // 1:1 port of the reference algorithm — the names are intentional
     #[allow(clippy::unreadable_literal)] // reference PRNG constants — one-to-one with TS
-    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_precision_loss)]
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        clippy::cast_precision_loss
+    )]
     fn mulberry32(seed: u32) -> impl FnMut() -> f64 {
         let mut t = seed;
         move || {
@@ -647,7 +733,11 @@ mod tests {
     }
 
     #[test]
-    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_precision_loss)]
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        clippy::cast_precision_loss
+    )]
     fn survives_300_seeded_random_operations_with_conservation_intact() {
         let mut l = new_ledger();
         for u in ["user:buyer", "user:seller", "user:c"] {
@@ -717,12 +807,20 @@ mod tests {
         let mut l = new_ledger();
         l = add_account(
             &l,
-            Account { id: "escrow:aff1".into(), kind: AccountKind::Escrow, label: None },
+            Account {
+                id: "escrow:aff1".into(),
+                kind: AccountKind::Escrow,
+                label: None,
+            },
         )
         .unwrap();
         l = add_account(
             &l,
-            Account { id: "user:ref".into(), kind: AccountKind::User, label: None },
+            Account {
+                id: "user:ref".into(),
+                kind: AccountKind::User,
+                label: None,
+            },
         )
         .unwrap();
         l = mint_to(&l, "user:buyer", 1_000);

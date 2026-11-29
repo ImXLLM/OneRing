@@ -5,9 +5,9 @@
 //! Budget: a hard gate before every call (`used + estimate ≤ cap`) and usage recording after
 //! it — the daily cap comes from configuration (`KIAN_AI_DAILY_TOKENS`).
 
+use axum::Json;
 use axum::extract::State;
 use axum::http::HeaderMap;
-use axum::Json;
 use std::sync::Arc;
 
 use kian_ai::budget::{BudgetDecision, BudgetEnvelope};
@@ -33,7 +33,12 @@ pub async fn status(State(state): State<Arc<AppState>>) -> ApiResult<Json<AiStat
         .ai
         .slot_statuses()
         .into_iter()
-        .map(|s| AiSlotView { slot: s.slot, name: s.name, model: s.model, enabled: s.enabled })
+        .map(|s| AiSlotView {
+            slot: s.slot,
+            name: s.name,
+            model: s.model,
+            enabled: s.enabled,
+        })
         .collect();
     Ok(Json(AiStatusResponse {
         enabled: state.ai.enabled(),
@@ -59,7 +64,11 @@ pub async fn chat(
     if req.messages.is_empty() || req.messages.len() > 20 {
         return Err(HttpFailure::invalid_request(1).into());
     }
-    if req.messages.iter().any(|m| m.content.is_empty() || m.content.len() > 8_000) {
+    if req
+        .messages
+        .iter()
+        .any(|m| m.content.is_empty() || m.content.len() > 8_000)
+    {
         return Err(HttpFailure::invalid_request(1).into());
     }
 
@@ -67,27 +76,38 @@ pub async fn chat(
         // Negative cap = broken configuration — honestly disabled, never open
         return Err(HttpFailure::ai_disabled().into());
     };
+    // Seal v5 — per-user lock serializes the precheck→record window so two
+    // concurrent chats for one account cannot both pass the daily-cap precheck.
+    let budget_lock = state.budget_lock_for(&user.id);
+    let _budget_guard = budget_lock.lock().await;
     let (used_today, _calls) = state.store.ai_tokens_today(&user.id).await?;
-    if let BudgetDecision::Exhausted { used, cap } = budget.precheck(used_today, CHAT_ESTIMATE_TOKENS) {
+    if let BudgetDecision::Exhausted { used, cap } =
+        budget.precheck(used_today, CHAT_ESTIMATE_TOKENS)
+    {
         return Err(HttpFailure::ai_cap_exceeded(used, cap).into());
     }
 
     let messages: Vec<PacketMessage> = req
         .messages
         .into_iter()
-        .map(|m| PacketMessage { role: m.role, content: m.content })
+        .map(|m| PacketMessage {
+            role: m.role,
+            content: m.content,
+        })
         .collect();
-    let result = state.ai.chat(messages).await.map_err(|e| ApiFailure::from(match e {
-        kian_ai::gateway::GatewayError::Disabled => HttpFailure::ai_disabled(),
-        kian_ai::gateway::GatewayError::AllSlotsFailed { attempts } => {
-            let detail = attempts
-                .iter()
-                .map(|a| format!("{}: {}", a.slot, a.detail))
-                .collect::<Vec<_>>()
-                .join("; ");
-            HttpFailure::ai_upstream("ALL_SLOTS_FAILED", detail)
-        }
-    }))?;
+    let result = state.ai.chat(messages).await.map_err(|e| {
+        ApiFailure::from(match e {
+            kian_ai::gateway::GatewayError::Disabled => HttpFailure::ai_disabled(),
+            kian_ai::gateway::GatewayError::AllSlotsFailed { attempts } => {
+                let detail = attempts
+                    .iter()
+                    .map(|a| format!("{}: {}", a.slot, a.detail))
+                    .collect::<Vec<_>>()
+                    .join("; ");
+                HttpFailure::ai_upstream("ALL_SLOTS_FAILED", detail)
+            }
+        })
+    })?;
 
     let total = result.total_tokens;
     state
@@ -156,7 +176,10 @@ mod tests {
         let mut cfg = crate::config::ServerConfig::base();
         cfg.admin_key = Some(ADMIN.to_owned());
         cfg.bot_token = Some(BOT.to_owned());
-        cfg.ai = AiConfig { slots, daily_cap_tokens: 1_000 };
+        cfg.ai = AiConfig {
+            slots,
+            daily_cap_tokens: 1_000,
+        };
         let scripted = ScriptedClient::new(vec![
             Ok(kian_ai::gateway::CompletionPacket {
                 content: "Reply 1".into(),
@@ -206,7 +229,12 @@ mod tests {
         let app_off = app(Vec::new()).await;
         let res = app_off
             .clone()
-            .oneshot(axum::http::Request::builder().uri("/api/v1/ai/status").body(Body::empty()).unwrap())
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/v1/ai/status")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
             .await
             .unwrap();
         assert_eq!(res.status(), 200);
@@ -222,14 +250,22 @@ mod tests {
         }])
         .await;
         let res = app_on
-            .oneshot(axum::http::Request::builder().uri("/api/v1/ai/status").body(Body::empty()).unwrap())
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/v1/ai/status")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
             .await
             .unwrap();
         let body = body_json(res).await;
         assert_eq!(body["enabled"], true);
         assert_eq!(body["slots"][0]["model"], "test-model");
         let wire = body.to_string();
-        assert!(!wire.contains("\"k\""), "slot key must never appear on the wire");
+        assert!(
+            !wire.contains("\"k\""),
+            "slot key must never appear on the wire"
+        );
     }
 
     /// chat without a session → 401; with a session and an active gateway → 200 + usage recorded.
@@ -250,7 +286,9 @@ mod tests {
                 axum::http::Request::builder()
                     .method("POST")
                     .uri("/api/v1/ai/chat")
-                    .body(Body::from(r#"{"messages":[{"role":"user","content":"Hello"}]}"#))
+                    .body(Body::from(
+                        r#"{"messages":[{"role":"user","content":"Hello"}]}"#,
+                    ))
                     .unwrap(),
             )
             .await
@@ -268,7 +306,9 @@ mod tests {
                     .method("POST")
                     .uri("/api/v1/ai/chat")
                     .header("authorization", format!("Bearer {tok}"))
-                    .body(Body::from(r#"{"messages":[{"role":"user","content":"Hello"}]}"#))
+                    .body(Body::from(
+                        r#"{"messages":[{"role":"user","content":"Hello"}]}"#,
+                    ))
                     .unwrap(),
             )
             .await
@@ -308,7 +348,9 @@ mod tests {
                     .method("POST")
                     .uri("/api/v1/ai/chat")
                     .header("authorization", format!("Bearer {tok}"))
-                    .body(Body::from(r#"{"messages":[{"role":"user","content":"Hello"}]}"#))
+                    .body(Body::from(
+                        r#"{"messages":[{"role":"user","content":"Hello"}]}"#,
+                    ))
                     .unwrap(),
             )
             .await

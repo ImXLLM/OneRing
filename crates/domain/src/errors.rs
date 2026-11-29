@@ -123,7 +123,11 @@ impl DomainError {
     /// Simple error without metadata.
     #[must_use]
     pub fn new(code: DomainErrorCode, message: impl Into<String>) -> Self {
-        Self { code, message: message.into(), meta: Meta::new() }
+        Self {
+            code,
+            message: message.into(),
+            meta: Meta::new(),
+        }
     }
 
     /// Add one metadata pair (builder).
@@ -169,9 +173,18 @@ mod tests {
 
     #[test]
     fn twenty_codes_match_ts_strings() {
-        assert_eq!(DomainErrorCode::NonIntegerAmount.as_str(), "NON_INTEGER_AMOUNT");
-        assert_eq!(DomainErrorCode::ProductNotFound.as_str(), "PRODUCT_NOT_FOUND");
-        assert_eq!(DomainErrorCode::RequiresHumanApproval.to_string(), "REQUIRES_HUMAN_APPROVAL");
+        assert_eq!(
+            DomainErrorCode::NonIntegerAmount.as_str(),
+            "NON_INTEGER_AMOUNT"
+        );
+        assert_eq!(
+            DomainErrorCode::ProductNotFound.as_str(),
+            "PRODUCT_NOT_FOUND"
+        );
+        assert_eq!(
+            DomainErrorCode::RequiresHumanApproval.to_string(),
+            "REQUIRES_HUMAN_APPROVAL"
+        );
     }
 
     #[test]
@@ -181,6 +194,11 @@ mod tests {
             .with_meta("note", "\u{641}\u{627}\u{631}\u{633}\u{6cc}");
         assert_eq!(e.to_string(), "UNBALANCED_TRANSACTION: bad sum");
         assert_eq!(e.meta.get("sum"), Some(&MetaValue::Int(15)));
-        assert_eq!(e.meta.get("note"), Some(&MetaValue::Text("\u{641}\u{627}\u{631}\u{633}\u{6cc}".into())));
+        assert_eq!(
+            e.meta.get("note"),
+            Some(&MetaValue::Text(
+                "\u{641}\u{627}\u{631}\u{633}\u{6cc}".into()
+            ))
+        );
     }
 }

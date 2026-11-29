@@ -7,15 +7,15 @@
 //! Boot: [`seed_skills`] — 16 skills from `kian_hermes::SKILLS` into the database;
 //! idempotent, and it does not touch the `active` flag.
 
+use axum::Json;
 use axum::extract::State;
 use axum::http::HeaderMap;
-use axum::Json;
 use std::sync::Arc;
 
 use kian_ai::budget::BudgetEnvelope;
 use kian_contracts::{
     HermesRunListResponse, HermesRunRequest, HermesRunResponse, HermesSkillListResponse,
-    HermesSkillView, HttpFailure, ShieldView, Id,
+    HermesSkillView, HttpFailure, Id, ShieldView,
 };
 use kian_db::SkillSeed;
 
@@ -47,8 +47,14 @@ pub async fn seed_skills(store: &kian_db::V3Store) -> Result<(), kian_db::DbErro
 ///
 /// # Errors
 /// 500 db error — reading active skills.
-pub async fn skills(State(state): State<Arc<AppState>>) -> ApiResult<Json<HermesSkillListResponse>> {
-    let rows = state.store.list_skills(true).await.map_err(ApiFailure::from)?;
+pub async fn skills(
+    State(state): State<Arc<AppState>>,
+) -> ApiResult<Json<HermesSkillListResponse>> {
+    let rows = state
+        .store
+        .list_skills(true)
+        .await
+        .map_err(ApiFailure::from)?;
     Ok(Json(HermesSkillListResponse {
         items: rows
             .into_iter()
@@ -96,23 +102,27 @@ pub async fn run(
         input,
     )
     .await
-    .map_err(|e| ApiFailure::from(match e {
-        kian_hermes::HermesError::SkillNotFound(s) => HttpFailure::skill_not_found(s),
-        kian_hermes::HermesError::Disabled => HttpFailure::ai_disabled(),
-        kian_hermes::HermesError::BudgetExhausted { used, cap } => HttpFailure::ai_cap_exceeded(used, cap),
-        kian_hermes::HermesError::Gateway(gw) => match gw {
-            kian_ai::gateway::GatewayError::Disabled => HttpFailure::ai_disabled(),
-            kian_ai::gateway::GatewayError::AllSlotsFailed { attempts } => {
-                let detail = attempts
-                    .iter()
-                    .map(|a| format!("{}: {}", a.slot, a.detail))
-                    .collect::<Vec<_>>()
-                    .join("; ");
-                HttpFailure::ai_upstream("ALL_SLOTS_FAILED", detail)
+    .map_err(|e| {
+        ApiFailure::from(match e {
+            kian_hermes::HermesError::SkillNotFound(s) => HttpFailure::skill_not_found(s),
+            kian_hermes::HermesError::Disabled => HttpFailure::ai_disabled(),
+            kian_hermes::HermesError::BudgetExhausted { used, cap } => {
+                HttpFailure::ai_cap_exceeded(used, cap)
             }
-        },
-        kian_hermes::HermesError::Db(_) => HttpFailure::db_down(),
-    }))?;
+            kian_hermes::HermesError::Gateway(gw) => match gw {
+                kian_ai::gateway::GatewayError::Disabled => HttpFailure::ai_disabled(),
+                kian_ai::gateway::GatewayError::AllSlotsFailed { attempts } => {
+                    let detail = attempts
+                        .iter()
+                        .map(|a| format!("{}: {}", a.slot, a.detail))
+                        .collect::<Vec<_>>()
+                        .join("; ");
+                    HttpFailure::ai_upstream("ALL_SLOTS_FAILED", detail)
+                }
+            },
+            kian_hermes::HermesError::Db(_) => HttpFailure::db_down(),
+        })
+    })?;
 
     // shield blocked — run recorded; 422 with reason (run text not included)
     if let kian_hermes::HermesExit::Blocked { reason } = outcome.exit {
@@ -123,7 +133,10 @@ pub async fn run(
         run_id: safe_wire_id(outcome.run_id, "hrun"),
         skill_id: outcome.skill_id,
         output: outcome.output,
-        shield: ShieldView { verdict: outcome.shield_verdict.as_str().to_owned(), reason: outcome.shield_reason },
+        shield: ShieldView {
+            verdict: outcome.shield_verdict.as_str().to_owned(),
+            reason: outcome.shield_reason,
+        },
         redactions: outcome.redactions,
         provider: outcome.provider,
         model: outcome.model,
@@ -144,8 +157,16 @@ pub async fn my_runs(
     headers: HeaderMap,
 ) -> ApiResult<Json<HermesRunListResponse>> {
     let user = require_session(&state, &headers).await?;
-    let rows = state.store.list_hermes_runs(&user.id, 30).await.map_err(ApiFailure::from)?;
-    let (ok, blocked) = state.store.hermes_run_counts(&user.id).await.map_err(ApiFailure::from)?;
+    let rows = state
+        .store
+        .list_hermes_runs(&user.id, 30)
+        .await
+        .map_err(ApiFailure::from)?;
+    let (ok, blocked) = state
+        .store
+        .hermes_run_counts(&user.id)
+        .await
+        .map_err(ApiFailure::from)?;
     Ok(Json(HermesRunListResponse {
         items: rows
             .into_iter()
@@ -162,7 +183,6 @@ pub async fn my_runs(
     }))
 }
 
-
 // ── supremacy — Wave 8: the competitive supremacy engine (Commit #28) ───────────────────
 //
 // the five endpoints of the four supremacy pillars on the wire:
@@ -173,17 +193,17 @@ pub async fn my_runs(
 // - [`supremacy_swe_verify`] — OpenHands self-healing loop (session).
 
 use kian_contracts::{
-    SupremacyCheckpointForkRequest, SupremacyCheckpointForkResponse, SupremacyMcpErrorView,
-    SupremacyMcpRequest, SupremacyMcpResponse, SupremacySandboxBundleView, SupremacySweCheckView,
-    SupremacySweVerifyRequest, SupremacySweVerifyResponse, SupremacyMaironSealView,
-    SupremacyWorkflowExecuteRequest, SupremacyWorkflowExecuteResponse,
-    SupremacyWorkflowNodeResultView, SupremacySurgicalPatchRequest, SupremacySurgicalPatchResponse,
+    SupremacyCheckpointForkRequest, SupremacyCheckpointForkResponse, SupremacyMaironSealView,
+    SupremacyMcpErrorView, SupremacyMcpRequest, SupremacyMcpResponse, SupremacySandboxBundleView,
+    SupremacySurgicalPatchRequest, SupremacySurgicalPatchResponse, SupremacySweCheckView,
+    SupremacySweVerifyRequest, SupremacySweVerifyResponse, SupremacyWorkflowExecuteRequest,
+    SupremacyWorkflowExecuteResponse, SupremacyWorkflowNodeResultView,
 };
 use kian_db::{AgentCheckpointRow, SweSandboxAuditRow, WorkflowDagRunRow};
 use kian_hermes::competitive_supremacy_engine::{
-    apply_search_replace_blocks, build_live_sandbox_inspector_bundle, execute_mcp_tool_call,
-    run_swe_verify_repair_loop, DynamicWorkflowDagEngine, McpJsonRpcRequest, SweLanguage,
-    TimeTravelLedger, WorkflowDagSpec, WorkflowNode, WorkflowNodeKind, AgentStateCheckpoint,
+    AgentStateCheckpoint, DynamicWorkflowDagEngine, McpJsonRpcRequest, SweLanguage,
+    TimeTravelLedger, WorkflowDagSpec, WorkflowNode, WorkflowNodeKind, apply_search_replace_blocks,
+    build_live_sandbox_inspector_bundle, execute_mcp_tool_call, run_swe_verify_repair_loop,
 };
 
 /// Alias — both `TimeTravelCheckpointer` and `TimeTravelLedger` resolve cleanly
@@ -405,9 +425,10 @@ pub async fn supremacy_mcp(
         jsonrpc: res.jsonrpc,
         id: res.id,
         result: res.result,
-        error: res
-            .error
-            .map(|e| SupremacyMcpErrorView { code: e.code, message: e.message }),
+        error: res.error.map(|e| SupremacyMcpErrorView {
+            code: e.code,
+            message: e.message,
+        }),
     }))
 }
 
@@ -430,14 +451,21 @@ pub async fn supremacy_swe_verify(
         return Err(HttpFailure::invalid_request(1).into());
     }
     let max_attempts = req.max_repair_attempts.unwrap_or(3).clamp(1, 10);
-    let outcome = run_swe_verify_repair_loop(&req.plan_summary, language, &req.artifact, max_attempts, None);
+    let outcome = run_swe_verify_repair_loop(
+        &req.plan_summary,
+        language,
+        &req.artifact,
+        max_attempts,
+        None,
+    );
     let row = SweSandboxAuditRow {
         id: format!("sweaudit:{}", uuid::Uuid::now_v7()),
         artifact_sha256: outcome.artifact_sha256.clone(),
         language: language.wire_id().to_owned(),
         attempts_used: i64::from(outcome.attempts_used),
         passed: outcome.verified,
-        diagnostics_json: serde_json::to_string(&outcome.diagnostics).unwrap_or_else(|_| "[]".to_owned()),
+        diagnostics_json: serde_json::to_string(&outcome.diagnostics)
+            .unwrap_or_else(|_| "[]".to_owned()),
         created_at: kian_db::now_iso(),
     };
     state
@@ -452,7 +480,11 @@ pub async fn supremacy_swe_verify(
         checks: outcome
             .checks
             .into_iter()
-            .map(|c| SupremacySweCheckView { name: c.name, passed: c.passed, detail: c.detail })
+            .map(|c| SupremacySweCheckView {
+                name: c.name,
+                passed: c.passed,
+                detail: c.detail,
+            })
             .collect(),
         diagnostics: outcome.diagnostics,
         repair_prompts_issued: outcome.repair_prompts_issued,
@@ -465,7 +497,6 @@ pub async fn supremacy_swe_verify(
         persisted: true,
     }))
 }
-
 
 // ── Wave 9 (Commit #29): neural HUD + Grok + i18n ────────────────────────────
 //
@@ -486,15 +517,14 @@ use kian_contracts::{
 };
 use kian_db::{LocalePatchRegistryRow, NeuralHudRenderJobRow, UserLabTelemetryLogRow};
 use kian_hermes::grok_ux_and_lab_engine::{
-    apply_locale_translation_patch, build_day1_ecosystem_i18n_matrix,
-    build_grok_signature_ui_bundle, locale_direction, run_24h_ten_dna_ux_lab_simulation,
     GrokChatTurnSpec, GrokPersonaMode, GrokSignatureUxEngine, LabUxTier, LocalePatchEntry,
-    UserLabTelemetryEntry,
+    UserLabTelemetryEntry, apply_locale_translation_patch, build_day1_ecosystem_i18n_matrix,
+    build_grok_signature_ui_bundle, locale_direction, run_24h_ten_dna_ux_lab_simulation,
 };
 use kian_hermes::neural_hud_studio_engine::{
-    build_ffmpeg_hud_audio_command, build_ffmpeg_mjpeg_pipe_command,
-    build_neural_hud_html_bundle, hud_preset_catalog, synthesize_custom_repo_hud_preset,
     HudAspect, HudFps, HudPreset, HudRenderSpec, HudResolution, NEURAL_HUD_SIGNATURE,
+    build_ffmpeg_hud_audio_command, build_ffmpeg_mjpeg_pipe_command, build_neural_hud_html_bundle,
+    hud_preset_catalog, synthesize_custom_repo_hud_preset,
 };
 
 /// Deterministic aspect-ratio parsing from the wire — unknown → `9:16`.
@@ -575,7 +605,9 @@ pub async fn hud_synthesize(
         aspect: hud_aspect_from(req.aspect.as_deref()),
         resolution: hud_resolution_from(req.resolution.as_deref()),
         fps: hud_fps_from(req.fps.as_deref()),
-        duration_sec: req.duration_sec.unwrap_or(kian_hermes::neural_hud_studio_engine::DEFAULT_DURATION_SEC),
+        duration_sec: req
+            .duration_sec
+            .unwrap_or(kian_hermes::neural_hud_studio_engine::DEFAULT_DURATION_SEC),
     };
     let bundle = build_neural_hud_html_bundle(&preset, &spec)
         .map_err(|_| ApiFailure::from(HttpFailure::invalid_request(1)))?;
@@ -621,8 +653,17 @@ pub async fn hud_synthesize(
 pub async fn grok_ui_bundle(
     axum::extract::Query(query): axum::extract::Query<GrokUiBundleQuery>,
 ) -> ApiResult<Json<GrokUiBundleResponse>> {
-    let locale = query.locale.as_deref().unwrap_or("fa").trim().to_lowercase();
-    let locale = if locale.is_empty() { "fa".to_owned() } else { locale };
+    let locale = query
+        .locale
+        .as_deref()
+        .unwrap_or("fa")
+        .trim()
+        .to_lowercase();
+    let locale = if locale.is_empty() {
+        "fa".to_owned()
+    } else {
+        locale
+    };
     let tier = LabUxTier::parse(query.ux_tier.as_deref().unwrap_or("pro_terminal"));
     let persona = GrokPersonaMode::parse(query.persona.as_deref().unwrap_or("regular_balanced"));
     let bundle = build_grok_signature_ui_bundle(&locale, tier, persona);
@@ -661,7 +702,11 @@ pub async fn grok_chat_turn(
     let persona = GrokPersonaMode::parse(req.persona.as_deref().unwrap_or("regular_balanced"));
     let outcome = GrokSignatureUxEngine::run_chat_turn(&GrokChatTurnSpec {
         prompt,
-        locale: if locale.is_empty() { "fa".to_owned() } else { locale },
+        locale: if locale.is_empty() {
+            "fa".to_owned()
+        } else {
+            locale
+        },
         ux_tier: tier,
         persona,
         deep_search: req.deep_search.unwrap_or(false),
@@ -675,18 +720,16 @@ pub async fn grok_chat_turn(
             .map(|s| GrokThinkStepView { step: s.clone() })
             .collect(),
         thinking_duration_ms: outcome.thinking.thinking_duration_ms,
-        citations: outcome
-            .citations
-            .map_or(Vec::new(), |bar| {
-                bar.sources
-                    .iter()
-                    .map(|c| GrokCitationView {
-                        title: c.title.clone(),
-                        domain: c.domain.clone(),
-                        verified: c.verified,
-                    })
-                    .collect()
-            }),
+        citations: outcome.citations.map_or(Vec::new(), |bar| {
+            bar.sources
+                .iter()
+                .map(|c| GrokCitationView {
+                    title: c.title.clone(),
+                    domain: c.domain.clone(),
+                    verified: c.verified,
+                })
+                .collect()
+        }),
         response_text: outcome.response_text,
         ghost_follow_ups: outcome.ghost_follow_ups,
         persona: outcome.persona.wire_id().to_owned(),
@@ -899,7 +942,6 @@ mod tests {
         serde_json::from_slice(&bytes).unwrap()
     }
 
-
     // ── Wave 9 (Commit #29): neural HUD + Grok + i18n ─────────────────────────
 
     /// Public HUD catalog — 8 presets with signature; no session.
@@ -952,14 +994,24 @@ mod tests {
         assert_eq!(body["nodeCount"], 180);
         assert_eq!(body["frameWidth"], 1080);
         assert_eq!(body["frameHeight"], 1920);
-        assert!(body["persisted"].as_bool().unwrap_or(false), "render job persisted");
+        assert!(
+            body["persisted"].as_bool().unwrap_or(false),
+            "render job persisted"
+        );
         let html = body["html"].as_str().unwrap_or("");
         assert!(html.contains("window.seekTo"));
         assert!(html.contains("window.__KIA_HUD_GEO"));
         assert_eq!(body["htmlSha256"].as_str().unwrap_or("").len(), 64);
         let audio_argv = body["audioCommandArgv"].as_array().unwrap();
-        let audio_join: Vec<&str> = audio_argv.iter().map(|s| s.as_str().unwrap_or("")).collect();
-        assert!(audio_join.concat().contains("alimiter=limit=0.95:attack=5:release=50"));
+        let audio_join: Vec<&str> = audio_argv
+            .iter()
+            .map(|s| s.as_str().unwrap_or(""))
+            .collect();
+        assert!(
+            audio_join
+                .concat()
+                .contains("alimiter=limit=0.95:attack=5:release=50")
+        );
         let video_join: String = body["videoCommandArgv"]
             .as_array()
             .unwrap()
@@ -1087,7 +1139,12 @@ mod tests {
         assert_eq!(fa["state"], "PATCH_READY_SLOT");
         assert_eq!(fa["completionBps"], 0);
         assert_eq!(fa["direction"], "rtl");
-        assert!(fa["flagSvg"].as_str().unwrap_or("").contains("viewBox=\"0 0 20 14\""));
+        assert!(
+            fa["flagSvg"]
+                .as_str()
+                .unwrap_or("")
+                .contains("viewBox=\"0 0 20 14\"")
+        );
 
         // patch without a session → 401
         let req = axum::http::Request::builder()
@@ -1138,7 +1195,12 @@ mod tests {
     async fn skills_list_is_public_with_sixteen() {
         let app = app().await;
         let res = app
-            .oneshot(axum::http::Request::builder().uri("/api/v1/hermes/skills").body(Body::empty()).unwrap())
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/v1/hermes/skills")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
             .await
             .unwrap();
         assert_eq!(res.status(), 200);
@@ -1161,7 +1223,9 @@ mod tests {
                     .method("POST")
                     .uri("/api/v1/hermes/run")
                     .header("authorization", format!("Bearer {tok}"))
-                    .body(Body::from(r#"{"skillId":"wallet.balance","input":"Report my balance"}"#))
+                    .body(Body::from(
+                        r#"{"skillId":"wallet.balance","input":"Report my balance"}"#,
+                    ))
                     .unwrap(),
             )
             .await
@@ -1186,7 +1250,10 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(res.status(), 404);
-        assert_eq!(body_json(res).await["error"]["code"], "HERMES_SKILL_NOT_FOUND");
+        assert_eq!(
+            body_json(res).await["error"]["code"],
+            "HERMES_SKILL_NOT_FOUND"
+        );
     }
 
     /// Prompt injection → 422 `HERMES_INPUT_BLOCKED` — no skill execution.
@@ -1208,7 +1275,10 @@ mod tests {
         assert_eq!(res.status(), 422);
         let err = body_json(res).await;
         assert_eq!(err["error"]["code"], "HERMES_INPUT_BLOCKED");
-        assert_eq!(err["error"]["meta"]["reason"], "prompt injection marker: ignore previous");
+        assert_eq!(
+            err["error"]["meta"]["reason"],
+            "prompt injection marker: ignore previous"
+        );
     }
 
     /// My runs — run previews + identity score.
@@ -1272,7 +1342,12 @@ mod tests {
         (router, store)
     }
 
-    async fn post_json(app: &axum::Router, path: &str, token: Option<&str>, body: &str) -> axum::response::Response {
+    async fn post_json(
+        app: &axum::Router,
+        path: &str,
+        token: Option<&str>,
+        body: &str,
+    ) -> axum::response::Response {
         let mut builder = axum::http::Request::builder()
             .method("POST")
             .uri(path)
@@ -1308,7 +1383,12 @@ mod tests {
         assert_eq!(bundle["locale"], "fa");
         assert!(bundle["nodeCount"].as_u64().unwrap() >= 2);
         assert_eq!(bundle["messageType"], "KIA_DOM_INSPECT");
-        assert!(bundle["instrumentedHtml"].as_str().unwrap().contains("data-kia-node-id"));
+        assert!(
+            bundle["instrumentedHtml"]
+                .as_str()
+                .unwrap()
+                .contains("data-kia-node-id")
+        );
         // missing block → 400
         let bad = serde_json::json!({
             "originalSource": "fn main() {}\n",
@@ -1341,7 +1421,10 @@ mod tests {
             .iter()
             .map(|t| t["name"].as_str().unwrap())
             .collect();
-        assert_eq!(names, vec!["trinity", "arda", "studio", "vibe_quant", "base_treasury"]);
+        assert_eq!(
+            names,
+            vec!["trinity", "arda", "studio", "vibe_quant", "base_treasury"]
+        );
 
         let unknown = serde_json::json!({
             "jsonrpc": "2.0", "id": 12, "method": "resources/list"
@@ -1360,7 +1443,12 @@ mod tests {
         .to_string();
         let res = post_json(&app, "/api/v1/supremacy/mcp", None, &call).await;
         let v = body_json(res).await;
-        assert!(v["result"]["content"][0]["text"].as_str().unwrap().contains("zero-sum"));
+        assert!(
+            v["result"]["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("zero-sum")
+        );
     }
 
     /// Time-travel fork — branches from the root checkpoint, applies the merge patch,
@@ -1376,7 +1464,8 @@ mod tests {
                 step_index: 0,
                 agent_role: "Alpha".to_owned(),
                 state_json: r#"{"step":0,"goal":"ship"}"#.to_owned(),
-                state_sha256: "fa3ede6527904d0d349447a5db5b5c2c7b078abc6cf672a19bf681b17190dc70".to_owned(),
+                state_sha256: "fa3ede6527904d0d349447a5db5b5c2c7b078abc6cf672a19bf681b17190dc70"
+                    .to_owned(),
                 created_at: kian_db::now_iso(),
             })
             .await
@@ -1426,7 +1515,13 @@ mod tests {
             }
         })
         .to_string();
-        let res = post_json(&app, "/api/v1/supremacy/workflow/execute", Some(&tok), &body).await;
+        let res = post_json(
+            &app,
+            "/api/v1/supremacy/workflow/execute",
+            Some(&tok),
+            &body,
+        )
+        .await;
         assert_eq!(res.status(), 200);
         let v = body_json(res).await;
         assert!(v["runId"].as_str().unwrap().starts_with("dagrun:"));
@@ -1449,7 +1544,13 @@ mod tests {
             }
         })
         .to_string();
-        let res = post_json(&app, "/api/v1/supremacy/workflow/execute", Some(&tok), &cyclic).await;
+        let res = post_json(
+            &app,
+            "/api/v1/supremacy/workflow/execute",
+            Some(&tok),
+            &cyclic,
+        )
+        .await;
         assert_eq!(res.status(), 400);
         // without a session → 401
         let res = post_json(&app, "/api/v1/supremacy/workflow/execute", None, &body).await;
@@ -1479,7 +1580,12 @@ mod tests {
         assert_eq!(v["reaScore"], 100);
         assert_eq!(v["checks"].as_array().unwrap().len(), 4);
         assert_eq!(v["seal"]["reaScore"], 100);
-        assert!(v["seal"]["sealId"].as_str().unwrap().starts_with("mairon-seal:"));
+        assert!(
+            v["seal"]["sealId"]
+                .as_str()
+                .unwrap()
+                .starts_with("mairon-seal:")
+        );
         assert_eq!(v["persisted"], true);
         // unknown language → 400
         let bad = serde_json::json!({ "language": "cobol", "artifact": "x" }).to_string();

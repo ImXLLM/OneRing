@@ -14,7 +14,9 @@ use dropagentx_tooling::parity;
 /// The main gate — all scenarios green or the test fails.
 #[tokio::test]
 async fn every_golden_scenario_replays_byte_for_byte() {
-    let report = parity::verify_all(|_| "sqlite::memory:".into()).await.unwrap();
+    let report = parity::verify_all(|_| "sqlite::memory:".into())
+        .await
+        .unwrap();
     let (green, total) = report.summary();
     assert_eq!(green, total, "parity drift detected:\n{}", report.render());
     // ADR-009 phase 8 — covers the "~30 golden scenarios": the registry must be ≥30
@@ -46,8 +48,13 @@ async fn release_scenario_db_state_is_locked_in_golden() {
         .iter()
         .find(|s| s.name == "escrow_release_settles_90_10")
         .unwrap_or_else(|| panic!("release scenario missing"));
-    let result = parity::run_scenario(release, "sqlite::memory:").await.unwrap();
+    let result = parity::run_scenario(release, "sqlite::memory:")
+        .await
+        .unwrap();
     assert_eq!(result.db.user_wallet_sum, Some(199_000));
     assert_eq!(result.db.treasury, Some(1_000));
-    assert_eq!(result.db.escrow_status.get("escrow:escrow:e3"), Some(&"RELEASED".to_string()));
+    assert_eq!(
+        result.db.escrow_status.get("escrow:escrow:e3"),
+        Some(&"RELEASED".to_string())
+    );
 }

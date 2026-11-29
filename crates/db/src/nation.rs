@@ -358,7 +358,10 @@ mod tests {
             })
             .await
             .unwrap_err();
-        assert!(matches!(dup, DbError::Domain(_)), "\u{62a}\u{6a9}\u{631}\u{627}\u{631}\u{6cc} → \u{62e}\u{637}\u{627}\u{6cc} \u{62f}\u{627}\u{645}\u{646}\u{647}");
+        assert!(
+            matches!(dup, DbError::Domain(_)),
+            "\u{62a}\u{6a9}\u{631}\u{627}\u{631}\u{6cc} → \u{62e}\u{637}\u{627}\u{6cc} \u{62f}\u{627}\u{645}\u{646}\u{647}"
+        );
 
         let votes = store.votes_for("bill:1").await.unwrap();
         assert_eq!(votes.len(), 1);

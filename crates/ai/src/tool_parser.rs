@@ -95,10 +95,7 @@ impl ToolCallStreamAccumulator {
                 .last_id_at_idx
                 .get(&raw_idx)
                 .is_some_and(|prev| prev != &delta_id)
-            && self.starts_new_call(
-                delta.name.as_deref(),
-                self.active_slot_by_idx[&raw_idx],
-            )
+            && self.starts_new_call(delta.name.as_deref(), self.active_slot_by_idx[&raw_idx])
         {
             let fresh = self.slots.keys().next_back().copied().unwrap_or(0) + 1;
             self.active_slot_by_idx.insert(raw_idx, fresh);
@@ -118,7 +115,10 @@ impl ToolCallStreamAccumulator {
             entry.name = name.to_string();
         }
         if let Some(args) = delta.arguments.as_deref().filter(|args| !args.is_empty()) {
-            self.argument_parts.entry(idx).or_default().push(args.to_owned());
+            self.argument_parts
+                .entry(idx)
+                .or_default()
+                .push(args.to_owned());
         }
 
         let name = entry.name.clone();
@@ -151,7 +151,11 @@ impl ToolCallStreamAccumulator {
     fn arguments_closed(&mut self, slot: usize) -> bool {
         let mut state = self.arg_scan.get(&slot).copied().unwrap_or_default();
         let parts = self.argument_parts.get(&slot).cloned().unwrap_or_default();
-        for ch in parts.iter().flat_map(|p| p.chars()).skip(state.parts_scanned) {
+        for ch in parts
+            .iter()
+            .flat_map(|p| p.chars())
+            .skip(state.parts_scanned)
+        {
             if state.in_string {
                 if state.escaped {
                     state.escaped = false;
@@ -371,7 +375,10 @@ mod tests {
         acc.feed(&delta(0, "c1", "read_file", "\"a.rs\"}"));
         let calls = acc.materialize();
         assert_eq!(calls.len(), 1);
-        assert_eq!(calls[0].name, "read_file", "\u{647}\u{631}\u{6af}\u{632} read_fileread_file \u{646}\u{634}\u{648}\u{62f}");
+        assert_eq!(
+            calls[0].name, "read_file",
+            "\u{647}\u{631}\u{6af}\u{632} read_fileread_file \u{646}\u{634}\u{648}\u{62f}"
+        );
         assert_eq!(calls[0].arguments, "{\"path\":\"a.rs\"}");
     }
 
@@ -383,7 +390,11 @@ mod tests {
         acc.feed(&delta(0, "a", "tool_one", "{\"x\":1}"));
         acc.feed(&delta(0, "b", "tool_one", "{\"y\":2}"));
         let calls = acc.materialize();
-        assert_eq!(calls.len(), 2, "\u{62f}\u{648} \u{641}\u{631}\u{627}\u{62e}\u{648}\u{627}\u{646}\u{6cc} \u{645}\u{648}\u{627}\u{632}\u{6cc}\u{650} \u{6cc}\u{6a9} \u{627}\u{628}\u{632}\u{627}\u{631} \u{628}\u{627}\u{6cc}\u{62f} \u{62c}\u{62f}\u{627} \u{634}\u{648}\u{646}\u{62f}");
+        assert_eq!(
+            calls.len(),
+            2,
+            "\u{62f}\u{648} \u{641}\u{631}\u{627}\u{62e}\u{648}\u{627}\u{646}\u{6cc} \u{645}\u{648}\u{627}\u{632}\u{6cc}\u{650} \u{6cc}\u{6a9} \u{627}\u{628}\u{632}\u{627}\u{631} \u{628}\u{627}\u{6cc}\u{62f} \u{62c}\u{62f}\u{627} \u{634}\u{648}\u{646}\u{62f}"
+        );
         assert_eq!(calls[0].id, "a");
         assert_eq!(calls[1].id, "b");
         assert_eq!(calls[0].arguments, "{\"x\":1}");
@@ -399,8 +410,14 @@ mod tests {
         acc.feed(&delta(0, "id-2", "", "\"\u{633}\u{644}\u{627}\u{645}\"}"));
         let calls = acc.materialize();
         assert_eq!(calls.len(), 1);
-        assert_eq!(calls[0].id, "id-2", "\u{622}\u{62e}\u{631}\u{6cc}\u{646} \u{634}\u{646}\u{627}\u{633}\u{647} \u{628}\u{631}\u{646}\u{62f}\u{647} \u{627}\u{633}\u{62a}");
-        assert_eq!(calls[0].arguments, "{\"content\":\"\u{633}\u{644}\u{627}\u{645}\"}");
+        assert_eq!(
+            calls[0].id, "id-2",
+            "\u{622}\u{62e}\u{631}\u{6cc}\u{646} \u{634}\u{646}\u{627}\u{633}\u{647} \u{628}\u{631}\u{646}\u{62f}\u{647} \u{627}\u{633}\u{62a}"
+        );
+        assert_eq!(
+            calls[0].arguments,
+            "{\"content\":\"\u{633}\u{644}\u{627}\u{645}\"}"
+        );
     }
 
     /// Bracket depth inside strings does not count — a `}` inside a string value does not close the slot.
@@ -412,7 +429,11 @@ mod tests {
         // Second delta with the same tool name: since the arguments are still open, it continues the same call
         acc.feed(&delta(0, "y", "echo", r#""}"#));
         let calls = acc.materialize();
-        assert_eq!(calls.len(), 1, "\u{622}\u{6a9}\u{648}\u{644}\u{627}\u{62f}\u{650} \u{62f}\u{627}\u{62e}\u{644} \u{631}\u{634}\u{62a}\u{647} \u{646}\u{628}\u{627}\u{6cc}\u{62f} \u{641}\u{631}\u{627}\u{62e}\u{648}\u{627}\u{646}\u{6cc} \u{631}\u{627} \u{628}\u{628}\u{646}\u{62f}\u{62f}");
+        assert_eq!(
+            calls.len(),
+            1,
+            "\u{622}\u{6a9}\u{648}\u{644}\u{627}\u{62f}\u{650} \u{62f}\u{627}\u{62e}\u{644} \u{631}\u{634}\u{62a}\u{647} \u{646}\u{628}\u{627}\u{6cc}\u{62f} \u{641}\u{631}\u{627}\u{62e}\u{648}\u{627}\u{646}\u{6cc} \u{631}\u{627} \u{628}\u{628}\u{646}\u{62f}\u{62f}"
+        );
         assert_eq!(calls[0].arguments, r#"{"text":"}"}"#);
     }
 
@@ -430,11 +451,24 @@ mod tests {
     fn unnamed_index_streams_argument_fragments() {
         let mut acc = ToolCallStreamAccumulator::new();
         acc.feed(&delta(0, "c", "search", "{\"q\": \""));
-        acc.feed(&ToolCallDelta { index: None, id: None, name: None, arguments: Some("\u{6a9}\u{6cc}\u{627}\u{646}".into()) });
-        acc.feed(&ToolCallDelta { index: None, id: None, name: None, arguments: Some("\"}".into()) });
+        acc.feed(&ToolCallDelta {
+            index: None,
+            id: None,
+            name: None,
+            arguments: Some("\u{6a9}\u{6cc}\u{627}\u{646}".into()),
+        });
+        acc.feed(&ToolCallDelta {
+            index: None,
+            id: None,
+            name: None,
+            arguments: Some("\"}".into()),
+        });
         let calls = acc.materialize();
         assert_eq!(calls.len(), 1);
-        assert_eq!(calls[0].arguments, "{\"q\": \"\u{6a9}\u{6cc}\u{627}\u{646}\"}");
+        assert_eq!(
+            calls[0].arguments,
+            "{\"q\": \"\u{6a9}\u{6cc}\u{627}\u{646}\"}"
+        );
     }
 
     /// A numeric id (Poolside) comes through as a string.
@@ -464,8 +498,7 @@ mod tests {
     /// Multiple parallel blocks in one reply — all are extracted in order.
     #[test]
     fn extracts_multiple_parallel_calls_in_order() {
-        let text = "<tool_call>{\"name\": \"a\", \"arguments\": {\"i\": 1}}</tool_call>"
-            .to_owned()
+        let text = "<tool_call>{\"name\": \"a\", \"arguments\": {\"i\": 1}}</tool_call>".to_owned()
             + "\u{645}\u{6cc}\u{627}\u{646}‌\u{645}\u{62a}\u{646}\u{650} \u{62a}\u{62d}\u{644}\u{6cc}\u{644} \u{645}\u{62f}\u{644}"
             + "<tool_call>{\"name\": \"b\", \"arguments\": {\"i\": 2}}</tool_call>";
         let calls = extract_xml_tool_calls(&text);
@@ -477,7 +510,8 @@ mod tests {
     /// Lenient fallback: trailing comma + a single-quoted key.
     #[test]
     fn lenient_fallback_handles_trailing_comma_and_single_quotes() {
-        let text = "<tool_call>{'name': 'wallet_balance', 'arguments': {'addr': 'x', }}</tool_call>";
+        let text =
+            "<tool_call>{'name': 'wallet_balance', 'arguments': {'addr': 'x', }}</tool_call>";
         let calls = extract_xml_tool_calls(text);
         assert_eq!(calls.len(), 1);
         assert_eq!(calls[0].name, "wallet_balance");
@@ -498,13 +532,23 @@ mod tests {
     fn broken_blocks_are_skipped_stream_safe() {
         let bad = "<tool_call>{\"name\": } NOPE</tool_call>";
         assert_eq!(extract_xml_tool_calls(bad), [] as [_; 0]);
-        let mixed = format!("{bad}<tool_call>{{\"name\": \"ok\", \"arguments\": {{}}}}</tool_call>");
+        let mixed =
+            format!("{bad}<tool_call>{{\"name\": \"ok\", \"arguments\": {{}}}}</tool_call>");
         let calls = extract_xml_tool_calls(&mixed);
-        assert_eq!(calls.len(), 1, "\u{628}\u{644}\u{648}\u{6a9}\u{650} \u{62e}\u{631}\u{627}\u{628} \u{628}\u{644}\u{648}\u{6a9}\u{650} \u{633}\u{627}\u{644}\u{645} \u{631}\u{627} \u{646}\u{645}\u{6cc}‌\u{6a9}\u{634}\u{62f}");
+        assert_eq!(
+            calls.len(),
+            1,
+            "\u{628}\u{644}\u{648}\u{6a9}\u{650} \u{62e}\u{631}\u{627}\u{628} \u{628}\u{644}\u{648}\u{6a9}\u{650} \u{633}\u{627}\u{644}\u{645} \u{631}\u{627} \u{646}\u{645}\u{6cc}‌\u{6a9}\u{634}\u{62f}"
+        );
         assert_eq!(calls[0].name, "ok");
         // Unfinished stream: the tag is not closed → none
         assert_eq!(extract_xml_tool_calls("{\"name\": \"x\""), [] as [_; 0]);
         // Plain text without tags → none
-        assert_eq!(extract_xml_tool_calls("\u{67e}\u{627}\u{633}\u{62e} \u{633}\u{627}\u{62f}\u{647}\u{654} \u{628}\u{62f}\u{648}\u{646} \u{627}\u{628}\u{632}\u{627}\u{631}"), [] as [_; 0]);
+        assert_eq!(
+            extract_xml_tool_calls(
+                "\u{67e}\u{627}\u{633}\u{62e} \u{633}\u{627}\u{62f}\u{647}\u{654} \u{628}\u{62f}\u{648}\u{646} \u{627}\u{628}\u{632}\u{627}\u{631}"
+            ),
+            [] as [_; 0]
+        );
     }
 }

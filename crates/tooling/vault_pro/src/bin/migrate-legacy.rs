@@ -14,14 +14,20 @@ use std::process::ExitCode;
 
 fn arg_of(name: &str) -> Option<String> {
     let args: Vec<String> = std::env::args().collect();
-    args.iter().position(|a| a == name).and_then(|i| args.get(i + 1).cloned())
+    args.iter()
+        .position(|a| a == name)
+        .and_then(|i| args.get(i + 1).cloned())
 }
 
 async fn migrate(legacy_path: &str, target: &str, dry_run: bool) -> anyhow::Result<()> {
     use anyhow::Context;
-    let store = dropagentx_db::V3Store::connect(target).await.context("open target store")?;
+    let store = dropagentx_db::V3Store::connect(target)
+        .await
+        .context("open target store")?;
     store.migrate().await.context("run schema migrations")?;
-    let snapshot = dropagentx_db::read_legacy(legacy_path).await.context("read legacy db")?;
+    let snapshot = dropagentx_db::read_legacy(legacy_path)
+        .await
+        .context("read legacy db")?;
     let source = std::path::Path::new(legacy_path)
         .file_name()
         .map(|s| s.to_string_lossy().to_string())
@@ -59,7 +65,10 @@ async fn main() -> ExitCode {
         },
     };
     println!("[migrate] legacy = {legacy_path}");
-    println!("[migrate] target = {target}{}", if dry_run { " (dry-run)" } else { "" });
+    println!(
+        "[migrate] target = {target}{}",
+        if dry_run { " (dry-run)" } else { "" }
+    );
     match migrate(&legacy_path, &target, dry_run).await {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {

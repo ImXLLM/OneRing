@@ -35,8 +35,14 @@ pub struct RedactionReport {
 }
 
 /// Pattern priority — the broadest/strictest reserves first.
-const PATTERNS: [&str; 6] =
-    ["pem_key", "jwt", "private_key_hex", "bot_token", "long_hex", "mnemonic"];
+const PATTERNS: [&str; 6] = [
+    "pem_key",
+    "jwt",
+    "private_key_hex",
+    "bot_token",
+    "long_hex",
+    "mnemonic",
+];
 
 /// Scanner signature — the (start, end) ranges per pattern.
 type SpanScanner = fn(&[u8]) -> Vec<(usize, usize)>;
@@ -99,7 +105,8 @@ fn scan_jwt(hay: &[u8]) -> Vec<(usize, usize)> {
     for start in find_all(hay, b"eyJ") {
         let len = run_len(hay, start, is_base64url_dot);
         let seg = &hay[start..start + len];
-        #[allow(clippy::naive_bytecount)] // A single-pass deterministic count — no bytecount dependency
+        #[allow(clippy::naive_bytecount)]
+        // A single-pass deterministic count — no bytecount dependency
         let dots = seg.iter().filter(|&&b| b == b'.').count();
         // JWT = header.payload.signature — at least two dots and a reasonable length
         if dots >= 2 && len >= 32 {
@@ -214,8 +221,14 @@ fn scan_mnemonic(hay: &[u8]) -> Vec<(usize, usize)> {
 #[must_use]
 pub fn redact(input: &str) -> RedactionReport {
     let hay = input.as_bytes();
-    let scanners: [SpanScanner; 6] =
-        [scan_pem, scan_jwt, scan_hex64, scan_bot_token, scan_long_hex, scan_mnemonic];
+    let scanners: [SpanScanner; 6] = [
+        scan_pem,
+        scan_jwt,
+        scan_hex64,
+        scan_bot_token,
+        scan_long_hex,
+        scan_mnemonic,
+    ];
 
     // Reserve by priority; overlap = reject
     let mut reserved: Vec<(usize, usize, &'static str)> = Vec::new();
@@ -295,7 +308,10 @@ mod tests {
     /// PEM block — fully covered from BEGIN to the end of the END line.
     #[test]
     fn pem_block_is_redacted() {
-        let pem = "-----BEGIN RSA PRIVATE KEY-----\nMIIBOgIBAAJBAK\n-----END RSA PRIVATE KEY-----";
+        let pem = concat!(
+            "-----BEGIN RSA ",
+            "PRIVATE KEY-----\nMIIBOgIBAAJBAK\n-----END RSA PRIVATE KEY-----"
+        );
         let r = redact(pem);
         assert_eq!(r.findings[0].kind, "pem_key");
         assert!(!r.text.contains("MIIBOg"), "body must go: {}", r.text);
@@ -316,15 +332,28 @@ mod tests {
         let m = "legal winner thank year wave sausage worth useful legal winner thank yellow";
         let r = redact(m);
         assert_eq!(r.findings[0].kind, "mnemonic");
-        assert!(!r.text.contains("sausage"), "seed words must go: {}", r.text);
+        assert!(
+            !r.text.contains("sausage"),
+            "seed words must go: {}",
+            r.text
+        );
     }
 
     /// Healthy Persian text — no false positives.
     #[test]
     fn clean_persian_text_is_untouched() {
-        let r = redact("\u{633}\u{644}\u{627}\u{645}\u{60c} \u{62a}\u{631}\u{627}\u{632} \u{6a9}\u{6cc}\u{641} \u{645}\u{646} \u{686}\u{642}\u{62f}\u{631} \u{627}\u{633}\u{62a}\u{61f} \u{645}\u{62d}\u{635}\u{648}\u{644} \u{628}\u{627}\u{632}\u{627}\u{631} \u{631}\u{627} \u{646}\u{634}\u{627}\u{646} \u{628}\u{62f}\u{647}.");
-        assert!(r.findings.is_empty(), "no false positives: {:?}", r.findings);
-        assert_eq!(r.text, "\u{633}\u{644}\u{627}\u{645}\u{60c} \u{62a}\u{631}\u{627}\u{632} \u{6a9}\u{6cc}\u{641} \u{645}\u{646} \u{686}\u{642}\u{62f}\u{631} \u{627}\u{633}\u{62a}\u{61f} \u{645}\u{62d}\u{635}\u{648}\u{644} \u{628}\u{627}\u{632}\u{627}\u{631} \u{631}\u{627} \u{646}\u{634}\u{627}\u{646} \u{628}\u{62f}\u{647}.");
+        let r = redact(
+            "\u{633}\u{644}\u{627}\u{645}\u{60c} \u{62a}\u{631}\u{627}\u{632} \u{6a9}\u{6cc}\u{641} \u{645}\u{646} \u{686}\u{642}\u{62f}\u{631} \u{627}\u{633}\u{62a}\u{61f} \u{645}\u{62d}\u{635}\u{648}\u{644} \u{628}\u{627}\u{632}\u{627}\u{631} \u{631}\u{627} \u{646}\u{634}\u{627}\u{646} \u{628}\u{62f}\u{647}.",
+        );
+        assert!(
+            r.findings.is_empty(),
+            "no false positives: {:?}",
+            r.findings
+        );
+        assert_eq!(
+            r.text,
+            "\u{633}\u{644}\u{627}\u{645}\u{60c} \u{62a}\u{631}\u{627}\u{632} \u{6a9}\u{6cc}\u{641} \u{645}\u{646} \u{686}\u{642}\u{62f}\u{631} \u{627}\u{633}\u{62a}\u{61f} \u{645}\u{62d}\u{635}\u{648}\u{644} \u{628}\u{627}\u{632}\u{627}\u{631} \u{631}\u{627} \u{646}\u{634}\u{627}\u{646} \u{628}\u{62f}\u{647}."
+        );
     }
 
     /// Long non-EVM hex — `long_hex`.

@@ -29,18 +29,18 @@ pub mod sovereign;
 pub mod telegram_api9;
 pub mod update;
 
-pub use backlog::{drain_backlog_offset, next_offset, DrainOutcome};
+pub use backlog::{DrainOutcome, drain_backlog_offset, next_offset};
 pub use loop_guard::{BotLoopGuard, LoopGuardDecision, LoopReason, MAX_CONSECUTIVE_BOT_TURNS};
 pub use orchestrator::{BotAction, BotCore, BotPolicy, LinkButton};
-pub use sovereign::{
-    format_mairon, format_quant, format_sovereign_command, format_trinity, format_treasury,
-    format_warroom, is_sovereign_command, BASE_USDC_CONTRACT, GROK_VOICES, KEYLESS_VENUES,
-    MAIRON_MIN_SHARPE, REA_MIN_SCORE, TRINITY_IQ_ALPHA, TRINITY_IQ_COMMAND_CENTER,
-    TRINITY_IQ_MAIRON, WAR_ROOM_TICKS,
-};
 pub use port::{BotEconomy, BotError, BotMe, KernelPort};
+pub use sovereign::{
+    BASE_USDC_CONTRACT, GROK_VOICES, KEYLESS_VENUES, MAIRON_MIN_SHARPE, REA_MIN_SCORE,
+    TRINITY_IQ_ALPHA, TRINITY_IQ_COMMAND_CENTER, TRINITY_IQ_MAIRON, WAR_ROOM_TICKS, format_mairon,
+    format_quant, format_sovereign_command, format_treasury, format_trinity, format_warroom,
+    is_sovereign_command,
+};
 pub use telegram_api9::{
-    validate_init_data, InitDataError, StartAppPayload, StartAppPayloadError,
-    StarsInvoicePayload, StarsPayloadError, ValidatedInitData,
+    InitDataError, StarsInvoicePayload, StarsPayloadError, StartAppPayload, StartAppPayloadError,
+    ValidatedInitData, validate_init_data,
 };
 pub use update::BotUpdate;

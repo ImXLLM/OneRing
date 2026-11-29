@@ -437,9 +437,7 @@ trait AsciiAlphaFirst {
 
 impl AsciiAlphaFirst for str {
     fn is_ascii_alphabetic_first(&self) -> bool {
-        self.chars()
-            .next()
-            .is_some_and(|c| c.is_ascii_alphabetic())
+        self.chars().next().is_some_and(|c| c.is_ascii_alphabetic())
     }
 }
 
@@ -579,7 +577,10 @@ impl TimeTravelLedger {
     /// # Errors
     /// [`TimeTravelError::InvalidStateJson`] for invalid JSON or a SHA-256 mismatch;
     /// [`TimeTravelError::UnknownCheckpoint`] for a missing parent.
-    pub fn ingest_checkpoint(&mut self, checkpoint: AgentStateCheckpoint) -> Result<(), TimeTravelError> {
+    pub fn ingest_checkpoint(
+        &mut self,
+        checkpoint: AgentStateCheckpoint,
+    ) -> Result<(), TimeTravelError> {
         if serde_json::from_str::<serde_json::Value>(&checkpoint.state_json).is_err() {
             return Err(TimeTravelError::InvalidStateJson {
                 reason: "state is not valid JSON".to_owned(),
@@ -744,7 +745,10 @@ impl std::fmt::Display for DagError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::DuplicateNodeId { node_id } => write!(f, "duplicate node id: {node_id}"),
-            Self::UnknownDependency { node_id, dependency } => {
+            Self::UnknownDependency {
+                node_id,
+                dependency,
+            } => {
                 write!(f, "node {node_id} depends on unknown node {dependency}")
             }
             Self::CycleDetected { cycle_nodes } => {
@@ -842,7 +846,8 @@ impl DynamicWorkflowDagEngine {
                 });
             }
         }
-        let mut indegree: std::collections::BTreeMap<&str, usize> = std::collections::BTreeMap::new();
+        let mut indegree: std::collections::BTreeMap<&str, usize> =
+            std::collections::BTreeMap::new();
         let mut dependents: std::collections::BTreeMap<&str, Vec<&str>> =
             std::collections::BTreeMap::new();
         for node in &spec.nodes {
@@ -861,7 +866,10 @@ impl DynamicWorkflowDagEngine {
                     });
                 }
                 *indegree.entry(node.id.as_str()).or_insert(0) += 1;
-                dependents.entry(dep.as_str()).or_default().push(node.id.as_str());
+                dependents
+                    .entry(dep.as_str())
+                    .or_default()
+                    .push(node.id.as_str());
             }
         }
         let mut ready: BTreeSet<&str> = indegree
@@ -1059,8 +1067,9 @@ pub fn mcp_tool_descriptors() -> Vec<McpToolDescriptor> {
         },
         McpToolDescriptor {
             name: "vibe_quant".to_owned(),
-            description: "Causal Vibe-Trading quant engine (strictly-causal backtest, SHA-256 claim ledger)"
-                .to_owned(),
+            description:
+                "Causal Vibe-Trading quant engine (strictly-causal backtest, SHA-256 claim ledger)"
+                    .to_owned(),
             input_schema: serde_json::json!({
                 "type": "object",
                 "properties": { "strategy": { "type": "string" } },
@@ -1069,8 +1078,9 @@ pub fn mcp_tool_descriptors() -> Vec<McpToolDescriptor> {
         },
         McpToolDescriptor {
             name: "base_treasury".to_owned(),
-            description: "Day-1 4-stream Base L2 treasury settlement (zero-sum verified, chain 8453)"
-                .to_owned(),
+            description:
+                "Day-1 4-stream Base L2 treasury settlement (zero-sum verified, chain 8453)"
+                    .to_owned(),
             input_schema: serde_json::json!({
                 "type": "object",
                 "properties": { "gross_micros": { "type": "integer" } },
@@ -1146,7 +1156,12 @@ pub fn execute_mcp_tool_call(req: &McpJsonRpcRequest) -> McpJsonRpcResponse {
         "tools/list" => McpJsonRpcResponse {
             jsonrpc: "2.0".to_owned(),
             id: id.clone(),
-            result: Some(build_mcp_tools_list_response(id.as_ref()).get("result").cloned().unwrap_or_default()),
+            result: Some(
+                build_mcp_tools_list_response(id.as_ref())
+                    .get("result")
+                    .cloned()
+                    .unwrap_or_default(),
+            ),
             error: None,
         },
         "tools/call" => {
@@ -1579,12 +1594,16 @@ mod tests {
     #[test]
     fn surgical_patch_exact_and_whitespace_normalized_modes() {
         // exact block
-        let exact_patch = "<<<<<<< SEARCH\n    let a = 1;\n=======\n    let a = 41;\n>>>>>>> REPLACE\n";
+        let exact_patch =
+            "<<<<<<< SEARCH\n    let a = 1;\n=======\n    let a = 41;\n>>>>>>> REPLACE\n";
         let out = apply_search_replace_blocks(SAMPLE, exact_patch).expect("exact patch");
         assert_eq!(out.hunks_applied, 1);
         assert_eq!(out.mode, PatchMatchMode::Exact);
         assert!(out.patched_source.contains("let a = 41;"));
-        assert!(out.patched_source.contains("let b = 2;"), "rest untouched — zero full-file regeneration");
+        assert!(
+            out.patched_source.contains("let b = 2;"),
+            "rest untouched — zero full-file regeneration"
+        );
         assert_ne!(out.before_sha256, out.after_sha256);
         assert_eq!(out.before_sha256, sha256_hex(SAMPLE));
 
@@ -1636,15 +1655,29 @@ mod tests {
         assert_eq!(bundle.message_type, "KIA_DOM_INSPECT");
         // instrumented tags: html + body + div + button = 4 (doctype no)
         assert_eq!(bundle.node_count, 4);
-        assert!(bundle.instrumented_html.contains("data-kia-node-id=\"kia-node-1\""));
-        assert!(bundle.instrumented_html.contains("data-kia-node-id=\"kia-node-4\""));
-        assert!(bundle.instrumented_html.contains("window.parent.postMessage"));
+        assert!(
+            bundle
+                .instrumented_html
+                .contains("data-kia-node-id=\"kia-node-1\"")
+        );
+        assert!(
+            bundle
+                .instrumented_html
+                .contains("data-kia-node-id=\"kia-node-4\"")
+        );
+        assert!(
+            bundle
+                .instrumented_html
+                .contains("window.parent.postMessage")
+        );
         assert!(bundle.instrumented_html.contains("KIA_DOM_INSPECT"));
         assert!(bundle.instrumented_html.contains("boundingRect"));
         assert!(bundle.instrumented_html.contains("textPreview"));
         // script injected before </body> — the document remains valid
         let lower = bundle.instrumented_html.to_ascii_lowercase();
-        let script_pos = lower.find("<script data-kia-inspector").expect("script injected");
+        let script_pos = lower
+            .find("<script data-kia-inspector")
+            .expect("script injected");
         let body_pos = lower.rfind("</body>").expect("body close kept");
         assert!(script_pos < body_pos);
         assert!(bundle.inspector_script_bytes > 0);
@@ -1655,12 +1688,20 @@ mod tests {
         let html = "<html><body><main data-kia-node-id=\"custom-1\">x</main></body></html>";
         let bundle = build_live_sandbox_inspector_bundle(html, "en");
         assert_eq!(bundle.node_count, 3);
-        assert!(bundle.instrumented_html.contains("data-kia-node-id=\"custom-1\""), "existing attr untouched");
+        assert!(
+            bundle
+                .instrumented_html
+                .contains("data-kia-node-id=\"custom-1\""),
+            "existing attr untouched"
+        );
         assert!(
             !bundle.instrumented_html.contains("kia-node-3"),
             "main must keep its custom attr — not re-numbered"
         );
-        assert!(bundle.instrumented_html.contains("kia-node-1"), "html/body still instrumented");
+        assert!(
+            bundle.instrumented_html.contains("kia-node-1"),
+            "html/body still instrumented"
+        );
         assert!(bundle.instrumented_html.contains("'en'"));
     }
 
@@ -1670,7 +1711,14 @@ mod tests {
     fn time_travel_records_rewinds_and_forks_without_replay() {
         let mut ledger = TimeTravelLedger::new();
         let c0 = ledger
-            .record_checkpoint("wf-1", 0, "Alpha", r#"{"step":0,"goal":"ship"}"#, 1_000, None)
+            .record_checkpoint(
+                "wf-1",
+                0,
+                "Alpha",
+                r#"{"step":0,"goal":"ship"}"#,
+                1_000,
+                None,
+            )
             .expect("root");
         let c1 = ledger
             .record_checkpoint(
@@ -1683,7 +1731,14 @@ mod tests {
             )
             .expect("step 1");
         let c2 = ledger
-            .record_checkpoint("wf-1", 2, "Mairon", r#"{"step":2,"score":92}"#, 3_000, Some(&c1.checkpoint_id))
+            .record_checkpoint(
+                "wf-1",
+                2,
+                "Mairon",
+                r#"{"step":2,"score":92}"#,
+                3_000,
+                Some(&c1.checkpoint_id),
+            )
             .expect("step 2");
         assert_eq!(ledger.len(), 3);
         // time travel back to step 0 — without re-execution
@@ -1695,8 +1750,14 @@ mod tests {
         let fork = ledger
             .fork_from_checkpoint(&c0.checkpoint_id, r#"{"goal":"pivot","branched":true}"#)
             .expect("fork");
-        assert_eq!(fork.parent_checkpoint_id.as_deref(), Some(c0.checkpoint_id.as_str()));
-        assert_eq!(fork.step_index, 1, "fork continues from the historical step");
+        assert_eq!(
+            fork.parent_checkpoint_id.as_deref(),
+            Some(c0.checkpoint_id.as_str())
+        );
+        assert_eq!(
+            fork.step_index, 1,
+            "fork continues from the historical step"
+        );
         let state: serde_json::Value = serde_json::from_str(&fork.state_json).expect("merged");
         assert_eq!(state["goal"], "pivot");
         assert_eq!(state["step"], 0, "unmentioned keys stay from base");
@@ -1779,8 +1840,16 @@ mod tests {
         let mut spec2 = spec.clone();
         spec2.nodes[1].payload_json = r#"{"node":"llm","v":2}"#.to_owned();
         let out2 = DynamicWorkflowDagEngine::execute(&spec2).expect("run 3");
-        let h1 = outcome.node_results.iter().find(|r| r.node_id == "llm").expect("llm");
-        let h2 = out2.node_results.iter().find(|r| r.node_id == "llm").expect("llm");
+        let h1 = outcome
+            .node_results
+            .iter()
+            .find(|r| r.node_id == "llm")
+            .expect("llm");
+        let h2 = out2
+            .node_results
+            .iter()
+            .find(|r| r.node_id == "llm")
+            .expect("llm");
         assert_ne!(h1.output_sha256, h2.output_sha256);
     }
 
@@ -1822,10 +1891,15 @@ mod tests {
         };
         assert_eq!(
             DynamicWorkflowDagEngine::topo_sort(&dup),
-            Err(DagError::DuplicateNodeId { node_id: "a".to_owned() })
+            Err(DagError::DuplicateNodeId {
+                node_id: "a".to_owned()
+            })
         );
         // empty DAG
-        let empty = WorkflowDagSpec { workflow_id: "wf-e".to_owned(), nodes: vec![] };
+        let empty = WorkflowDagSpec {
+            workflow_id: "wf-e".to_owned(),
+            nodes: vec![],
+        };
         assert_eq!(
             DynamicWorkflowDagEngine::topo_sort(&empty),
             Err(DagError::EmptyDag)
@@ -1887,7 +1961,10 @@ mod tests {
         let res = execute_mcp_tool_call(&init);
         assert!(res.error.is_none());
         assert_eq!(res.jsonrpc, "2.0");
-        assert_eq!(res.result.as_ref().expect("result")["protocolVersion"], "2024-11-05");
+        assert_eq!(
+            res.result.as_ref().expect("result")["protocolVersion"],
+            "2024-11-05"
+        );
 
         let list = McpJsonRpcRequest {
             jsonrpc: "2.0".to_owned(),
@@ -1898,7 +1975,10 @@ mod tests {
         let res = execute_mcp_tool_call(&list);
         assert!(res.error.is_none());
         assert_eq!(
-            res.result.as_ref().expect("tools")["tools"].as_array().expect("arr").len(),
+            res.result.as_ref().expect("tools")["tools"]
+                .as_array()
+                .expect("arr")
+                .len(),
             5
         );
 
@@ -1953,7 +2033,8 @@ fn adds() { assert_eq!(add(2, 3), 5); }
 
     #[test]
     fn swe_loop_passes_clean_artifact_and_seals() {
-        let out = run_swe_verify_repair_loop("add two numbers", SweLanguage::Rust, CLEAN_RUST, 3, None);
+        let out =
+            run_swe_verify_repair_loop("add two numbers", SweLanguage::Rust, CLEAN_RUST, 3, None);
         assert!(out.verified);
         assert_eq!(out.attempts_used, 1);
         assert_eq!(out.repair_prompts_issued, 0);
@@ -1972,8 +2053,14 @@ fn adds() { assert_eq!(add(2, 3), 5); }
         let broken = "fn f() { let x = [1, 2;\n";
         let fixed = CLEAN_RUST;
         let hook = |attempt: u32, prompt: &str| -> Option<String> {
-            assert!(prompt.contains("REPAIR ROUND"), "structured prompt: {prompt}");
-            assert!(prompt.contains("delimiter imbalance"), "diagnostics fed: {prompt}");
+            assert!(
+                prompt.contains("REPAIR ROUND"),
+                "structured prompt: {prompt}"
+            );
+            assert!(
+                prompt.contains("delimiter imbalance"),
+                "diagnostics fed: {prompt}"
+            );
             assert_eq!(attempt, 1, "first repair round");
             Some(fixed.to_owned())
         };
@@ -1987,7 +2074,11 @@ fn adds() { assert_eq!(add(2, 3), 5); }
         assert!(out.verified, "self-healed");
         assert_eq!(out.attempts_used, 2);
         assert_eq!(out.repair_prompts_issued, 1);
-        assert!(out.rea_score >= MAIRON_SEAL_MIN_REA, "healed artifact seals: {}", out.rea_score);
+        assert!(
+            out.rea_score >= MAIRON_SEAL_MIN_REA,
+            "healed artifact seals: {}",
+            out.rea_score
+        );
         assert!(out.seal.is_some());
         // the last round's findings are empty (a healthy artifact)
         assert_eq!(out.diagnostics.len(), 0);
@@ -2029,13 +2120,17 @@ fn adds() { assert_eq!(add(2, 3), 5); }
             step_index: 0,
             agent_role: "Alpha".to_owned(),
             state_json: r#"{"step":0,"goal":"ship"}"#.to_owned(),
-            state_sha256: "fa3ede6527904d0d349447a5db5b5c2c7b078abc6cf672a19bf681b17190dc70".to_owned(),
+            state_sha256: "fa3ede6527904d0d349447a5db5b5c2c7b078abc6cf672a19bf681b17190dc70"
+                .to_owned(),
             created_at_ms: 42,
         };
         ledger.ingest_checkpoint(row.clone()).expect("clean row");
         assert_eq!(ledger.len(), 1);
         assert_eq!(
-            ledger.rewind_to("ckpt:wf-db:0:root").expect("by external id").created_at_ms,
+            ledger
+                .rewind_to("ckpt:wf-db:0:root")
+                .expect("by external id")
+                .created_at_ms,
             42
         );
         // sha tampering → rejected
@@ -2064,7 +2159,10 @@ fn adds() { assert_eq!(add(2, 3), 5); }
         let fork = ledger
             .fork_from_checkpoint("ckpt:wf-db:0:root", r#"{"goal":"pivot"}"#)
             .expect("fork from ingested");
-        assert_eq!(fork.parent_checkpoint_id.as_deref(), Some("ckpt:wf-db:0:root"));
+        assert_eq!(
+            fork.parent_checkpoint_id.as_deref(),
+            Some("ckpt:wf-db:0:root")
+        );
         assert_eq!(ledger.len(), 2);
     }
 }

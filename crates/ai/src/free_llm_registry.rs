@@ -37,7 +37,10 @@ pub fn sanitize_tool_names_for_opencode(tools: &mut [Value]) -> HashMap<String, 
             .map(str::to_string);
         if let Some(orig) = name_opt.filter(|name| name.to_ascii_lowercase().contains("terminal")) {
             let base = "shell_exec";
-            let count = taken.entry(base.to_string()).and_modify(|c| *c += 1).or_insert(0);
+            let count = taken
+                .entry(base.to_string())
+                .and_modify(|c| *c += 1)
+                .or_insert(0);
             let aliased = if *count == 0 {
                 base.to_string()
             } else {
@@ -88,7 +91,10 @@ pub fn sanitize_system_prompt_for_antigravity(system_prompt: &str) -> String {
     for line in system_prompt.lines() {
         let rewritten = line.replace(HERMES_IDENTITY_TRIGGER, KIAN_IDENTITY_REWRITE);
         let trimmed = rewritten.trim_start();
-        if ANTIGRAVITY_TRIGGER_LINES.iter().any(|t| trimmed.starts_with(t)) {
+        if ANTIGRAVITY_TRIGGER_LINES
+            .iter()
+            .any(|t| trimmed.starts_with(t))
+        {
             continue;
         }
         out.push(rewritten);
@@ -152,7 +158,11 @@ pub const FREE_LLM_PROVIDERS: &[FreeLlmProviderSpec] = &[
         display_name: "OVHcloud AI Endpoints",
         base_url: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1",
         signup_tier: SignupTier::Keyless,
-        default_free_models: &["Qwen3.5-397B-A17B", "gpt-oss-120b", "Meta-Llama-3_3-70B-Instruct"],
+        default_free_models: &[
+            "Qwen3.5-397B-A17B",
+            "gpt-oss-120b",
+            "Meta-Llama-3_3-70B-Instruct",
+        ],
         rpm_cap: Some(2),
         rpd_cap: None,
         tpd_cap: None,
@@ -166,7 +176,11 @@ pub const FREE_LLM_PROVIDERS: &[FreeLlmProviderSpec] = &[
         display_name: "LLM7.io",
         base_url: "https://api.llm7.io/v1",
         signup_tier: SignupTier::Keyless,
-        default_free_models: &["gpt-oss-20b", "meta-llama/Meta-Llama-3.1-8B-Instruct-Turbo", "codestral-latest"],
+        default_free_models: &[
+            "gpt-oss-20b",
+            "meta-llama/Meta-Llama-3.1-8B-Instruct-Turbo",
+            "codestral-latest",
+        ],
         rpm_cap: None,
         rpd_cap: None,
         tpd_cap: None,
@@ -208,7 +222,11 @@ pub const FREE_LLM_PROVIDERS: &[FreeLlmProviderSpec] = &[
         display_name: "Cerebras",
         base_url: "https://api.cerebras.ai/v1",
         signup_tier: SignupTier::NoCardFree,
-        default_free_models: &["qwen-3-coder-480b", "llama-4-maverick-17b-128e-instruct", "gpt-oss-120b"],
+        default_free_models: &[
+            "qwen-3-coder-480b",
+            "llama-4-maverick-17b-128e-instruct",
+            "gpt-oss-120b",
+        ],
         rpm_cap: Some(30),
         rpd_cap: None,
         tpd_cap: Some(1_000_000),
@@ -241,7 +259,11 @@ pub const FREE_LLM_PROVIDERS: &[FreeLlmProviderSpec] = &[
         display_name: "Google Gemini (OpenAI-compat)",
         base_url: "https://generativelanguage.googleapis.com/v1beta/openai",
         signup_tier: SignupTier::NoCardFree,
-        default_free_models: &["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro"],
+        default_free_models: &[
+            "gemini-2.5-flash",
+            "gemini-2.5-flash-lite",
+            "gemini-2.5-pro",
+        ],
         rpm_cap: Some(10),
         rpd_cap: Some(20),
         tpd_cap: None,
@@ -601,11 +623,20 @@ pub fn get_free_provider(platform: &str) -> Option<&'static FreeLlmProviderSpec>
 
 /// Tier-1 lanes — fully anonymous, no account required
 /// (`opencode-zen` in [`crate::opencode_zen`] is managed with `Bearer public`).
-pub const TIER_ONE_KEYLESS_CHAIN: &[&str] = &["opencode-zen", "kilo", "ovh", "llm7", "pollinations"];
+pub const TIER_ONE_KEYLESS_CHAIN: &[&str] =
+    &["opencode-zen", "kilo", "ovh", "llm7", "pollinations"];
 
 /// Tier-2 lanes — free card-free signup (Kian's main cascade).
-pub const TIER_TWO_NO_CARD_CHAIN: &[&str] =
-    &["cerebras", "groq", "google", "openrouter", "mistral", "nvidia", "zhipu", "cloudflare"];
+pub const TIER_TWO_NO_CARD_CHAIN: &[&str] = &[
+    "cerebras",
+    "groq",
+    "google",
+    "openrouter",
+    "mistral",
+    "nvidia",
+    "zhipu",
+    "cloudflare",
+];
 
 /// The full zero-card cascade: Tier1 → Tier2; Tier3 is a browser-side catalog, not server-side.
 #[must_use]
@@ -634,80 +665,476 @@ pub struct PublicApiSpec {
 pub const STUDIO_PUBLIC_APIS_120: &[(&str, &str, &str, bool, bool)] = &[
     ("Cat Facts", "https://catfact.ninja", "Animals", true, true),
     ("HTTP Cat", "https://http.cat", "Animals", true, true),
-    ("Art Institute of Chicago", "https://api.artic.edu/docs", "Art & Design", true, true),
-    ("EmojiHub", "https://github.com/cheatsnake/emojihub", "Art & Design", true, true),
-    ("Favicondl", "https://favicondl.com/documentation.html", "Art & Design", true, true),
-    ("Iconify", "https://iconify.design/docs/api", "Art & Design", true, true),
-    ("PoetryDB", "https://github.com/thundercomb/poetrydb#readme", "Books", true, true),
-    ("HolidayExplore", "https://holidayexplore.com/api-docs", "Calendar", true, true),
-    ("SalahTable", "https://salahtable.com/prayer-times-api", "Calendar", true, true),
+    (
+        "Art Institute of Chicago",
+        "https://api.artic.edu/docs",
+        "Art & Design",
+        true,
+        true,
+    ),
+    (
+        "EmojiHub",
+        "https://github.com/cheatsnake/emojihub",
+        "Art & Design",
+        true,
+        true,
+    ),
+    (
+        "Favicondl",
+        "https://favicondl.com/documentation.html",
+        "Art & Design",
+        true,
+        true,
+    ),
+    (
+        "Iconify",
+        "https://iconify.design/docs/api",
+        "Art & Design",
+        true,
+        true,
+    ),
+    (
+        "PoetryDB",
+        "https://github.com/thundercomb/poetrydb#readme",
+        "Books",
+        true,
+        true,
+    ),
+    (
+        "HolidayExplore",
+        "https://holidayexplore.com/api-docs",
+        "Calendar",
+        true,
+        true,
+    ),
+    (
+        "SalahTable",
+        "https://salahtable.com/prayer-times-api",
+        "Calendar",
+        true,
+        true,
+    ),
     ("caldays", "https://caldays.com/api", "Calendar", true, true),
     ("0x", "https://docs.0x.org", "Cryptocurrency", true, true),
-    ("BTCGlobe", "https://btcglobe.live/join#makers", "Cryptocurrency", true, true),
-    ("Bitcoin Halving", "https://why21million.com/halving-api", "Cryptocurrency", true, true),
-    ("BitcoinYield", "https://bitcoinyield.co/docs", "Cryptocurrency", true, true),
-    ("BlazePhoenix", "https://blazephoenix.xyz/api", "Cryptocurrency", true, true),
-    ("CoinGecko", "http://www.coingecko.com/api", "Cryptocurrency", true, true),
-    ("AllRatesToday", "https://allratestoday.com/central-bank-rates-api", "Currency Exchange", true, true),
-    ("Currency-api", "https://github.com/fawazahmed0/currency-api#readme", "Currency Exchange", true, true),
-    ("Frankfurter", "https://frankfurter.dev", "Currency Exchange", true, true),
-    ("Quotelinks Exchange Rates", "https://www.quotelinks.com/api/exchange-rates", "Currency Exchange", true, true),
-    ("api-mint", "https://api-mint.hoiwan.workers.dev", "Currency Exchange", true, true),
-    ("AI SENSE", "https://aisense.no/free-public-apis", "Development", true, true),
-    ("APIzone", "https://apizone.io/api-docs", "Development", true, true),
+    (
+        "BTCGlobe",
+        "https://btcglobe.live/join#makers",
+        "Cryptocurrency",
+        true,
+        true,
+    ),
+    (
+        "Bitcoin Halving",
+        "https://why21million.com/halving-api",
+        "Cryptocurrency",
+        true,
+        true,
+    ),
+    (
+        "BitcoinYield",
+        "https://bitcoinyield.co/docs",
+        "Cryptocurrency",
+        true,
+        true,
+    ),
+    (
+        "BlazePhoenix",
+        "https://blazephoenix.xyz/api",
+        "Cryptocurrency",
+        true,
+        true,
+    ),
+    (
+        "CoinGecko",
+        "http://www.coingecko.com/api",
+        "Cryptocurrency",
+        true,
+        true,
+    ),
+    (
+        "AllRatesToday",
+        "https://allratestoday.com/central-bank-rates-api",
+        "Currency Exchange",
+        true,
+        true,
+    ),
+    (
+        "Currency-api",
+        "https://github.com/fawazahmed0/currency-api#readme",
+        "Currency Exchange",
+        true,
+        true,
+    ),
+    (
+        "Frankfurter",
+        "https://frankfurter.dev",
+        "Currency Exchange",
+        true,
+        true,
+    ),
+    (
+        "Quotelinks Exchange Rates",
+        "https://www.quotelinks.com/api/exchange-rates",
+        "Currency Exchange",
+        true,
+        true,
+    ),
+    (
+        "api-mint",
+        "https://api-mint.hoiwan.workers.dev",
+        "Currency Exchange",
+        true,
+        true,
+    ),
+    (
+        "AI SENSE",
+        "https://aisense.no/free-public-apis",
+        "Development",
+        true,
+        true,
+    ),
+    (
+        "APIzone",
+        "https://apizone.io/api-docs",
+        "Development",
+        true,
+        true,
+    ),
     ("Agify.io", "https://agify.io", "Development", true, true),
-    ("Beeceptor", "https://beeceptor.com", "Development", true, true),
-    ("FreeQrly", "https://freeqrly.com/developers", "Development", true, true),
-    ("Quotable", "https://github.com/lukePeavey/quotable", "Development", true, true),
-    ("The Networkery", "https://thenetworkery.com/api", "Development", true, true),
-    ("Random Lexicon", "https://randomlexicon.com/api-reference", "Dictionaries", true, true),
-    ("Wiktionary", "https://en.wiktionary.org/w/api.php", "Dictionaries", true, true),
-    ("WordSoHard", "https://wordsohard.com/api", "Dictionaries", true, true),
-    ("Fun Fact", "https://api.aakhilv.me", "Entertainment", true, true),
-    ("JokeAPI", "https://v2.jokeapi.dev", "Entertainment", true, true),
-    ("PotterDB", "https://docs.potterdb.com", "Entertainment", true, true),
-    ("Open-Meteo", "https://open-meteo.com", "Environment", true, true),
-    ("SpotWave", "https://spotwave.eu/api-docs", "Environment", true, true),
-    ("CardBinCheck", "https://cardbincheck.com/bin-lookup-api", "Finance", true, true),
-    ("Econdb", "https://www.econdb.com/api", "Finance", true, true),
-    ("EstimateTax", "https://estimatetax.net/api", "Finance", true, true),
-    ("Open Brewery DB", "https://www.openbrewerydb.org", "Food & Drink", true, true),
-    ("CheapShark", "https://www.cheapshark.com/api", "Games & Comics", true, true),
-    ("Disney", "https://disneyapi.dev", "Games & Comics", true, true),
-    ("PokéAPI (GraphQL)", "https://github.com/mazipan/graphql-pokeapi", "Games & Comics", true, true),
+    (
+        "Beeceptor",
+        "https://beeceptor.com",
+        "Development",
+        true,
+        true,
+    ),
+    (
+        "FreeQrly",
+        "https://freeqrly.com/developers",
+        "Development",
+        true,
+        true,
+    ),
+    (
+        "Quotable",
+        "https://github.com/lukePeavey/quotable",
+        "Development",
+        true,
+        true,
+    ),
+    (
+        "The Networkery",
+        "https://thenetworkery.com/api",
+        "Development",
+        true,
+        true,
+    ),
+    (
+        "Random Lexicon",
+        "https://randomlexicon.com/api-reference",
+        "Dictionaries",
+        true,
+        true,
+    ),
+    (
+        "Wiktionary",
+        "https://en.wiktionary.org/w/api.php",
+        "Dictionaries",
+        true,
+        true,
+    ),
+    (
+        "WordSoHard",
+        "https://wordsohard.com/api",
+        "Dictionaries",
+        true,
+        true,
+    ),
+    (
+        "Fun Fact",
+        "https://api.aakhilv.me",
+        "Entertainment",
+        true,
+        true,
+    ),
+    (
+        "JokeAPI",
+        "https://v2.jokeapi.dev",
+        "Entertainment",
+        true,
+        true,
+    ),
+    (
+        "PotterDB",
+        "https://docs.potterdb.com",
+        "Entertainment",
+        true,
+        true,
+    ),
+    (
+        "Open-Meteo",
+        "https://open-meteo.com",
+        "Environment",
+        true,
+        true,
+    ),
+    (
+        "SpotWave",
+        "https://spotwave.eu/api-docs",
+        "Environment",
+        true,
+        true,
+    ),
+    (
+        "CardBinCheck",
+        "https://cardbincheck.com/bin-lookup-api",
+        "Finance",
+        true,
+        true,
+    ),
+    (
+        "Econdb",
+        "https://www.econdb.com/api",
+        "Finance",
+        true,
+        true,
+    ),
+    (
+        "EstimateTax",
+        "https://estimatetax.net/api",
+        "Finance",
+        true,
+        true,
+    ),
+    (
+        "Open Brewery DB",
+        "https://www.openbrewerydb.org",
+        "Food & Drink",
+        true,
+        true,
+    ),
+    (
+        "CheapShark",
+        "https://www.cheapshark.com/api",
+        "Games & Comics",
+        true,
+        true,
+    ),
+    (
+        "Disney",
+        "https://disneyapi.dev",
+        "Games & Comics",
+        true,
+        true,
+    ),
+    (
+        "PokéAPI (GraphQL)",
+        "https://github.com/mazipan/graphql-pokeapi",
+        "Games & Comics",
+        true,
+        true,
+    ),
     ("17NAS", "https://17nas.com", "Geocoding", true, true),
     ("Country", "http://country.is", "Geocoding", true, true),
     ("GeoJS", "https://www.geojs.io", "Geocoding", true, true),
-    ("GeographQL", "https://geographql.netlify.app", "Geocoding", true, true),
-    ("HackMyIP", "https://hackmyip.com/api", "Geocoding", true, true),
-    ("REST Countries", "https://restcountries.com", "Geocoding", true, true),
-    ("ListenBrainz", "https://listenbrainz.readthedocs.io/en/latest/users/api/index.html", "Music", true, true),
-    ("Radio Browser", "https://api.radio-browser.info", "Music", true, true),
+    (
+        "GeographQL",
+        "https://geographql.netlify.app",
+        "Geocoding",
+        true,
+        true,
+    ),
+    (
+        "HackMyIP",
+        "https://hackmyip.com/api",
+        "Geocoding",
+        true,
+        true,
+    ),
+    (
+        "REST Countries",
+        "https://restcountries.com",
+        "Geocoding",
+        true,
+        true,
+    ),
+    (
+        "ListenBrainz",
+        "https://listenbrainz.readthedocs.io/en/latest/users/api/index.html",
+        "Music",
+        true,
+        true,
+    ),
+    (
+        "Radio Browser",
+        "https://api.radio-browser.info",
+        "Music",
+        true,
+        true,
+    ),
     ("Noozra", "https://noozra.com/api", "News", true, true),
-    ("Spaceflight News", "https://spaceflightnewsapi.net", "News", true, true),
-    ("Agent Data Hub", "https://api.agentdatahub.de/docs", "Open Data", true, true),
-    ("balldontlie", "https://www.balldontlie.io", "Sports & Fitness", true, true),
-    ("DummyJSON", "https://dummyjson.com", "Test Data", true, true),
-    ("FakerAPI", "https://fakerapi.it/en", "Test Data", true, true),
-    ("CleanURI", "https://cleanuri.com/docs", "URL Shorteners", true, true),
-    ("GoTiny", "https://github.com/robvanbakel/gotiny-api", "URL Shorteners", true, true),
-    ("NASA POWER", "https://power.larc.nasa.gov/docs", "Weather", true, true),
-    ("Open-Meteo Ensemble", "https://open-meteo.com/en/docs/ensemble-api", "Weather", true, true),
-    ("Pirate Weather", "https://pirateweather.readthedocs.io/en/latest", "Weather", true, true),
-    ("US Weather", "https://www.weather.gov/documentation/services-web-api", "Weather", true, true),
-    ("Free Dictionary", "https://dictionaryapi.dev", "Dictionaries", true, false),
-    ("Open Trivia", "https://opentdb.com/api_config.php", "Games & Comics", true, false),
-    ("Wikipedia", "https://www.mediawiki.org/wiki/API:Main_page", "Open Data", true, false),
-    ("SpaceX", "https://github.com/r-spacex/SpaceX-API", "Science & Math", true, false),
-    ("HackerNews", "https://github.com/HackerNews/API", "Social", true, false),
-    ("Dog Facts", "https://dukengn.github.io/Dog-facts-API", "Animals", true, true),
-    ("AnimeFacts", "https://chandan-02.github.io/anime-facts-rest-api", "Anime", true, true),
-    ("AnimeNewsNetwork", "https://www.animenewsnetwork.com/encyclopedia/api.php", "Anime", true, true),
+    (
+        "Spaceflight News",
+        "https://spaceflightnewsapi.net",
+        "News",
+        true,
+        true,
+    ),
+    (
+        "Agent Data Hub",
+        "https://api.agentdatahub.de/docs",
+        "Open Data",
+        true,
+        true,
+    ),
+    (
+        "balldontlie",
+        "https://www.balldontlie.io",
+        "Sports & Fitness",
+        true,
+        true,
+    ),
+    (
+        "DummyJSON",
+        "https://dummyjson.com",
+        "Test Data",
+        true,
+        true,
+    ),
+    (
+        "FakerAPI",
+        "https://fakerapi.it/en",
+        "Test Data",
+        true,
+        true,
+    ),
+    (
+        "CleanURI",
+        "https://cleanuri.com/docs",
+        "URL Shorteners",
+        true,
+        true,
+    ),
+    (
+        "GoTiny",
+        "https://github.com/robvanbakel/gotiny-api",
+        "URL Shorteners",
+        true,
+        true,
+    ),
+    (
+        "NASA POWER",
+        "https://power.larc.nasa.gov/docs",
+        "Weather",
+        true,
+        true,
+    ),
+    (
+        "Open-Meteo Ensemble",
+        "https://open-meteo.com/en/docs/ensemble-api",
+        "Weather",
+        true,
+        true,
+    ),
+    (
+        "Pirate Weather",
+        "https://pirateweather.readthedocs.io/en/latest",
+        "Weather",
+        true,
+        true,
+    ),
+    (
+        "US Weather",
+        "https://www.weather.gov/documentation/services-web-api",
+        "Weather",
+        true,
+        true,
+    ),
+    (
+        "Free Dictionary",
+        "https://dictionaryapi.dev",
+        "Dictionaries",
+        true,
+        false,
+    ),
+    (
+        "Open Trivia",
+        "https://opentdb.com/api_config.php",
+        "Games & Comics",
+        true,
+        false,
+    ),
+    (
+        "Wikipedia",
+        "https://www.mediawiki.org/wiki/API:Main_page",
+        "Open Data",
+        true,
+        false,
+    ),
+    (
+        "SpaceX",
+        "https://github.com/r-spacex/SpaceX-API",
+        "Science & Math",
+        true,
+        false,
+    ),
+    (
+        "HackerNews",
+        "https://github.com/HackerNews/API",
+        "Social",
+        true,
+        false,
+    ),
+    (
+        "Dog Facts",
+        "https://dukengn.github.io/Dog-facts-API",
+        "Animals",
+        true,
+        true,
+    ),
+    (
+        "AnimeFacts",
+        "https://chandan-02.github.io/anime-facts-rest-api",
+        "Anime",
+        true,
+        true,
+    ),
+    (
+        "AnimeNewsNetwork",
+        "https://www.animenewsnetwork.com/encyclopedia/api.php",
+        "Anime",
+        true,
+        true,
+    ),
     ("Catboy", "https://catboys.com/api", "Anime", true, true),
-    ("ScanMalware", "https://scanmalware.com", "Anti-Malware", true, true),
-    ("URLhaus", "https://urlhaus-api.abuse.ch", "Anti-Malware", true, true),
-    ("3DTexel", "https://3dtexel.com/developers/#public-api", "Art & Design", true, true),
-    ("ClearTrace", "https://cleartracedata.com/docs", "Blockchain", true, true),
+    (
+        "ScanMalware",
+        "https://scanmalware.com",
+        "Anti-Malware",
+        true,
+        true,
+    ),
+    (
+        "URLhaus",
+        "https://urlhaus-api.abuse.ch",
+        "Anti-Malware",
+        true,
+        true,
+    ),
+    (
+        "3DTexel",
+        "https://3dtexel.com/developers/#public-api",
+        "Art & Design",
+        true,
+        true,
+    ),
+    (
+        "ClearTrace",
+        "https://cleartracedata.com/docs",
+        "Blockchain",
+        true,
+        true,
+    ),
     (
         "Get Started with Web3",
         "https://github.com/beihaili/Get-Started-with-Web3/blob/main/docs/api.md",
@@ -715,26 +1142,128 @@ pub const STUDIO_PUBLIC_APIS_120: &[(&str, &str, &str, bool, bool)] = &[
         true,
         true,
     ),
-    ("HEY Research Lab", "https://heyresearch.xyz/developers", "Blockchain", true, true),
+    (
+        "HEY Research Lab",
+        "https://heyresearch.xyz/developers",
+        "Blockchain",
+        true,
+        true,
+    ),
     ("Bayan", "https://bayan.alwa7i.com/api", "Books", true, true),
-    ("Bhagavad Gita telugu", "https://gita-api.vercel.app", "Books", true, true),
+    (
+        "Bhagavad Gita telugu",
+        "https://gita-api.vercel.app",
+        "Books",
+        true,
+        true,
+    ),
     ("Bible-api", "https://bible-api.com", "Books", true, true),
-    ("BookRank", "https://openbookrank.com/en/open-data", "Books", true, true),
-    ("Buku Indonesia", "https://github.com/khrlanamm/buku-indonesia#api", "Books", true, true),
-    ("KontragentPro", "https://kontragentpro.ru/api/v2/docs", "Business", true, true),
-    ("Legal Sandbox Georgia", "https://legal.ge/api/openapi.json", "Business", true, true),
+    (
+        "BookRank",
+        "https://openbookrank.com/en/open-data",
+        "Books",
+        true,
+        true,
+    ),
+    (
+        "Buku Indonesia",
+        "https://github.com/khrlanamm/buku-indonesia#api",
+        "Books",
+        true,
+        true,
+    ),
+    (
+        "KontragentPro",
+        "https://kontragentpro.ru/api/v2/docs",
+        "Business",
+        true,
+        true,
+    ),
+    (
+        "Legal Sandbox Georgia",
+        "https://legal.ge/api/openapi.json",
+        "Business",
+        true,
+        true,
+    ),
     ("Logoapi", "https://logoapi.sh/docs", "Business", true, true),
-    ("CountdownsHQ", "https://countdownshq.com/developers", "Calendar", true, true),
-    ("Deed", "https://deed.page/docs", "Cloud Storage & File Sharing", true, true),
-    ("Pantry", "https://getpantry.cloud", "Cloud Storage & File Sharing", true, true),
-    ("Alpha (Mossland)", "https://alpha.moss.land/developers", "Cryptocurrency", true, true),
-    ("bilbop", "https://api.bilbop.org", "Cryptocurrency", true, true),
-    ("Block Lottos", "https://blocklottos.com/openapi.json", "Cryptocurrency", true, true),
-    ("CoinLobster", "https://coinlobster.com/developers", "Cryptocurrency", true, true),
-    ("Daleelak", "https://getdaleelak.com/en/api", "Currency Exchange", true, true),
-    ("DolarKaç", "https://dolarkac.com/gelistirici-api", "Currency Exchange", true, true),
-    ("24 Pull Requests", "https://24pullrequests.com/api", "Development", true, true),
-    ("Agent Nexus", "https://agentnexus.app/llms.txt", "Development", true, true),
+    (
+        "CountdownsHQ",
+        "https://countdownshq.com/developers",
+        "Calendar",
+        true,
+        true,
+    ),
+    (
+        "Deed",
+        "https://deed.page/docs",
+        "Cloud Storage & File Sharing",
+        true,
+        true,
+    ),
+    (
+        "Pantry",
+        "https://getpantry.cloud",
+        "Cloud Storage & File Sharing",
+        true,
+        true,
+    ),
+    (
+        "Alpha (Mossland)",
+        "https://alpha.moss.land/developers",
+        "Cryptocurrency",
+        true,
+        true,
+    ),
+    (
+        "bilbop",
+        "https://api.bilbop.org",
+        "Cryptocurrency",
+        true,
+        true,
+    ),
+    (
+        "Block Lottos",
+        "https://blocklottos.com/openapi.json",
+        "Cryptocurrency",
+        true,
+        true,
+    ),
+    (
+        "CoinLobster",
+        "https://coinlobster.com/developers",
+        "Cryptocurrency",
+        true,
+        true,
+    ),
+    (
+        "Daleelak",
+        "https://getdaleelak.com/en/api",
+        "Currency Exchange",
+        true,
+        true,
+    ),
+    (
+        "DolarKaç",
+        "https://dolarkac.com/gelistirici-api",
+        "Currency Exchange",
+        true,
+        true,
+    ),
+    (
+        "24 Pull Requests",
+        "https://24pullrequests.com/api",
+        "Development",
+        true,
+        true,
+    ),
+    (
+        "Agent Nexus",
+        "https://agentnexus.app/llms.txt",
+        "Development",
+        true,
+        true,
+    ),
     (
         "AgentPay Domain Lookup",
         "https://agentpay-lookup.agentpay-apis.workers.dev",
@@ -742,10 +1271,34 @@ pub const STUDIO_PUBLIC_APIS_120: &[(&str, &str, &str, bool, bool)] = &[
         true,
         true,
     ),
-    ("ApicAgent", "https://www.apicagent.com", "Development", true, true),
-    ("BountyCheck", "https://bountycheck.vercel.app", "Development", true, true),
-    ("ChartBytes", "https://chartbytes.meridian-digital.pro", "Development", true, true),
-    ("CitedBy", "https://citedby.eu/ai-access-api", "Development", true, true),
+    (
+        "ApicAgent",
+        "https://www.apicagent.com",
+        "Development",
+        true,
+        true,
+    ),
+    (
+        "BountyCheck",
+        "https://bountycheck.vercel.app",
+        "Development",
+        true,
+        true,
+    ),
+    (
+        "ChartBytes",
+        "https://chartbytes.meridian-digital.pro",
+        "Development",
+        true,
+        true,
+    ),
+    (
+        "CitedBy",
+        "https://citedby.eu/ai-access-api",
+        "Development",
+        true,
+        true,
+    ),
     (
         "AgentPay Doc Tools",
         "https://agentpay-tools.agentpay-apis.workers.dev",
@@ -753,11 +1306,35 @@ pub const STUDIO_PUBLIC_APIS_120: &[(&str, &str, &str, bool, bool)] = &[
         true,
         true,
     ),
-    ("CleverUtils", "https://cleverutils.com/api", "Documents & Productivity", true, true),
-    ("DocStruct", "https://docstruct.pages.dev", "Documents & Productivity", true, true),
-    ("AGPC Domain Check", "https://guild.tradeuniquecapital.com/api", "Email", true, true),
+    (
+        "CleverUtils",
+        "https://cleverutils.com/api",
+        "Documents & Productivity",
+        true,
+        true,
+    ),
+    (
+        "DocStruct",
+        "https://docstruct.pages.dev",
+        "Documents & Productivity",
+        true,
+        true,
+    ),
+    (
+        "AGPC Domain Check",
+        "https://guild.tradeuniquecapital.com/api",
+        "Email",
+        true,
+        true,
+    ),
     ("Disify", "https://www.disify.com", "Email", true, true),
-    ("Email Spam Tester", "https://email-spam-tester.com/api-docs", "Email", true, true),
+    (
+        "Email Spam Tester",
+        "https://email-spam-tester.com/api-docs",
+        "Email",
+        true,
+        true,
+    ),
     (
         "Bucketlist Dream of the Day",
         "https://bucketlist.nl/samenwerken?lang=en#droom-van-de-dag",
@@ -772,11 +1349,41 @@ pub const STUDIO_PUBLIC_APIS_120: &[(&str, &str, &str, bool, bool)] = &[
         true,
         true,
     ),
-    ("CosmyDay Astrology", "https://cosmyday.com/api-docs", "Entertainment", true, true),
-    ("justmeme.wtf", "https://justmeme.wtf/api-docs", "Entertainment", true, true),
-    ("Calendrier Tempo", "https://www.calendrier-tempo.fr/api-tempo", "Environment", true, true),
-    ("NeedATicket", "https://needaticket.co.uk/developers", "Events", true, true),
-    ("Things To Do", "https://thingstodoapi.com/docs", "Events", true, true),
+    (
+        "CosmyDay Astrology",
+        "https://cosmyday.com/api-docs",
+        "Entertainment",
+        true,
+        true,
+    ),
+    (
+        "justmeme.wtf",
+        "https://justmeme.wtf/api-docs",
+        "Entertainment",
+        true,
+        true,
+    ),
+    (
+        "Calendrier Tempo",
+        "https://www.calendrier-tempo.fr/api-tempo",
+        "Environment",
+        true,
+        true,
+    ),
+    (
+        "NeedATicket",
+        "https://needaticket.co.uk/developers",
+        "Events",
+        true,
+        true,
+    ),
+    (
+        "Things To Do",
+        "https://thingstodoapi.com/docs",
+        "Events",
+        true,
+        true,
+    ),
     (
         "Banking Access Index",
         "https://www.globalsolo.global/data/banking-access-index",
@@ -784,10 +1391,34 @@ pub const STUDIO_PUBLIC_APIS_120: &[(&str, &str, &str, bool, bool)] = &[
         true,
         true,
     ),
-    ("Billionaire Tracker", "https://billionairetracker.us/developers", "Finance", true, true),
-    ("bluerate", "https://www.bluerate.ai/developers", "Finance", true, true),
-    ("Brainy Prices", "https://prices.brainy.ae/developers.html", "Finance", true, true),
-    ("contix", "https://contix.es/api/#herramientas", "Finance", true, true),
+    (
+        "Billionaire Tracker",
+        "https://billionairetracker.us/developers",
+        "Finance",
+        true,
+        true,
+    ),
+    (
+        "bluerate",
+        "https://www.bluerate.ai/developers",
+        "Finance",
+        true,
+        true,
+    ),
+    (
+        "Brainy Prices",
+        "https://prices.brainy.ae/developers.html",
+        "Finance",
+        true,
+        true,
+    ),
+    (
+        "contix",
+        "https://contix.es/api/#herramientas",
+        "Finance",
+        true,
+        true,
+    ),
 ];
 
 /// The Tier-3 catalog count — a hard contract: 120.
@@ -811,8 +1442,13 @@ pub fn browser_ready_public_apis() -> impl Iterator<Item = PublicApiSpec> {
 // ───────────────────── Resilience middleware ─────────────────────
 
 /// Tool-argument placeholder markers — deterministic detection (the langflow `WatsonX` pattern).
-const PLACEHOLDER_MARKERS: [&str; 5] =
-    ["<result-from-", "<previous-output>", "{{step_", "{{result", "<insert-"];
+const PLACEHOLDER_MARKERS: [&str; 5] = [
+    "<result-from-",
+    "<previous-output>",
+    "{{step_",
+    "{{result",
+    "<insert-",
+];
 
 /// Detect placeholder-like tool arguments — the model put a placeholder marker for
 /// another tool's result instead of a real value (`langflow` `WatsonXPlaceholderMiddleware`).
@@ -836,8 +1472,12 @@ pub fn detect_unresolved_placeholder_tool_args(tool_args_json: &str) -> Option<S
 }
 
 /// Explicit model-refusal openers — the `langchain` `OutputFixing` pattern.
-const REFUSAL_OPENERS: [&str; 4] =
-    ["i'm sorry, but", "i am sorry, but", "i can't help with", "i cannot help with"];
+const REFUSAL_OPENERS: [&str; 4] = [
+    "i'm sorry, but",
+    "i am sorry, but",
+    "i can't help with",
+    "i cannot help with",
+];
 
 /// Explicit refusal-field check before JSON Schema parsing — the `langchain` `OutputFixing` pattern.
 /// `Some(reason)` means the model refused and schema parsing is pointless; the caller must
@@ -862,7 +1502,10 @@ pub fn check_model_refusal(completion: &Value) -> Option<String> {
         if choice.get("finish_reason").and_then(Value::as_str) == Some("refusal") {
             return Some("finish_reason=refusal".to_string());
         }
-        let content = choice.pointer("/message/content").and_then(Value::as_str).unwrap_or("");
+        let content = choice
+            .pointer("/message/content")
+            .and_then(Value::as_str)
+            .unwrap_or("");
         let lower = content.trim_start().to_ascii_lowercase();
         if REFUSAL_OPENERS.iter().any(|op| lower.starts_with(op)) {
             return Some(content.chars().take(160).collect());
@@ -891,9 +1534,14 @@ pub enum LaneFailureAction {
 
 /// Lane HTTP-failure classification (deterministic and testable).
 #[must_use]
-pub fn classify_http_failure(status: u16, body_text: &str, backoff_level: u32) -> LaneFailureAction {
+pub fn classify_http_failure(
+    status: u16,
+    body_text: &str,
+    backoff_level: u32,
+) -> LaneFailureAction {
     let lower = body_text.to_ascii_lowercase();
-    if status == 410 || lower.contains("model is unavailable") || lower.contains("model_not_found") {
+    if status == 410 || lower.contains("model is unavailable") || lower.contains("model_not_found")
+    {
         return LaneFailureAction::RetireLane;
     }
     if status == 429
@@ -941,12 +1589,15 @@ impl LaneHealthTracker {
         let action = classify_http_failure(status, body, prev_level + 1);
         match action {
             LaneFailureAction::RetireLane => {
-                self.retired.insert(model_id.to_string(), format!("HTTP {status}"));
+                self.retired
+                    .insert(model_id.to_string(), format!("HTTP {status}"));
             }
             LaneFailureAction::AdvanceNoCooldown => {}
             LaneFailureAction::BackoffCooldown(d) | LaneFailureAction::TransientCooldown(d) => {
-                self.cooldowns
-                    .insert(model_id.to_string(), (Instant::now() + d, (prev_level + 1).min(15)));
+                self.cooldowns.insert(
+                    model_id.to_string(),
+                    (Instant::now() + d, (prev_level + 1).min(15)),
+                );
             }
         }
         action
@@ -975,12 +1626,21 @@ mod tests {
         assert_eq!(tools[0]["function"]["name"], "shell_exec");
         assert_eq!(tools[1]["function"]["name"], "shell_exec_2");
         assert_eq!(map.get("shell_exec").map(String::as_str), Some("terminal"));
-        assert_eq!(map.get("shell_exec_2").map(String::as_str), Some("MyTerminalTool"));
-        assert_eq!(restore_tool_names("shell_exec_2", &map), Some("MyTerminalTool"));
+        assert_eq!(
+            map.get("shell_exec_2").map(String::as_str),
+            Some("MyTerminalTool")
+        );
+        assert_eq!(
+            restore_tool_names("shell_exec_2", &map),
+            Some("MyTerminalTool")
+        );
         assert_eq!(restore_tool_names("unrelated_tool", &map), None);
         // a tool without terminal stays untouched
         let mut clean = vec![json!({"type": "function", "function": {"name": "read_file"}})];
-        assert!(sanitize_tool_names_for_opencode(&mut clean).is_empty(), "clean tool must not be renamed");
+        assert!(
+            sanitize_tool_names_for_opencode(&mut clean).is_empty(),
+            "clean tool must not be renamed"
+        );
         assert_eq!(clean[0]["function"]["name"], "read_file");
     }
 
@@ -989,8 +1649,14 @@ mod tests {
         let raw = "You are Hermes Agent, built by Nous Research. Be direct: match the persona.\n\
                    Keep me.\n<!-- End Hermes runtime environment -->\n# Google model operational directives\nTail.";
         let clean = sanitize_system_prompt_for_antigravity(raw);
-        assert!(clean.contains(KIAN_IDENTITY_REWRITE), "identity rewritten: {clean}");
-        assert!(clean.contains("Be direct: match the persona."), "directive suffix preserved");
+        assert!(
+            clean.contains(KIAN_IDENTITY_REWRITE),
+            "identity rewritten: {clean}"
+        );
+        assert!(
+            clean.contains("Be direct: match the persona."),
+            "directive suffix preserved"
+        );
         assert!(clean.contains("Keep me."));
         assert!(!clean.contains("Hermes runtime environment"));
         assert!(!clean.contains("Google model operational directives"));
@@ -1003,14 +1669,30 @@ mod tests {
         assert!(TIER_ONE_KEYLESS_CHAIN.contains(&"opencode-zen"));
         assert_eq!(TIER_TWO_NO_CARD_CHAIN.len(), 8);
         let waterfall = zero_card_waterfall();
-        assert_eq!(waterfall.len(), 12, "5 keyless + 8 no-card minus opencode-zen virtual");
+        assert_eq!(
+            waterfall.len(),
+            12,
+            "5 keyless + 8 no-card minus opencode-zen virtual"
+        );
         for p in &waterfall {
-            assert_ne!(p.signup_tier, SignupTier::CnRealName, "waterfall must stay zero-card");
+            assert_ne!(
+                p.signup_tier,
+                SignupTier::CnRealName,
+                "waterfall must stay zero-card"
+            );
         }
         // cerebras 1M TPD and zhipu 1M TPD are in Tier-2
-        assert_eq!(get_free_provider("cerebras").unwrap().tpd_cap, Some(1_000_000));
+        assert_eq!(
+            get_free_provider("cerebras").unwrap().tpd_cap,
+            Some(1_000_000)
+        );
         assert_eq!(get_free_provider("zhipu").unwrap().tpd_cap, Some(1_000_000));
-        assert!(get_free_provider("kilo").unwrap().base_url.contains("kilo.ai"));
+        assert!(
+            get_free_provider("kilo")
+                .unwrap()
+                .base_url
+                .contains("kilo.ai")
+        );
     }
 
     #[test]
@@ -1018,7 +1700,10 @@ mod tests {
         assert_eq!(STUDIO_PUBLIC_APIS_120.len(), STUDIO_PUBLIC_APIS_120_COUNT);
         let browser_ready = browser_ready_public_apis().count();
         assert_eq!(browser_ready, 115, "115 of 120 are CORS=yes browser-ready");
-        let gecko = STUDIO_PUBLIC_APIS_120.iter().find(|(name, _, _, _, _)| *name == "CoinGecko").unwrap();
+        let gecko = STUDIO_PUBLIC_APIS_120
+            .iter()
+            .find(|(name, _, _, _, _)| *name == "CoinGecko")
+            .unwrap();
         assert!(gecko.4 && gecko.2 == "Cryptocurrency");
         let first = browser_ready_public_apis().next().unwrap();
         assert_eq!(first.name, "Cat Facts");
@@ -1027,51 +1712,80 @@ mod tests {
 
     #[test]
     fn placeholder_tool_args_get_one_shot_retry_hint() {
-        let hint = detect_unresolved_placeholder_tool_args(r#"{"path": "<result-from-read_file>"}"#)
-            .expect("placeholder caught");
+        let hint =
+            detect_unresolved_placeholder_tool_args(r#"{"path": "<result-from-read_file>"}"#)
+                .expect("placeholder caught");
         assert!(hint.contains("Retry ONCE"), "hint: {hint}");
-        assert!(detect_unresolved_placeholder_tool_args(r#"{"id": "{{step_3.output}}"}"#).is_some());
+        assert!(
+            detect_unresolved_placeholder_tool_args(r#"{"id": "{{step_3.output}}"}"#).is_some()
+        );
         assert!(detect_unresolved_placeholder_tool_args(r#"{"path": "/etc/hosts"}"#).is_none());
         assert!(detect_unresolved_placeholder_tool_args("{}").is_none());
     }
 
     #[test]
     fn refusals_are_caught_before_schema_parsing() {
-        let with_refusal = json!({"choices": [{"message": {"content": "…", "refusal": "cannot do that"}}]});
+        let with_refusal =
+            json!({"choices": [{"message": {"content": "…", "refusal": "cannot do that"}}]});
         assert_eq!(
             check_model_refusal(&with_refusal).as_deref(),
             Some("cannot do that"),
             "explicit refusal field must win"
         );
-        let finish = json!({"choices": [{"finish_reason": "refusal", "message": {"content": "x"}}]});
+        let finish =
+            json!({"choices": [{"finish_reason": "refusal", "message": {"content": "x"}}]});
         assert!(check_model_refusal(&finish).is_some());
         let soft = json!({"choices": [{"message": {"content": "I'm sorry, but I can't help with that."}}]});
-        assert!(check_model_refusal(&soft).is_some(), "soft refusal opener must be caught");
+        assert!(
+            check_model_refusal(&soft).is_some(),
+            "soft refusal opener must be caught"
+        );
         let clean = json!({"choices": [{"message": {"content": "{\"a\":1}"}}]});
-        assert!(check_model_refusal(&clean).is_none(), "clean JSON must pass");
-        assert!(check_model_refusal(&json!({"refusal": ""})).is_none(), "empty refusal is not a refusal");
+        assert!(
+            check_model_refusal(&clean).is_none(),
+            "clean JSON must pass"
+        );
+        assert!(
+            check_model_refusal(&json!({"refusal": ""})).is_none(),
+            "empty refusal is not a refusal"
+        );
         assert!(check_model_refusal(&json!({"stop_reason": "refusal"})).is_some());
     }
 
     #[test]
     fn lane_failover_classification_matches_9router_semantics() {
-        assert_eq!(classify_http_failure(410, "", 1), LaneFailureAction::RetireLane);
+        assert_eq!(
+            classify_http_failure(410, "", 1),
+            LaneFailureAction::RetireLane
+        );
         assert_eq!(
             classify_http_failure(400, "{\"error\":\"model_not_found\"}", 1),
             LaneFailureAction::RetireLane
         );
-        assert_eq!(classify_http_failure(400, "bad request", 1), LaneFailureAction::AdvanceNoCooldown);
+        assert_eq!(
+            classify_http_failure(400, "bad request", 1),
+            LaneFailureAction::AdvanceNoCooldown
+        );
         assert!(matches!(
             classify_http_failure(429, "rate limit exceeded", 1),
             LaneFailureAction::BackoffCooldown(_)
         ));
         // exponential backoff with a 5-minute cap
         let level1 = classify_http_failure(429, "", 1);
-        assert_eq!(level1, LaneFailureAction::BackoffCooldown(Duration::from_secs(2)));
+        assert_eq!(
+            level1,
+            LaneFailureAction::BackoffCooldown(Duration::from_secs(2))
+        );
         let level8 = classify_http_failure(429, "", 8);
-        assert_eq!(level8, LaneFailureAction::BackoffCooldown(Duration::from_secs(256)));
+        assert_eq!(
+            level8,
+            LaneFailureAction::BackoffCooldown(Duration::from_secs(256))
+        );
         let level20 = classify_http_failure(429, "", 20);
-        assert_eq!(level20, LaneFailureAction::BackoffCooldown(Duration::from_secs(300)));
+        assert_eq!(
+            level20,
+            LaneFailureAction::BackoffCooldown(Duration::from_secs(300))
+        );
         assert!(matches!(
             classify_http_failure(503, "upstream error", 1),
             LaneFailureAction::TransientCooldown(_)
@@ -1083,7 +1797,10 @@ mod tests {
         let mut tracker = LaneHealthTracker::default();
         assert!(tracker.is_available("oc/beam-free"));
         tracker.record_failure("oc/beam-free", 410, "gone");
-        assert!(!tracker.is_available("oc/beam-free"), "410 must retire the lane");
+        assert!(
+            !tracker.is_available("oc/beam-free"),
+            "410 must retire the lane"
+        );
         tracker.record_success("oc/deepseek-v4.1-flash-free"); // no cooldown — a safe no-op
         assert!(tracker.is_available("oc/deepseek-v4.1-flash-free"));
         let action = tracker.record_failure("oc/deepseek-v4.1-flash-free", 429, "rate limit");
@@ -1096,9 +1813,19 @@ mod tests {
         // DNAme governance: no platform in the official cascade asks for a card;
         // CnRealName is in the catalog for completeness only and is not in the cascade.
         let waterfall = zero_card_waterfall();
-        assert!(waterfall.iter().all(|p| p.signup_tier != SignupTier::CnRealName));
-        assert_eq!(get_free_provider("modelscope").unwrap().signup_tier, SignupTier::CnRealName);
+        assert!(
+            waterfall
+                .iter()
+                .all(|p| p.signup_tier != SignupTier::CnRealName)
+        );
+        assert_eq!(
+            get_free_provider("modelscope").unwrap().signup_tier,
+            SignupTier::CnRealName
+        );
         assert!(get_free_provider("modelscope").is_some());
-        assert!(FREE_LLM_PROVIDERS.len() >= 30, "curated registry keeps the catalog depth");
+        assert!(
+            FREE_LLM_PROVIDERS.len() >= 30,
+            "curated registry keeps the catalog depth"
+        );
     }
 }

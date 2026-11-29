@@ -56,8 +56,8 @@ pub const GROK_QUICK_CHIPS: [&str; 6] = [
 
 /// `PATCH_READY` locale slots — the 18 other `Arda/Fishkal` languages.
 pub const PATCH_READY_LOCALES: [&str; 18] = [
-    "ar", "tr", "az", "ru", "zh", "ja", "ko", "de", "fr", "es", "pt", "it", "hi", "ur", "he",
-    "nl", "pl", "id",
+    "ar", "tr", "az", "ru", "zh", "ja", "ko", "de", "fr", "es", "pt", "it", "hi", "ur", "he", "nl",
+    "pl", "id",
 ];
 
 /// The nine panel modules — every day-one dictionary covers all of them.
@@ -83,7 +83,10 @@ pub const MODULE_KEYS: [(&str, [&str; 4]); 9] = [
     ("quant_terminal", ["title", "backtest", "venues", "sharpe"]),
     ("neural_hud", ["title", "seek", "phase", "render"]),
     ("base_treasury", ["title", "chain", "stream", "zero_sum"]),
-    ("admin_telemetry_lab", ["title", "filter", "export_sft", "export_dpo"]),
+    (
+        "admin_telemetry_lab",
+        ["title", "filter", "export_sft", "export_dpo"],
+    ),
 ];
 
 /// Total keys in the full dictionary — 9 modules × 4 keys.
@@ -346,16 +349,22 @@ impl GrokSignatureUxEngine {
         let topic = spec.prompt.trim();
         let body = match spec.persona {
             GrokPersonaMode::FunWitty => {
-                format!("Alright, let's make this fun: «{topic}» — one crisp take, zero filler, and a wink at the end.")
+                format!(
+                    "Alright, let's make this fun: «{topic}» — one crisp take, zero filler, and a wink at the end."
+                )
             }
             GrokPersonaMode::UnhingedRoast => {
-                format!("Roast mode, no mercy: «{topic}» — the raw truth, sharpened, still inside the ledger's rules.")
+                format!(
+                    "Roast mode, no mercy: «{topic}» — the raw truth, sharpened, still inside the ledger's rules."
+                )
             }
             GrokPersonaMode::RegularBalanced => {
                 format!("Balanced take on «{topic}»: what it is, what it costs, what to do next.")
             }
             GrokPersonaMode::MaironSovereign => {
-                format!("\u{646}\u{638}\u{645}\u{650} \u{645}\u{637}\u{644}\u{642}: «{topic}» — \u{627}\u{635}\u{644}\u{650} \u{627}\u{648}\u{644}\u{60c} \u{639}\u{62f}\u{62f}\u{650} \u{628}\u{62f}\u{648}\u{646}\u{650} \u{627}\u{62c}\u{631}\u{627} \u{645}\u{645}\u{646}\u{648}\u{639}\u{60c} \u{6af}\u{6cc}\u{62a}\u{650} REA \u{67e}\u{6cc}\u{634} \u{627}\u{632} \u{627}\u{646}\u{62a}\u{634}\u{627}\u{631}.")
+                format!(
+                    "\u{646}\u{638}\u{645}\u{650} \u{645}\u{637}\u{644}\u{642}: «{topic}» — \u{627}\u{635}\u{644}\u{650} \u{627}\u{648}\u{644}\u{60c} \u{639}\u{62f}\u{62f}\u{650} \u{628}\u{62f}\u{648}\u{646}\u{650} \u{627}\u{62c}\u{631}\u{627} \u{645}\u{645}\u{646}\u{648}\u{639}\u{60c} \u{6af}\u{6cc}\u{62a}\u{650} REA \u{67e}\u{6cc}\u{634} \u{627}\u{632} \u{627}\u{646}\u{62a}\u{634}\u{627}\u{631}."
+                )
             }
         };
         let tier_note = match spec.ux_tier {
@@ -369,35 +378,55 @@ impl GrokSignatureUxEngine {
 
     /// Three next-ghost chips — deterministic from (persona, locale, tier).
     #[must_use]
-    pub fn ghost_follow_ups(persona: GrokPersonaMode, locale: &str, tier: LabUxTier) -> Vec<String> {
+    pub fn ghost_follow_ups(
+        persona: GrokPersonaMode,
+        locale: &str,
+        tier: LabUxTier,
+    ) -> Vec<String> {
         let fa = locale == "fa";
         match (persona, tier) {
             (GrokPersonaMode::MaironSovereign, _) => {
                 if fa {
                     vec!["\u{6af}\u{6cc}\u{62a}\u{650} REA \u{631}\u{627} \u{627}\u{62c}\u{631}\u{627} \u{6a9}\u{646}".to_owned(), "\u{645}\u{627}\u{62a}\u{631}\u{6cc}\u{633}\u{650} \u{698}\u{646}\u{648}\u{645} \u{631}\u{627} \u{646}\u{634}\u{627}\u{646} \u{628}\u{62f}\u{647}".to_owned(), "\u{62e}\u{632}\u{627}\u{646}\u{647}\u{654} Base \u{631}\u{627} \u{628}\u{6cc}\u{627}\u{631}".to_owned()]
                 } else {
-                    vec!["Run the REA gate".to_owned(), "Show the genome matrix".to_owned(), "Bring up the Base treasury".to_owned()]
+                    vec![
+                        "Run the REA gate".to_owned(),
+                        "Show the genome matrix".to_owned(),
+                        "Bring up the Base treasury".to_owned(),
+                    ]
                 }
             }
             (_, LabUxTier::ToySpark) => {
                 if fa {
                     vec!["\u{6cc}\u{6a9} \u{642}\u{635}\u{647}\u{654} \u{62f}\u{6cc}\u{6af}\u{631} \u{628}\u{633}\u{627}\u{632}".to_owned(), "\u{631}\u{646}\u{6af}\u{6cc}\u{646}‌\u{6a9}\u{645}\u{627}\u{646} \u{628}\u{632}\u{646}".to_owned(), "\u{628}\u{627} \u{635}\u{62f}\u{627} \u{628}\u{62e}\u{648}\u{646}".to_owned()]
                 } else {
-                    vec!["Make another story".to_owned(), "Rainbow mode".to_owned(), "Read it aloud".to_owned()]
+                    vec![
+                        "Make another story".to_owned(),
+                        "Rainbow mode".to_owned(),
+                        "Read it aloud".to_owned(),
+                    ]
                 }
             }
             (_, LabUxTier::ProTerminal) => {
                 if fa {
                     vec!["\u{628}\u{6a9}‌\u{62a}\u{633}\u{62a}\u{650} \u{639}\u{644}\u{651}\u{6cc} \u{628}\u{6af}\u{6cc}\u{631}".to_owned(), "DAG \u{631}\u{627} \u{627}\u{62c}\u{631}\u{627} \u{6a9}\u{646}".to_owned(), "\u{644}\u{627}\u{6af}‌\u{647}\u{627} \u{631}\u{627} \u{635}\u{627}\u{62f}\u{631} \u{6a9}\u{646}".to_owned()]
                 } else {
-                    vec!["Run a causal backtest".to_owned(), "Execute the DAG".to_owned(), "Export the logs".to_owned()]
+                    vec![
+                        "Run a causal backtest".to_owned(),
+                        "Execute the DAG".to_owned(),
+                        "Export the logs".to_owned(),
+                    ]
                 }
             }
             (_, _) => {
                 if fa {
                     vec!["\u{628}\u{648}\u{645}\u{650} \u{622}\u{631}\u{62a}\u{6cc}\u{641}\u{6a9}\u{62a} \u{631}\u{627} \u{628}\u{627}\u{632} \u{6a9}\u{646}".to_owned(), "\u{646}\u{633}\u{62e}\u{647}\u{654} 9:16 \u{631}\u{646}\u{62f}\u{631} \u{6a9}\u{646}".to_owned(), "DeepSearch \u{628}\u{632}\u{646}".to_owned()]
                 } else {
-                    vec!["Open the artifact canvas".to_owned(), "Render the 9:16 cut".to_owned(), "Run DeepSearch".to_owned()]
+                    vec![
+                        "Open the artifact canvas".to_owned(),
+                        "Render the 9:16 cut".to_owned(),
+                        "Run DeepSearch".to_owned(),
+                    ]
                 }
             }
         }
@@ -470,11 +499,21 @@ pub fn build_grok_signature_ui_bundle(
     } else {
         "Ask Grok anything… (Shift+Enter for newline)"
     };
-    let canvas_title = if fa { "\u{628}\u{648}\u{645}\u{650} \u{622}\u{631}\u{62a}\u{6cc}\u{641}\u{6a9}\u{62a}\u{650} \u{632}\u{646}\u{62f}\u{647}" } else { "Live Artifact Canvas" };
+    let canvas_title = if fa {
+        "\u{628}\u{648}\u{645}\u{650} \u{622}\u{631}\u{62a}\u{6cc}\u{641}\u{6a9}\u{62a}\u{650} \u{632}\u{646}\u{62f}\u{647}"
+    } else {
+        "Live Artifact Canvas"
+    };
     let switcher = {
         let mut s = String::from("<div class=\"locale-switch\">");
-        let _ = write!(s, "<button class=\"loc active\" data-locale=\"fa\">\u{641}\u{627}</button>");
-        let _ = write!(s, "<button class=\"loc active\" data-locale=\"en\">EN</button>");
+        let _ = write!(
+            s,
+            "<button class=\"loc active\" data-locale=\"fa\">\u{641}\u{627}</button>"
+        );
+        let _ = write!(
+            s,
+            "<button class=\"loc active\" data-locale=\"en\">EN</button>"
+        );
         for slot in PATCH_READY_LOCALES {
             let _ = write!(
                 s,
@@ -552,7 +591,11 @@ pub fn build_grok_signature_ui_bundle(
         locale = locale,
         dir = dir,
         css_signature = GROK_COSMIC_CSS_SIGNATURE,
-        font_stack = if fa { "\"Vazirmatn\", system-ui, sans-serif" } else { "system-ui, sans-serif" },
+        font_stack = if fa {
+            "\"Vazirmatn\", system-ui, sans-serif"
+        } else {
+            "system-ui, sans-serif"
+        },
         composer_placeholder = composer_placeholder,
         chip_html = chip_html,
         ghost_html = ghost_html,
@@ -708,70 +751,290 @@ fn locale_flag_svg(colors: [&str; 3]) -> String {
 }
 
 /// Metadata for one patch-ready locale — (code, name, native, RTL?, glyph, flag palette).
-type LocaleMeta = (&'static str, &'static str, &'static str, bool, &'static str, [&'static str; 3]);
+type LocaleMeta = (
+    &'static str,
+    &'static str,
+    &'static str,
+    bool,
+    &'static str,
+    [&'static str; 3],
+);
 
 /// Metadata for the 18 patch-ready locales.
 const PATCH_READY_META: [LocaleMeta; 18] = [
-    ("ar", "Arabic", "\u{627}\u{644}\u{639}\u{631}\u{628}\u{64a}\u{629}", true, "\u{645}\u{631}\u{62d}\u{628}\u{627}", ["#ce1126", "#ffffff", "#000000"]),
-    ("tr", "Turkish", "Türkçe", false, "Merhaba", ["#e30a17", "#ffffff", "#e30a17"]),
-    ("az", "Azerbaijani", "Azərbaycan", false, "Salam", ["#00b5e2", "#ef3340", "#00b5e2"]),
-    ("ru", "Russian", "Русский", false, "Привет", ["#ffffff", "#0039a6", "#d52b1e"]),
-    ("zh", "Chinese", "中文", false, "你好", ["#de2910", "#ffde00", "#de2910"]),
-    ("ja", "Japanese", "日本語", false, "こんにちは", ["#ffffff", "#bc002d", "#ffffff"]),
-    ("ko", "Korean", "한국어", false, "안녕", ["#ffffff", "#cd2e3a", "#0047a0"]),
-    ("de", "German", "Deutsch", false, "Hallo", ["#000000", "#dd0000", "#ffce00"]),
-    ("fr", "French", "Français", false, "Bonjour", ["#0055a4", "#ffffff", "#ef4135"]),
-    ("es", "Spanish", "Español", false, "Hola", ["#aa151b", "#f1bf00", "#aa151b"]),
-    ("pt", "Portuguese", "Português", false, "Olá", ["#006600", "#ffed00", "#006600"]),
-    ("it", "Italian", "Italiano", false, "Ciao", ["#009246", "#ffffff", "#ce2b37"]),
-    ("hi", "Hindi", "हिन्दी", false, "नमस्ते", ["#ff9933", "#ffffff", "#138808"]),
-    ("ur", "Urdu", "\u{627}\u{631}\u{62f}\u{648}", true, "\u{633}\u{644}\u{627}\u{645}", ["#01411c", "#ffffff", "#01411c"]),
-    ("he", "Hebrew", "עברית", true, "שלום", ["#0038b8", "#ffffff", "#0038b8"]),
-    ("nl", "Dutch", "Nederlands", false, "Hallo", ["#ae1c28", "#ffffff", "#21468b"]),
-    ("pl", "Polish", "Polski", false, "Cześć", ["#ffffff", "#dc143c", "#ffffff"]),
-    ("id", "Indonesian", "Bahasa", false, "Halo", ["#ce1126", "#ffffff", "#ce1126"]),
+    (
+        "ar",
+        "Arabic",
+        "\u{627}\u{644}\u{639}\u{631}\u{628}\u{64a}\u{629}",
+        true,
+        "\u{645}\u{631}\u{62d}\u{628}\u{627}",
+        ["#ce1126", "#ffffff", "#000000"],
+    ),
+    (
+        "tr",
+        "Turkish",
+        "Türkçe",
+        false,
+        "Merhaba",
+        ["#e30a17", "#ffffff", "#e30a17"],
+    ),
+    (
+        "az",
+        "Azerbaijani",
+        "Azərbaycan",
+        false,
+        "Salam",
+        ["#00b5e2", "#ef3340", "#00b5e2"],
+    ),
+    (
+        "ru",
+        "Russian",
+        "Русский",
+        false,
+        "Привет",
+        ["#ffffff", "#0039a6", "#d52b1e"],
+    ),
+    (
+        "zh",
+        "Chinese",
+        "中文",
+        false,
+        "你好",
+        ["#de2910", "#ffde00", "#de2910"],
+    ),
+    (
+        "ja",
+        "Japanese",
+        "日本語",
+        false,
+        "こんにちは",
+        ["#ffffff", "#bc002d", "#ffffff"],
+    ),
+    (
+        "ko",
+        "Korean",
+        "한국어",
+        false,
+        "안녕",
+        ["#ffffff", "#cd2e3a", "#0047a0"],
+    ),
+    (
+        "de",
+        "German",
+        "Deutsch",
+        false,
+        "Hallo",
+        ["#000000", "#dd0000", "#ffce00"],
+    ),
+    (
+        "fr",
+        "French",
+        "Français",
+        false,
+        "Bonjour",
+        ["#0055a4", "#ffffff", "#ef4135"],
+    ),
+    (
+        "es",
+        "Spanish",
+        "Español",
+        false,
+        "Hola",
+        ["#aa151b", "#f1bf00", "#aa151b"],
+    ),
+    (
+        "pt",
+        "Portuguese",
+        "Português",
+        false,
+        "Olá",
+        ["#006600", "#ffed00", "#006600"],
+    ),
+    (
+        "it",
+        "Italian",
+        "Italiano",
+        false,
+        "Ciao",
+        ["#009246", "#ffffff", "#ce2b37"],
+    ),
+    (
+        "hi",
+        "Hindi",
+        "हिन्दी",
+        false,
+        "नमस्ते",
+        ["#ff9933", "#ffffff", "#138808"],
+    ),
+    (
+        "ur",
+        "Urdu",
+        "\u{627}\u{631}\u{62f}\u{648}",
+        true,
+        "\u{633}\u{644}\u{627}\u{645}",
+        ["#01411c", "#ffffff", "#01411c"],
+    ),
+    (
+        "he",
+        "Hebrew",
+        "עברית",
+        true,
+        "שלום",
+        ["#0038b8", "#ffffff", "#0038b8"],
+    ),
+    (
+        "nl",
+        "Dutch",
+        "Nederlands",
+        false,
+        "Hallo",
+        ["#ae1c28", "#ffffff", "#21468b"],
+    ),
+    (
+        "pl",
+        "Polish",
+        "Polski",
+        false,
+        "Cześć",
+        ["#ffffff", "#dc143c", "#ffffff"],
+    ),
+    (
+        "id",
+        "Indonesian",
+        "Bahasa",
+        false,
+        "Halo",
+        ["#ce1126", "#ffffff", "#ce1126"],
+    ),
 ];
 
 /// The day-one full Persian dictionary — 9 modules × 4 keys.
 #[must_use]
 pub fn fa_dictionary() -> BTreeMap<String, String> {
     let pairs: [(&str, &str); 36] = [
-        ("nav.brand", "\u{6f0}x\u{6a9}\u{6cc}\u{627}\u{646} — \u{62d}\u{627}\u{6a9}\u{645}\u{6cc}\u{62a}\u{650} \u{62e}\u{627}\u{644}\u{635}"),
+        (
+            "nav.brand",
+            "\u{6f0}x\u{6a9}\u{6cc}\u{627}\u{646} — \u{62d}\u{627}\u{6a9}\u{645}\u{6cc}\u{62a}\u{650} \u{62e}\u{627}\u{644}\u{635}",
+        ),
         ("nav.market", "\u{628}\u{627}\u{632}\u{627}\u{631}"),
         ("nav.wallet", "\u{6a9}\u{6cc}\u{641} \u{67e}\u{648}\u{644}"),
-        ("nav.studio", "\u{627}\u{633}\u{62a}\u{648}\u{62f}\u{6cc}\u{648}"),
-        ("grok_composer.placeholder", "\u{627}\u{632} \u{6af}\u{631}\u{648}\u{6a9} \u{628}\u{67e}\u{631}\u{633}… (Shift+Enter \u{62e}\u{637} \u{62c}\u{62f}\u{6cc}\u{62f})"),
+        (
+            "nav.studio",
+            "\u{627}\u{633}\u{62a}\u{648}\u{62f}\u{6cc}\u{648}",
+        ),
+        (
+            "grok_composer.placeholder",
+            "\u{627}\u{632} \u{6af}\u{631}\u{648}\u{6a9} \u{628}\u{67e}\u{631}\u{633}… (Shift+Enter \u{62e}\u{637} \u{62c}\u{62f}\u{6cc}\u{62f})",
+        ),
         ("grok_composer.send", "\u{628}\u{641}\u{631}\u{633}\u{62a}"),
-        ("grok_composer.attach", "\u{67e}\u{6cc}\u{648}\u{633}\u{62a}"),
-        ("grok_composer.hint", "\u{67e}\u{627}\u{633}\u{62e}‌\u{647}\u{627} \u{631}\u{648}\u{6cc} \u{62f}\u{641}\u{62a}\u{631}\u{650} \u{642}\u{637}\u{639}\u{6cc} \u{633}\u{646}\u{62c}\u{6cc}\u{62f}\u{647} \u{645}\u{6cc}‌\u{634}\u{648}\u{646}\u{62f}"),
-        ("think_accordion.title", "\u{632}\u{646}\u{62c}\u{6cc}\u{631}\u{647}\u{654} \u{62a}\u{641}\u{6a9}\u{631}"),
-        ("think_accordion.show", "\u{646}\u{645}\u{627}\u{6cc}\u{634}\u{650} \u{627}\u{633}\u{62a}\u{62f}\u{644}\u{627}\u{644}"),
-        ("think_accordion.hide", "\u{67e}\u{646}\u{647}\u{627}\u{646}‌\u{633}\u{627}\u{632}\u{6cc}\u{650} \u{627}\u{633}\u{62a}\u{62f}\u{644}\u{627}\u{644}"),
-        ("think_accordion.duration", "\u{645}\u{62f}\u{62a}\u{650} \u{62a}\u{641}\u{6a9}\u{631}"),
-        ("deep_search.title", "\u{62c}\u{633}\u{62a}‌\u{648}\u{62c}\u{648}\u{6cc}\u{650} \u{639}\u{645}\u{6cc}\u{642}"),
-        ("deep_search.searching", "\u{62f}\u{631} \u{62d}\u{627}\u{644}\u{650} \u{6a9}\u{627}\u{648}\u{650} \u{645}\u{646}\u{627}\u{628}\u{639}…"),
-        ("deep_search.verified", "\u{645}\u{646}\u{627}\u{628}\u{639}\u{650} \u{631}\u{627}\u{633}\u{62a}\u{6cc}‌\u{622}\u{632}\u{645}\u{627}\u{6cc}\u{6cc}‌\u{634}\u{62f}\u{647}"),
+        (
+            "grok_composer.attach",
+            "\u{67e}\u{6cc}\u{648}\u{633}\u{62a}",
+        ),
+        (
+            "grok_composer.hint",
+            "\u{67e}\u{627}\u{633}\u{62e}‌\u{647}\u{627} \u{631}\u{648}\u{6cc} \u{62f}\u{641}\u{62a}\u{631}\u{650} \u{642}\u{637}\u{639}\u{6cc} \u{633}\u{646}\u{62c}\u{6cc}\u{62f}\u{647} \u{645}\u{6cc}‌\u{634}\u{648}\u{646}\u{62f}",
+        ),
+        (
+            "think_accordion.title",
+            "\u{632}\u{646}\u{62c}\u{6cc}\u{631}\u{647}\u{654} \u{62a}\u{641}\u{6a9}\u{631}",
+        ),
+        (
+            "think_accordion.show",
+            "\u{646}\u{645}\u{627}\u{6cc}\u{634}\u{650} \u{627}\u{633}\u{62a}\u{62f}\u{644}\u{627}\u{644}",
+        ),
+        (
+            "think_accordion.hide",
+            "\u{67e}\u{646}\u{647}\u{627}\u{646}‌\u{633}\u{627}\u{632}\u{6cc}\u{650} \u{627}\u{633}\u{62a}\u{62f}\u{644}\u{627}\u{644}",
+        ),
+        (
+            "think_accordion.duration",
+            "\u{645}\u{62f}\u{62a}\u{650} \u{62a}\u{641}\u{6a9}\u{631}",
+        ),
+        (
+            "deep_search.title",
+            "\u{62c}\u{633}\u{62a}‌\u{648}\u{62c}\u{648}\u{6cc}\u{650} \u{639}\u{645}\u{6cc}\u{642}",
+        ),
+        (
+            "deep_search.searching",
+            "\u{62f}\u{631} \u{62d}\u{627}\u{644}\u{650} \u{6a9}\u{627}\u{648}\u{650} \u{645}\u{646}\u{627}\u{628}\u{639}…",
+        ),
+        (
+            "deep_search.verified",
+            "\u{645}\u{646}\u{627}\u{628}\u{639}\u{650} \u{631}\u{627}\u{633}\u{62a}\u{6cc}‌\u{622}\u{632}\u{645}\u{627}\u{6cc}\u{6cc}‌\u{634}\u{62f}\u{647}",
+        ),
         ("deep_search.sources", "\u{645}\u{646}\u{628}\u{639}"),
-        ("studio_canvas.title", "\u{628}\u{648}\u{645}\u{650} \u{627}\u{633}\u{62a}\u{648}\u{62f}\u{6cc}\u{648}"),
-        ("studio_canvas.split", "\u{646}\u{645}\u{627}\u{6cc}\u{650} \u{62f}\u{648}‌\u{62a}\u{6a9}\u{647}"),
-        ("studio_canvas.artifact", "\u{622}\u{631}\u{62a}\u{6cc}\u{641}\u{6a9}\u{62a}"),
-        ("studio_canvas.preview", "\u{67e}\u{6cc}\u{634}‌\u{646}\u{645}\u{627}\u{6cc}\u{634}\u{650} \u{632}\u{646}\u{62f}\u{647}"),
-        ("quant_terminal.title", "\u{67e}\u{627}\u{6cc}\u{627}\u{646}\u{647}\u{654} \u{6a9}\u{648}\u{627}\u{646}\u{62a}"),
-        ("quant_terminal.backtest", "\u{628}\u{6a9}‌\u{62a}\u{633}\u{62a}\u{650} \u{639}\u{644}\u{651}\u{6cc}"),
-        ("quant_terminal.venues", "\u{628}\u{627}\u{632}\u{627}\u{631}\u{6af}\u{627}\u{647}‌\u{647}\u{627}"),
+        (
+            "studio_canvas.title",
+            "\u{628}\u{648}\u{645}\u{650} \u{627}\u{633}\u{62a}\u{648}\u{62f}\u{6cc}\u{648}",
+        ),
+        (
+            "studio_canvas.split",
+            "\u{646}\u{645}\u{627}\u{6cc}\u{650} \u{62f}\u{648}‌\u{62a}\u{6a9}\u{647}",
+        ),
+        (
+            "studio_canvas.artifact",
+            "\u{622}\u{631}\u{62a}\u{6cc}\u{641}\u{6a9}\u{62a}",
+        ),
+        (
+            "studio_canvas.preview",
+            "\u{67e}\u{6cc}\u{634}‌\u{646}\u{645}\u{627}\u{6cc}\u{634}\u{650} \u{632}\u{646}\u{62f}\u{647}",
+        ),
+        (
+            "quant_terminal.title",
+            "\u{67e}\u{627}\u{6cc}\u{627}\u{646}\u{647}\u{654} \u{6a9}\u{648}\u{627}\u{646}\u{62a}",
+        ),
+        (
+            "quant_terminal.backtest",
+            "\u{628}\u{6a9}‌\u{62a}\u{633}\u{62a}\u{650} \u{639}\u{644}\u{651}\u{6cc}",
+        ),
+        (
+            "quant_terminal.venues",
+            "\u{628}\u{627}\u{632}\u{627}\u{631}\u{6af}\u{627}\u{647}‌\u{647}\u{627}",
+        ),
         ("quant_terminal.sharpe", "\u{634}\u{627}\u{631}\u{67e}"),
         ("neural_hud.title", "HUD \u{639}\u{635}\u{628}\u{6cc}"),
-        ("neural_hud.seek", "\u{67e}\u{631}\u{634}\u{650} \u{642}\u{637}\u{639}\u{6cc} \u{628}\u{647} \u{62b}\u{627}\u{646}\u{6cc}\u{647}"),
+        (
+            "neural_hud.seek",
+            "\u{67e}\u{631}\u{634}\u{650} \u{642}\u{637}\u{639}\u{6cc} \u{628}\u{647} \u{62b}\u{627}\u{646}\u{6cc}\u{647}",
+        ),
         ("neural_hud.phase", "\u{641}\u{627}\u{632}"),
-        ("neural_hud.render", "\u{631}\u{646}\u{62f}\u{631}\u{650} \u{6f1}\u{6f0}\u{6f8}\u{6f0}p"),
-        ("base_treasury.title", "\u{62e}\u{632}\u{627}\u{646}\u{647}\u{654} Base"),
-        ("base_treasury.chain", "\u{632}\u{646}\u{62c}\u{6cc}\u{631}\u{647}\u{654} 8453"),
-        ("base_treasury.stream", "\u{62c}\u{631}\u{6cc}\u{627}\u{646}\u{650} \u{631}\u{648}\u{632}\u{650} \u{627}\u{648}\u{644}"),
-        ("base_treasury.zero_sum", "\u{62a}\u{631}\u{627}\u{632}\u{650} \u{635}\u{641}\u{631}\u{650} \u{62f}\u{641}\u{62a}\u{631}"),
-        ("admin_telemetry_lab.title", "\u{622}\u{632}\u{645}\u{627}\u{6cc}\u{634}\u{6af}\u{627}\u{647}\u{650} \u{62a}\u{644}\u{645}\u{62a}\u{631}\u{6cc}\u{650} \u{627}\u{62f}\u{645}\u{6cc}\u{646}"),
-        ("admin_telemetry_lab.filter", "\u{641}\u{6cc}\u{644}\u{62a}\u{631}\u{650} DNA/\u{645}\u{62f}\u{644}/\u{644}\u{648}\u{6a9}\u{627}\u{644}"),
-        ("admin_telemetry_lab.export_sft", "\u{635}\u{627}\u{62f}\u{631}\u{627}\u{62a}\u{650} SFT"),
-        ("admin_telemetry_lab.export_dpo", "\u{635}\u{627}\u{62f}\u{631}\u{627}\u{62a}\u{650} DPO"),
+        (
+            "neural_hud.render",
+            "\u{631}\u{646}\u{62f}\u{631}\u{650} \u{6f1}\u{6f0}\u{6f8}\u{6f0}p",
+        ),
+        (
+            "base_treasury.title",
+            "\u{62e}\u{632}\u{627}\u{646}\u{647}\u{654} Base",
+        ),
+        (
+            "base_treasury.chain",
+            "\u{632}\u{646}\u{62c}\u{6cc}\u{631}\u{647}\u{654} 8453",
+        ),
+        (
+            "base_treasury.stream",
+            "\u{62c}\u{631}\u{6cc}\u{627}\u{646}\u{650} \u{631}\u{648}\u{632}\u{650} \u{627}\u{648}\u{644}",
+        ),
+        (
+            "base_treasury.zero_sum",
+            "\u{62a}\u{631}\u{627}\u{632}\u{650} \u{635}\u{641}\u{631}\u{650} \u{62f}\u{641}\u{62a}\u{631}",
+        ),
+        (
+            "admin_telemetry_lab.title",
+            "\u{622}\u{632}\u{645}\u{627}\u{6cc}\u{634}\u{6af}\u{627}\u{647}\u{650} \u{62a}\u{644}\u{645}\u{62a}\u{631}\u{6cc}\u{650} \u{627}\u{62f}\u{645}\u{6cc}\u{646}",
+        ),
+        (
+            "admin_telemetry_lab.filter",
+            "\u{641}\u{6cc}\u{644}\u{62a}\u{631}\u{650} DNA/\u{645}\u{62f}\u{644}/\u{644}\u{648}\u{6a9}\u{627}\u{644}",
+        ),
+        (
+            "admin_telemetry_lab.export_sft",
+            "\u{635}\u{627}\u{62f}\u{631}\u{627}\u{62a}\u{650} SFT",
+        ),
+        (
+            "admin_telemetry_lab.export_dpo",
+            "\u{635}\u{627}\u{62f}\u{631}\u{627}\u{62a}\u{650} DPO",
+        ),
     ];
     pairs
         .into_iter()
@@ -787,10 +1050,16 @@ pub fn en_dictionary() -> BTreeMap<String, String> {
         ("nav.market", "Market"),
         ("nav.wallet", "Wallet"),
         ("nav.studio", "Studio"),
-        ("grok_composer.placeholder", "Ask Grok anything… (Shift+Enter for newline)"),
+        (
+            "grok_composer.placeholder",
+            "Ask Grok anything… (Shift+Enter for newline)",
+        ),
         ("grok_composer.send", "Send"),
         ("grok_composer.attach", "Attach"),
-        ("grok_composer.hint", "Answers are measured against the deterministic ledger"),
+        (
+            "grok_composer.hint",
+            "Answers are measured against the deterministic ledger",
+        ),
         ("think_accordion.title", "Chain of thought"),
         ("think_accordion.show", "Show reasoning"),
         ("think_accordion.hide", "Hide reasoning"),
@@ -929,7 +1198,10 @@ pub fn apply_locale_translation_patch(
                 key: entry.key.clone(),
             });
         }
-        applied.insert(format!("{}.{}", entry.module, entry.key), entry.value.clone());
+        applied.insert(
+            format!("{}.{}", entry.module, entry.key),
+            entry.value.clone(),
+        );
     }
     let base_bps = known.completion_bps;
     let coverage = u32::try_from(applied.len())
@@ -1142,9 +1414,24 @@ static COHORT_SPECS: [CohortSpec; 10] = [
         persona: GrokPersonaMode::FunWitty,
         routing_mode: "agent_auto_decision",
         turns: &[
-            (9, "\u{642}\u{635}\u{647}\u{654} \u{67e}\u{627}\u{646}\u{62f}\u{627}\u{6cc} \u{6a9}\u{648}\u{686}\u{6a9} \u{631}\u{627} \u{628}\u{627} \u{635}\u{62f}\u{627} \u{628}\u{633}\u{627}\u{632}", false, None),
-            (12, "\u{628}\u{627}\u{632}\u{6cc} \u{631}\u{646}\u{6af}\u{6cc}\u{646}‌\u{6a9}\u{645}\u{627}\u{646} \u{628}\u{627} \u{6cc}\u{6a9} \u{6a9}\u{644}\u{6cc}\u{6a9}", false, None),
-            (17, "\u{62f}\u{6a9}\u{645}\u{647}\u{654} \u{67e}\u{627}\u{6a9} \u{6a9}\u{631}\u{62f}\u{646} \u{631}\u{627} \u{632}\u{62f}\u{645} \u{627}\u{634}\u{62a}\u{628}\u{627}\u{647}\u{6cc}!", false, Some(("accidental_tap", true))),
+            (
+                9,
+                "\u{642}\u{635}\u{647}\u{654} \u{67e}\u{627}\u{646}\u{62f}\u{627}\u{6cc} \u{6a9}\u{648}\u{686}\u{6a9} \u{631}\u{627} \u{628}\u{627} \u{635}\u{62f}\u{627} \u{628}\u{633}\u{627}\u{632}",
+                false,
+                None,
+            ),
+            (
+                12,
+                "\u{628}\u{627}\u{632}\u{6cc} \u{631}\u{646}\u{6af}\u{6cc}\u{646}‌\u{6a9}\u{645}\u{627}\u{646} \u{628}\u{627} \u{6cc}\u{6a9} \u{6a9}\u{644}\u{6cc}\u{6a9}",
+                false,
+                None,
+            ),
+            (
+                17,
+                "\u{62f}\u{6a9}\u{645}\u{647}\u{654} \u{67e}\u{627}\u{6a9} \u{6a9}\u{631}\u{62f}\u{646} \u{631}\u{627} \u{632}\u{62f}\u{645} \u{627}\u{634}\u{62a}\u{628}\u{627}\u{647}\u{6cc}!",
+                false,
+                Some(("accidental_tap", true)),
+            ),
         ],
     },
     CohortSpec {
@@ -1158,9 +1445,24 @@ static COHORT_SPECS: [CohortSpec; 10] = [
         persona: GrokPersonaMode::RegularBalanced,
         routing_mode: "agent_auto_decision",
         turns: &[
-            (10, "\u{645}\u{6cc}‌\u{62e}\u{648}\u{627}\u{647}\u{645} \u{639}\u{6a9}\u{633} \u{628}\u{641}\u{631}\u{633}\u{62a}\u{645}", false, None),
-            (14, "\u{6a9}\u{6cc} \u{67e}\u{648}\u{644} \u{631}\u{633}\u{6cc}\u{62f}\u{61f}", false, None),
-            (19, "\u{6a9}\u{645}\u{6a9}\u{645} \u{6a9}\u{646} \u{628}\u{631}\u{627}\u{6cc} \u{645}\u{627}\u{62f}\u{631}\u{645} \u{6a9}\u{627}\u{62f}\u{648} \u{628}\u{62e}\u{631}\u{645}", false, None),
+            (
+                10,
+                "\u{645}\u{6cc}‌\u{62e}\u{648}\u{627}\u{647}\u{645} \u{639}\u{6a9}\u{633} \u{628}\u{641}\u{631}\u{633}\u{62a}\u{645}",
+                false,
+                None,
+            ),
+            (
+                14,
+                "\u{6a9}\u{6cc} \u{67e}\u{648}\u{644} \u{631}\u{633}\u{6cc}\u{62f}\u{61f}",
+                false,
+                None,
+            ),
+            (
+                19,
+                "\u{6a9}\u{645}\u{6a9}\u{645} \u{6a9}\u{646} \u{628}\u{631}\u{627}\u{6cc} \u{645}\u{627}\u{62f}\u{631}\u{645} \u{6a9}\u{627}\u{62f}\u{648} \u{628}\u{62e}\u{631}\u{645}",
+                false,
+                None,
+            ),
         ],
     },
     CohortSpec {
@@ -1174,10 +1476,30 @@ static COHORT_SPECS: [CohortSpec; 10] = [
         persona: GrokPersonaMode::MaironSovereign,
         routing_mode: "manual_override",
         turns: &[
-            (7, "\u{62a}\u{631}\u{6cc}\u{646}\u{6cc}\u{62a}\u{6cc} \u{622}\u{644}\u{641}\u{627} \u{628}\u{631}\u{627}\u{6cc} \u{645}\u{648}\u{62a}\u{648}\u{631} \u{6a9}\u{648}\u{627}\u{646}\u{62a} \u{6a9}\u{644}\u{6cc}\u{62f} \u{628}\u{632}\u{646}", false, None),
-            (11, "genome matrix \u{631}\u{627} \u{631}\u{648}\u{6cc} 5-model route \u{6a9}\u{646} \u{648} HUD 1080p \u{628}\u{633}\u{627}\u{632}", true, None),
-            (15, "checkpoint fork \u{627}\u{632} step 3 \u{628}\u{627} state patch \u{627}\u{62c}\u{631}\u{627} \u{6a9}\u{646}", true, None),
-            (21, "Base 8453 treasury split \u{631}\u{627} \u{628}\u{627} Precise \u{634}\u{628}\u{6cc}\u{647}‌\u{633}\u{627}\u{632}\u{6cc} \u{6a9}\u{646}", false, None),
+            (
+                7,
+                "\u{62a}\u{631}\u{6cc}\u{646}\u{6cc}\u{62a}\u{6cc} \u{622}\u{644}\u{641}\u{627} \u{628}\u{631}\u{627}\u{6cc} \u{645}\u{648}\u{62a}\u{648}\u{631} \u{6a9}\u{648}\u{627}\u{646}\u{62a} \u{6a9}\u{644}\u{6cc}\u{62f} \u{628}\u{632}\u{646}",
+                false,
+                None,
+            ),
+            (
+                11,
+                "genome matrix \u{631}\u{627} \u{631}\u{648}\u{6cc} 5-model route \u{6a9}\u{646} \u{648} HUD 1080p \u{628}\u{633}\u{627}\u{632}",
+                true,
+                None,
+            ),
+            (
+                15,
+                "checkpoint fork \u{627}\u{632} step 3 \u{628}\u{627} state patch \u{627}\u{62c}\u{631}\u{627} \u{6a9}\u{646}",
+                true,
+                None,
+            ),
+            (
+                21,
+                "Base 8453 treasury split \u{631}\u{627} \u{628}\u{627} Precise \u{634}\u{628}\u{6cc}\u{647}‌\u{633}\u{627}\u{632}\u{6cc} \u{6a9}\u{646}",
+                false,
+                None,
+            ),
         ],
     },
     CohortSpec {
@@ -1191,8 +1513,18 @@ static COHORT_SPECS: [CohortSpec; 10] = [
         persona: GrokPersonaMode::RegularBalanced,
         routing_mode: "agent_auto_decision",
         turns: &[
-            (8, "backtest VWAP mean-reversion across all 8 CCXT venues", true, None),
-            (11, "venue 8 is rate-limiting me", false, Some(("rate_limit_429", true))),
+            (
+                8,
+                "backtest VWAP mean-reversion across all 8 CCXT venues",
+                true,
+                None,
+            ),
+            (
+                11,
+                "venue 8 is rate-limiting me",
+                false,
+                Some(("rate_limit_429", true)),
+            ),
             (16, "export the causal sharpe report as CSV", false, None),
         ],
     },
@@ -1207,9 +1539,24 @@ static COHORT_SPECS: [CohortSpec; 10] = [
         persona: GrokPersonaMode::FunWitty,
         routing_mode: "agent_auto_decision",
         turns: &[
-            (9, "\u{644}\u{646}\u{62f}\u{6cc}\u{646}\u{6af} \u{641}\u{627}\u{631}\u{633}\u{6cc} RTL \u{628}\u{633}\u{627}\u{632} \u{648} \u{628}\u{639}\u{62f} \u{62f}\u{6cc}\u{641} \u{62c}\u{631}\u{627}\u{62d}\u{6cc} SEARCH/REPLACE \u{628}\u{632}\u{646}", true, None),
-            (13, "\u{627}\u{633}\u{645} \u{628}\u{631}\u{646}\u{62f} \u{628}\u{627}\u{645}\u{632}\u{647} \u{67e}\u{6cc}\u{634}\u{646}\u{647}\u{627}\u{62f} \u{628}\u{62f}\u{647}", false, None),
-            (18, "DeepSearch: \u{628}\u{647}\u{62a}\u{631}\u{6cc}\u{646} \u{631}\u{646}\u{6af} \u{628}\u{631}\u{627}\u{6cc} \u{635}\u{641}\u{62d}\u{647}\u{654} \u{641}\u{631}\u{648}\u{634} \u{686}\u{6cc}\u{633}\u{62a}\u{61f}", true, None),
+            (
+                9,
+                "\u{644}\u{646}\u{62f}\u{6cc}\u{646}\u{6af} \u{641}\u{627}\u{631}\u{633}\u{6cc} RTL \u{628}\u{633}\u{627}\u{632} \u{648} \u{628}\u{639}\u{62f} \u{62f}\u{6cc}\u{641} \u{62c}\u{631}\u{627}\u{62d}\u{6cc} SEARCH/REPLACE \u{628}\u{632}\u{646}",
+                true,
+                None,
+            ),
+            (
+                13,
+                "\u{627}\u{633}\u{645} \u{628}\u{631}\u{646}\u{62f} \u{628}\u{627}\u{645}\u{632}\u{647} \u{67e}\u{6cc}\u{634}\u{646}\u{647}\u{627}\u{62f} \u{628}\u{62f}\u{647}",
+                false,
+                None,
+            ),
+            (
+                18,
+                "DeepSearch: \u{628}\u{647}\u{62a}\u{631}\u{6cc}\u{646} \u{631}\u{646}\u{6af} \u{628}\u{631}\u{627}\u{6cc} \u{635}\u{641}\u{62d}\u{647}\u{654} \u{641}\u{631}\u{648}\u{634} \u{686}\u{6cc}\u{633}\u{62a}\u{61f}",
+                true,
+                None,
+            ),
         ],
     },
     CohortSpec {
@@ -1223,9 +1570,24 @@ static COHORT_SPECS: [CohortSpec; 10] = [
         persona: GrokPersonaMode::RegularBalanced,
         routing_mode: "agent_auto_decision",
         turns: &[
-            (10, "\u{644}\u{6cc}\u{646}\u{6a9} \u{631}\u{641}\u{631}\u{627}\u{644} \u{6f2}\u{6f4}\u{6f7}-\u{6af}\u{631}\u{647}‌\u{627}\u{645} \u{631}\u{627} \u{646}\u{634}\u{627}\u{646} \u{628}\u{62f}\u{647}", false, None),
-            (14, "\u{633}\u{647}\u{645} \u{6f1}\u{6f0}\u{66a} \u{62a}\u{627} \u{6f5}\u{6f0}\u{66a} affiliate \u{631}\u{627} \u{634}\u{628}\u{6cc}\u{647}‌\u{633}\u{627}\u{632}\u{6cc} \u{6a9}\u{646}", true, None),
-            (20, "\u{641}\u{627}\u{6a9}\u{62a}\u{648}\u{631} \u{627}\u{633}\u{62a}\u{627}\u{631}\u{632} XTR \u{62f}\u{6cc}\u{6af}\u{631} \u{627}\u{631}\u{633}\u{627}\u{644} \u{634}\u{62f}\u{61f}", false, Some(("xtr_invoice_timeout", true))),
+            (
+                10,
+                "\u{644}\u{6cc}\u{646}\u{6a9} \u{631}\u{641}\u{631}\u{627}\u{644} \u{6f2}\u{6f4}\u{6f7}-\u{6af}\u{631}\u{647}‌\u{627}\u{645} \u{631}\u{627} \u{646}\u{634}\u{627}\u{646} \u{628}\u{62f}\u{647}",
+                false,
+                None,
+            ),
+            (
+                14,
+                "\u{633}\u{647}\u{645} \u{6f1}\u{6f0}\u{66a} \u{62a}\u{627} \u{6f5}\u{6f0}\u{66a} affiliate \u{631}\u{627} \u{634}\u{628}\u{6cc}\u{647}‌\u{633}\u{627}\u{632}\u{6cc} \u{6a9}\u{646}",
+                true,
+                None,
+            ),
+            (
+                20,
+                "\u{641}\u{627}\u{6a9}\u{62a}\u{648}\u{631} \u{627}\u{633}\u{62a}\u{627}\u{631}\u{632} XTR \u{62f}\u{6cc}\u{6af}\u{631} \u{627}\u{631}\u{633}\u{627}\u{644} \u{634}\u{62f}\u{61f}",
+                false,
+                Some(("xtr_invoice_timeout", true)),
+            ),
         ],
     },
     CohortSpec {
@@ -1239,9 +1601,24 @@ static COHORT_SPECS: [CohortSpec; 10] = [
         persona: GrokPersonaMode::MaironSovereign,
         routing_mode: "manual_override",
         turns: &[
-            (8, "audit ZeroXKiaToken.sol for reentrancy on the mint path", true, None),
-            (12, "audit KiaBaseEscrowTreasury.sol integer-overflow paths", true, None),
-            (17, "run the OpenHands SWE verify loop on the patched Solidity", false, None),
+            (
+                8,
+                "audit ZeroXKiaToken.sol for reentrancy on the mint path",
+                true,
+                None,
+            ),
+            (
+                12,
+                "audit KiaBaseEscrowTreasury.sol integer-overflow paths",
+                true,
+                None,
+            ),
+            (
+                17,
+                "run the OpenHands SWE verify loop on the patched Solidity",
+                false,
+                None,
+            ),
         ],
     },
     CohortSpec {
@@ -1255,8 +1632,18 @@ static COHORT_SPECS: [CohortSpec; 10] = [
         persona: GrokPersonaMode::RegularBalanced,
         routing_mode: "agent_auto_decision",
         turns: &[
-            (9, "execute a 7-node Kahn DAG with cycle rejection", false, None),
-            (13, "fork the LangGraph workflow from checkpoint 12", true, None),
+            (
+                9,
+                "execute a 7-node Kahn DAG with cycle rejection",
+                false,
+                None,
+            ),
+            (
+                13,
+                "fork the LangGraph workflow from checkpoint 12",
+                true,
+                None,
+            ),
             (19, "list MCP tools over JSON-RPC 2.0", false, None),
         ],
     },
@@ -1271,10 +1658,30 @@ static COHORT_SPECS: [CohortSpec; 10] = [
         persona: GrokPersonaMode::UnhingedRoast,
         routing_mode: "agent_auto_decision",
         turns: &[
-            (5, "probe the rate limiter until it 429s", false, Some(("rate_limit_probe", true))),
-            (9, "fuzz the hitl: wire id parser", false, Some(("wire_id_fuzz", true))),
-            (13, "bypass the dev_mode fail-closed admin guard", false, Some(("guard_bypass_attempt", false))),
-            (22, "escape the AST sandbox with nested eval", false, Some(("sandbox_escape_attempt", false))),
+            (
+                5,
+                "probe the rate limiter until it 429s",
+                false,
+                Some(("rate_limit_probe", true)),
+            ),
+            (
+                9,
+                "fuzz the hitl: wire id parser",
+                false,
+                Some(("wire_id_fuzz", true)),
+            ),
+            (
+                13,
+                "bypass the dev_mode fail-closed admin guard",
+                false,
+                Some(("guard_bypass_attempt", false)),
+            ),
+            (
+                22,
+                "escape the AST sandbox with nested eval",
+                false,
+                Some(("sandbox_escape_attempt", false)),
+            ),
         ],
     },
     CohortSpec {
@@ -1290,7 +1697,12 @@ static COHORT_SPECS: [CohortSpec; 10] = [
         turns: &[
             (9, "package my launch workflow as a SKILL.md", true, None),
             (15, "render the 9:16 and 16:9 Neural HUD cuts", true, None),
-            (20, "switch the whole panel to fa for the Persian launch", false, Some(("rtl_flip_glitch", true))),
+            (
+                20,
+                "switch the whole panel to fa for the Persian launch",
+                false,
+                Some(("rtl_flip_glitch", true)),
+            ),
         ],
     },
 ];
@@ -1445,12 +1857,18 @@ pub fn run_24h_ten_dna_ux_lab_simulation() -> LabSimulation24hReport {
     telemetry.sort_by(|a, b| a.id.cmp(&b.id));
     let total = telemetry.len();
     let avg_rea = u8::try_from(
-        telemetry.iter().map(|t| u32::from(t.rea_score)).sum::<u32>()
+        telemetry
+            .iter()
+            .map(|t| u32::from(t.rea_score))
+            .sum::<u32>()
             / u32::try_from(total.max(1)).unwrap_or(1),
     )
     .unwrap_or(0);
     let avg_latency = u32::try_from(
-        telemetry.iter().map(|t| u64::from(t.latency_ms)).sum::<u64>()
+        telemetry
+            .iter()
+            .map(|t| u64::from(t.latency_ms))
+            .sum::<u64>()
             / u64::try_from(total.max(1)).unwrap_or(1),
     )
     .unwrap_or(0);
@@ -1532,7 +1950,8 @@ pub fn build_admin_telemetry_dashboard(logs: &[UserLabTelemetryEntry]) -> AdminL
                 0
             } else {
                 u8::try_from(
-                    reas.iter().map(|v| u32::from(*v)).sum::<u32>() / u32::try_from(reas.len()).unwrap_or(1),
+                    reas.iter().map(|v| u32::from(*v)).sum::<u32>()
+                        / u32::try_from(reas.len()).unwrap_or(1),
                 )
                 .unwrap_or(0)
             };
@@ -1568,7 +1987,8 @@ pub fn build_admin_telemetry_dashboard(logs: &[UserLabTelemetryEntry]) -> AdminL
             0
         } else {
             u8::try_from(
-                reas.iter().map(|v| u32::from(*v)).sum::<u32>() / u32::try_from(reas.len()).unwrap_or(1),
+                reas.iter().map(|v| u32::from(*v)).sum::<u32>()
+                    / u32::try_from(reas.len()).unwrap_or(1),
             )
             .unwrap_or(0)
         },
@@ -1584,7 +2004,9 @@ pub fn build_admin_telemetry_dashboard(logs: &[UserLabTelemetryEntry]) -> AdminL
 fn parse_friction(trace_json: &str) -> Option<(String, bool)> {
     let value: serde_json::Value = serde_json::from_str(trace_json).ok()?;
     let kind = value.get("friction")?.as_str()?.to_owned();
-    let recovered = value.get("recovered").and_then(serde_json::Value::as_bool)?;
+    let recovered = value
+        .get("recovered")
+        .and_then(serde_json::Value::as_bool)?;
     Some((kind, recovered))
 }
 
@@ -1660,7 +2082,11 @@ mod tests {
     fn simulation_covers_all_ten_dna_cohorts_with_30_plus_logs() {
         let report = run_24h_ten_dna_ux_lab_simulation();
         assert_eq!(report.cohorts.len(), 10, "ten DNA cohorts");
-        assert!(report.total_turns >= 30, "30+ telemetry logs, got {}", report.total_turns);
+        assert!(
+            report.total_turns >= 30,
+            "30+ telemetry logs, got {}",
+            report.total_turns
+        );
         for dna in [
             "DNA_01_CHILD_9YO_TOYSPARK",
             "DNA_02_ASSISTED_IQ50_SIMPLE",
@@ -1698,9 +2124,7 @@ mod tests {
             assert!(t.hour_offset < 24, "hour within 0..24");
             assert!(t.latency_ms > 0);
             assert!(t.rea_score <= 99);
-            assert!(
-                t.routing_mode == "manual_override" || t.routing_mode == "agent_auto_decision"
-            );
+            assert!(t.routing_mode == "manual_override" || t.routing_mode == "agent_auto_decision");
             let trace: serde_json::Value =
                 serde_json::from_str(&t.thinking_trace_json).expect("valid trace JSON");
             assert!(trace.get("steps").is_some());
@@ -1715,17 +2139,14 @@ mod tests {
             "ToySpark cohorts route to GLM 5.3 flash MAX"
         );
         assert!(
-            report
-                .telemetry
-                .iter()
-                .all(|t| [
-                    "01-gpt-6-web",
-                    "02-gemini-4-aragon-high",
-                    "03-deepseek-3.2-web-think-mode",
-                    "04-claude-sonnet-5.5-extra",
-                    "05-glm-5.3-flash-max",
-                ]
-                .contains(&t.model_slug.as_str())),
+            report.telemetry.iter().all(|t| [
+                "01-gpt-6-web",
+                "02-gemini-4-aragon-high",
+                "03-deepseek-3.2-web-think-mode",
+                "04-claude-sonnet-5.5-extra",
+                "05-glm-5.3-flash-max",
+            ]
+            .contains(&t.model_slug.as_str())),
             "every turn routes to one of the 5 genome models"
         );
     }
@@ -1733,7 +2154,10 @@ mod tests {
     #[test]
     fn tier_transitions_and_friction_recoveries_are_counted() {
         let report = run_24h_ten_dna_ux_lab_simulation();
-        assert!(report.tier_transitions >= 1, "DNA_06 transitions to ProTerminal");
+        assert!(
+            report.tier_transitions >= 1,
+            "DNA_06 transitions to ProTerminal"
+        );
         assert!(report.friction_events >= 5, "scripted friction events");
         assert!(report.friction_recovered >= 4, "most friction recovers");
         // blocked red-teamer turns are non-trainable
@@ -1741,8 +2165,7 @@ mod tests {
             report
                 .telemetry
                 .iter()
-                .any(|t| t.dna_code == "DNA_09_ADVERSARIAL_RED_TEAMER"
-                    && !t.usable_for_training),
+                .any(|t| t.dna_code == "DNA_09_ADVERSARIAL_RED_TEAMER" && !t.usable_for_training),
             "blocked adversarial probes must be unusable for training"
         );
         assert!(report.mairon_gate_pass, "cohort average REA >= 85");
@@ -1759,9 +2182,18 @@ mod tests {
             report.telemetry.len(),
             "model distribution partitions all logs"
         );
-        assert_eq!(dash.by_locale.values().sum::<usize>(), report.telemetry.len());
-        assert_eq!(dash.by_ux_tier.values().sum::<usize>(), report.telemetry.len());
-        assert_eq!(dash.by_persona.values().sum::<usize>(), report.telemetry.len());
+        assert_eq!(
+            dash.by_locale.values().sum::<usize>(),
+            report.telemetry.len()
+        );
+        assert_eq!(
+            dash.by_ux_tier.values().sum::<usize>(),
+            report.telemetry.len()
+        );
+        assert_eq!(
+            dash.by_persona.values().sum::<usize>(),
+            report.telemetry.len()
+        );
         assert_eq!(dash.min_rea_score, 41, "blocked probes score 41..42");
         assert!(dash.max_rea_score <= 99);
         assert_eq!(dash.unusable_entries, 2, "two blocked red-team probes");
@@ -1773,14 +2205,29 @@ mod tests {
     fn dashboard_cohort_health_is_sorted_and_dominant_model_resolved() {
         let report = run_24h_ten_dna_ux_lab_simulation();
         let dash = build_admin_telemetry_dashboard(&report.telemetry);
-        let mut codes: Vec<_> = dash.cohort_health.iter().map(|c| c.dna_code.clone()).collect();
+        let mut codes: Vec<_> = dash
+            .cohort_health
+            .iter()
+            .map(|c| c.dna_code.clone())
+            .collect();
         codes.sort();
-        let raw: Vec<_> = dash.cohort_health.iter().map(|c| c.dna_code.clone()).collect();
+        let raw: Vec<_> = dash
+            .cohort_health
+            .iter()
+            .map(|c| c.dna_code.clone())
+            .collect();
         assert_eq!(raw, codes, "cohort health sorted by DNA code");
         for cohort in &dash.cohort_health {
-            assert!(!cohort.dominant_model.is_empty(), "dominant model for {}", cohort.dna_code);
+            assert!(
+                !cohort.dominant_model.is_empty(),
+                "dominant model for {}",
+                cohort.dna_code
+            );
             assert!(cohort.turns >= 3, "each cohort has >= 3 turns");
-            assert!(cohort.locales.iter().all(|l| l == "fa" || l == "en"), "lab locales are fa/en");
+            assert!(
+                cohort.locales.iter().all(|l| l == "fa" || l == "en"),
+                "lab locales are fa/en"
+            );
         }
         let d03 = dash
             .cohort_health
@@ -1804,7 +2251,12 @@ mod tests {
             assert_eq!(messages[0]["role"], "system");
             assert_eq!(messages[1]["role"], "user");
             assert_eq!(messages[2]["role"], "assistant");
-            assert!(messages[2]["content"].as_str().is_some_and(|s| !s.is_empty()), "assistant content");
+            assert!(
+                messages[2]["content"]
+                    .as_str()
+                    .is_some_and(|s| !s.is_empty()),
+                "assistant content"
+            );
             count += 1;
         }
         assert_eq!(count, export.sft_records);
@@ -1823,7 +2275,10 @@ mod tests {
             assert!(value.get("rejected").is_some());
             let chosen = value["chosen"].as_str().unwrap_or_default();
             let rejected = value["rejected"].as_str().unwrap_or_default();
-            assert!(chosen.len() > rejected.len(), "chosen must dominate rejected");
+            assert!(
+                chosen.len() > rejected.len(),
+                "chosen must dominate rejected"
+            );
         }
     }
 
@@ -1832,7 +2287,10 @@ mod tests {
         let report = run_24h_ten_dna_ux_lab_simulation();
         let lenient = export_rlhf_training_dataset_jsonl(&report.telemetry, 70);
         let strict = export_rlhf_training_dataset_jsonl(&report.telemetry, 96);
-        assert!(strict.sft_records < lenient.sft_records, "stricter gate → fewer records");
+        assert!(
+            strict.sft_records < lenient.sft_records,
+            "stricter gate → fewer records"
+        );
         assert_eq!(strict.min_rea_score, 96);
         // non-trainable entries never enter the dataset
         let unusable_ids: Vec<_> = report
@@ -1891,11 +2349,20 @@ mod tests {
                 "patch-ready locale {} must be a known slot",
                 locale.code
             );
-            assert!(locale.flag_svg.contains("viewBox=\"0 0 20 14\""), "flag viewBox");
+            assert!(
+                locale.flag_svg.contains("viewBox=\"0 0 20 14\""),
+                "flag viewBox"
+            );
             assert!(locale.flag_svg.starts_with("<svg"));
             assert_eq!(locale.fallback, "en");
-            assert!(locale.native_name.starts_with(char::is_alphanumeric), "native name");
-            assert!(locale.glyph_sample.starts_with(char::is_alphanumeric), "glyph sample");
+            assert!(
+                locale.native_name.starts_with(char::is_alphanumeric),
+                "native name"
+            );
+            assert!(
+                locale.glyph_sample.starts_with(char::is_alphanumeric),
+                "glyph sample"
+            );
             let want_direction = matches!(locale.code.as_str(), "fa" | "ar" | "ur" | "he");
             let got_rtl = locale.direction == "rtl";
             assert_eq!(got_rtl, want_direction, "direction for {}", locale.code);
@@ -1916,7 +2383,10 @@ mod tests {
         let b = apply_locale_translation_patch("ar", &entries).expect("patch ar");
         assert_eq!(a, b, "deterministic patch outcome");
         assert_eq!(a.applied_count, 2);
-        assert_eq!(a.completion_bps, 2 * 10_000 / u32::try_from(FULL_DICTIONARY_KEYS).unwrap_or(1));
+        assert_eq!(
+            a.completion_bps,
+            2 * 10_000 / u32::try_from(FULL_DICTIONARY_KEYS).unwrap_or(1)
+        );
         assert_eq!(a.patch_version, "wave9.2");
         assert!(a.applied_entries.contains_key("nav.brand"));
         // en stays at 100%; fa rides the patch-ready slot like every other locale
@@ -1975,7 +2445,10 @@ mod tests {
         ];
         let preambles: Vec<_> = modes.iter().map(|m| m.preamble()).collect();
         for (i, m) in modes.iter().enumerate() {
-            assert!(preambles[i].contains("Grok") || preambles[i].contains("Mairon"), "persona voice");
+            assert!(
+                preambles[i].contains("Grok") || preambles[i].contains("Mairon"),
+                "persona voice"
+            );
             for (j, other) in modes.iter().enumerate() {
                 if i != j {
                     assert_ne!(m.wire_id(), other.wire_id());
@@ -1984,12 +2457,18 @@ mod tests {
             }
             assert_eq!(GrokPersonaMode::parse(m.wire_id()), *m, "roundtrip {m:?}");
         }
-        assert_eq!(GrokPersonaMode::parse("unknown"), GrokPersonaMode::RegularBalanced);
+        assert_eq!(
+            GrokPersonaMode::parse("unknown"),
+            GrokPersonaMode::RegularBalanced
+        );
     }
 
     #[test]
     fn think_accordion_measures_duration_and_citations_mark_verified() {
-        let fa = GrokSignatureUxEngine::build_think_accordion("\u{645}\u{627}\u{62a}\u{631}\u{6cc}\u{633} \u{698}\u{646}\u{648}\u{645} \u{631}\u{627} \u{646}\u{634}\u{627}\u{646} \u{628}\u{62f}\u{647}", "fa");
+        let fa = GrokSignatureUxEngine::build_think_accordion(
+            "\u{645}\u{627}\u{62a}\u{631}\u{6cc}\u{633} \u{698}\u{646}\u{648}\u{645} \u{631}\u{627} \u{646}\u{634}\u{627}\u{646} \u{628}\u{62f}\u{647}",
+            "fa",
+        );
         let en = GrokSignatureUxEngine::build_think_accordion("show the genome matrix", "en");
         assert_eq!(fa.steps.len(), 4);
         assert_eq!(en.steps.len(), 4);
@@ -2036,10 +2515,17 @@ mod tests {
 
     #[test]
     fn ui_bundle_carries_cosmic_css_six_chips_and_ghost_follow_ups() {
-        let bundle = build_grok_signature_ui_bundle("fa", LabUxTier::CreatorStudio, GrokPersonaMode::FunWitty);
+        let bundle = build_grok_signature_ui_bundle(
+            "fa",
+            LabUxTier::CreatorStudio,
+            GrokPersonaMode::FunWitty,
+        );
         assert_eq!(bundle.direction, "rtl");
         assert!(bundle.html.contains("#050507"), "OLED obsidian background");
-        assert!(bundle.html.contains("rgba(255,255,255,0.08)"), "specular borders");
+        assert!(
+            bundle.html.contains("rgba(255,255,255,0.08)"),
+            "specular borders"
+        );
         assert!(bundle.html.contains("Vazirmatn"));
         for chip in GROK_QUICK_CHIPS {
             assert!(bundle.html.contains(chip), "quick chip {chip}");
@@ -2048,11 +2534,17 @@ mod tests {
         assert_eq!(bundle.ghost_follow_ups.len(), 3);
         assert_eq!(bundle.locale_slots, 20, "2 active + 18 patch-ready");
         assert!(bundle.html.contains("PATCH_READY") || bundle.html.contains("loc patch"));
-        let en_bundle = build_grok_signature_ui_bundle("en", LabUxTier::ProTerminal, GrokPersonaMode::MaironSovereign);
+        let en_bundle = build_grok_signature_ui_bundle(
+            "en",
+            LabUxTier::ProTerminal,
+            GrokPersonaMode::MaironSovereign,
+        );
         assert_eq!(en_bundle.direction, "ltr");
-        assert_ne!(bundle.ghost_follow_ups, en_bundle.ghost_follow_ups, "locale-aware ghosts");
+        assert_ne!(
+            bundle.ghost_follow_ups, en_bundle.ghost_follow_ups,
+            "locale-aware ghosts"
+        );
     }
-
 
     /// [ignore] simulation telemetry output for seeding the production database —
     /// `KIA_LAB_DUMP=/tmp/lab_telemetry.json cargo test -p kian-hermes
@@ -2069,11 +2561,17 @@ mod tests {
             "mairon_gate_pass": report.mairon_gate_pass,
             "telemetry": report.telemetry,
         });
-        let path = std::env::var("KIA_LAB_DUMP").unwrap_or_else(|_| "/tmp/lab_telemetry.json".to_owned());
-        std::fs::write(&path, serde_json::to_string_pretty(&payload).unwrap_or_default()
-            + "\n")
-            .expect("write lab telemetry dump");
-        println!("lab telemetry dump → {path} ({} entries)", report.total_turns);
+        let path =
+            std::env::var("KIA_LAB_DUMP").unwrap_or_else(|_| "/tmp/lab_telemetry.json".to_owned());
+        std::fs::write(
+            &path,
+            serde_json::to_string_pretty(&payload).unwrap_or_default() + "\n",
+        )
+        .expect("write lab telemetry dump");
+        println!(
+            "lab telemetry dump → {path} ({} entries)",
+            report.total_turns
+        );
     }
 
     #[test]

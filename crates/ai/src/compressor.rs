@@ -45,12 +45,20 @@ pub struct CompressorMessage {
 impl CompressorMessage {
     #[must_use]
     pub fn new(role: &str, content: &str) -> Self {
-        Self { role: role.to_owned(), content: content.to_owned(), tool_name: String::new() }
+        Self {
+            role: role.to_owned(),
+            content: content.to_owned(),
+            tool_name: String::new(),
+        }
     }
 
     #[must_use]
     pub fn tool(role: &str, tool_name: &str, content: impl Into<String>) -> Self {
-        Self { role: role.to_owned(), content: content.into(), tool_name: tool_name.to_owned() }
+        Self {
+            role: role.to_owned(),
+            content: content.into(),
+            tool_name: tool_name.to_owned(),
+        }
     }
 
     fn is_tool(&self) -> bool {
@@ -112,8 +120,10 @@ fn extract_exit_code(content: &str) -> String {
             continue;
         };
         let after = after.trim_start();
-        let digits: String =
-            after.chars().take_while(|c| c.is_ascii_digit() || *c == '-').collect();
+        let digits: String = after
+            .chars()
+            .take_while(|c| c.is_ascii_digit() || *c == '-')
+            .collect();
         if digits.is_empty() || digits == "-" {
             search_from = i + "exit_code".len();
             continue;
@@ -207,9 +217,17 @@ pub fn prune_old_tool_outputs(
     }
     if pruned_count == 0 {
         // no-op contract: the input verbatim — the caller gates on "no change"
-        return PruneOutcome { messages: messages.to_vec(), pruned_count: 0, saved_bytes: 0 };
+        return PruneOutcome {
+            messages: messages.to_vec(),
+            pruned_count: 0,
+            saved_bytes: 0,
+        };
     }
-    PruneOutcome { messages: out, pruned_count, saved_bytes }
+    PruneOutcome {
+        messages: out,
+        pruned_count,
+        saved_bytes,
+    }
 }
 
 /// One exchange block eligible for summarization — from an `assistant` (with no pending tool call)
@@ -259,19 +277,20 @@ pub fn partition_for_micro_compaction(
         if messages[i].role == "assistant" {
             // Close the block's range: from here to the first following user/system
             let mut end = i + 1;
-            while end < boundary
-                && matches!(messages[end].role.as_str(), "assistant" | "tool")
-            {
+            while end < boundary && matches!(messages[end].role.as_str(), "assistant" | "tool") {
                 end += 1;
             }
-            let complete =
-                end < messages.len() && messages[end].role == "user" && end <= boundary;
+            let complete = end < messages.len() && messages[end].role == "user" && end <= boundary;
             if complete {
                 let tokens: usize = messages[i..end]
                     .iter()
                     .map(|m| estimate_tokens(&m.content))
                     .sum();
-                plan.foldable.push(ExchangeBlock { start: i, end, tokens });
+                plan.foldable.push(ExchangeBlock {
+                    start: i,
+                    end,
+                    tokens,
+                });
                 plan.foldable_indices.extend(i..end);
                 i = end; // the closing user becomes preserved on the next iteration
             } else {
@@ -295,13 +314,28 @@ mod tests {
 
     fn history() -> Vec<CompressorMessage> {
         vec![
-            CompressorMessage::new("system", "\u{62a}\u{648} \u{647}\u{631}\u{645}\u{633} \u{6a9}\u{6cc}\u{627}\u{646} \u{647}\u{633}\u{62a}\u{6cc}."),
-            CompressorMessage::new("user", "\u{633}\u{627}\u{62e}\u{62a}\u{627}\u{631} \u{67e}\u{631}\u{648}\u{698}\u{647} \u{631}\u{627} \u{628}\u{631}\u{631}\u{633}\u{6cc} \u{6a9}\u{646}"),
-            CompressorMessage::new("assistant", "\u{62f}\u{627}\u{631}\u{645} \u{633}\u{627}\u{62e}\u{62a}\u{627}\u{631} \u{631}\u{627} \u{645}\u{6cc}‌\u{62e}\u{648}\u{627}\u{646}\u{645}…"),
+            CompressorMessage::new(
+                "system",
+                "\u{62a}\u{648} \u{647}\u{631}\u{645}\u{633} \u{6a9}\u{6cc}\u{627}\u{646} \u{647}\u{633}\u{62a}\u{6cc}.",
+            ),
+            CompressorMessage::new(
+                "user",
+                "\u{633}\u{627}\u{62e}\u{62a}\u{627}\u{631} \u{67e}\u{631}\u{648}\u{698}\u{647} \u{631}\u{627} \u{628}\u{631}\u{631}\u{633}\u{6cc} \u{6a9}\u{646}",
+            ),
+            CompressorMessage::new(
+                "assistant",
+                "\u{62f}\u{627}\u{631}\u{645} \u{633}\u{627}\u{62e}\u{62a}\u{627}\u{631} \u{631}\u{627} \u{645}\u{6cc}‌\u{62e}\u{648}\u{627}\u{646}\u{645}…",
+            ),
             CompressorMessage::tool("tool", "shell", "exit 0\n".repeat(200)), // bulky
-            CompressorMessage::tool("tool", "fs", "exit 0\n".repeat(150)),       // bulky
-            CompressorMessage::new("user", "\u{62d}\u{627}\u{644}\u{627} \u{62a}\u{633}\u{62a}‌\u{647}\u{627} \u{631}\u{627} \u{628}\u{632}\u{646}"),
-            CompressorMessage::new("assistant", "\u{62f}\u{631} \u{62d}\u{627}\u{644} \u{627}\u{62c}\u{631}\u{627}\u{6cc} \u{62a}\u{633}\u{62a}‌\u{647}\u{627}…"),
+            CompressorMessage::tool("tool", "fs", "exit 0\n".repeat(150)),    // bulky
+            CompressorMessage::new(
+                "user",
+                "\u{62d}\u{627}\u{644}\u{627} \u{62a}\u{633}\u{62a}‌\u{647}\u{627} \u{631}\u{627} \u{628}\u{632}\u{646}",
+            ),
+            CompressorMessage::new(
+                "assistant",
+                "\u{62f}\u{631} \u{62d}\u{627}\u{644} \u{627}\u{62c}\u{631}\u{627}\u{6cc} \u{62a}\u{633}\u{62a}‌\u{647}\u{627}…",
+            ),
             CompressorMessage::tool("tool", "shell", "test ok\n".repeat(120)), // the active turn
         ]
     }
@@ -311,8 +345,15 @@ mod tests {
     fn active_turn_is_never_pruned() {
         let out = prune_old_tool_outputs(&history(), 1);
         let active = &out.messages[out.messages.len() - 1];
-        assert_eq!(active.content, "test ok\n".repeat(120), "\u{62e}\u{631}\u{648}\u{62c}\u{6cc} \u{646}\u{648}\u{628}\u{62a}\u{650} \u{641}\u{639}\u{627}\u{644} \u{62f}\u{633}\u{62a}‌\u{646}\u{62e}\u{648}\u{631}\u{62f}\u{647}");
-        assert!(out.pruned_count >= 2, "\u{62e}\u{631}\u{648}\u{62c}\u{6cc}‌\u{647}\u{627}\u{6cc} \u{642}\u{62f}\u{6cc}\u{645}\u{6cc} \u{628}\u{627}\u{6cc}\u{62f} \u{647}\u{631}\u{633} \u{634}\u{648}\u{646}\u{62f}");
+        assert_eq!(
+            active.content,
+            "test ok\n".repeat(120),
+            "\u{62e}\u{631}\u{648}\u{62c}\u{6cc} \u{646}\u{648}\u{628}\u{62a}\u{650} \u{641}\u{639}\u{627}\u{644} \u{62f}\u{633}\u{62a}‌\u{646}\u{62e}\u{648}\u{631}\u{62f}\u{647}"
+        );
+        assert!(
+            out.pruned_count >= 2,
+            "\u{62e}\u{631}\u{648}\u{62c}\u{6cc}‌\u{647}\u{627}\u{6cc} \u{642}\u{62f}\u{6cc}\u{645}\u{6cc} \u{628}\u{627}\u{6cc}\u{62f} \u{647}\u{631}\u{633} \u{634}\u{648}\u{646}\u{62f}"
+        );
     }
 
     /// A one-line stub is built with the treasury format and saves bytes.
@@ -320,11 +361,26 @@ mod tests {
     fn stub_format_carries_exit_lines_bytes_last() {
         let content = "step a\nstep b\n\"exit_code\": 3\nlast non-empty line";
         let stub = tool_stub("shell", content);
-        assert!(stub.starts_with("[tool:shell] ran -> exit 3, "), "\u{627}\u{633}\u{62a}\u{627}\u{628}: {stub}");
-        assert!(stub.contains("4 lines"), "\u{62a}\u{639}\u{62f}\u{627}\u{62f} \u{62e}\u{637}: {stub}");
-        assert!(stub.contains(&format!("({}B)", content.len())), "\u{628}\u{627}\u{6cc}\u{62a}: {stub}");
-        assert!(stub.contains("last: last non-empty line"), "\u{622}\u{62e}\u{631}\u{6cc}\u{646} \u{62e}\u{637}: {stub}");
-        assert!(stub.chars().count() < MIN_PRUNE_CHARS, "\u{627}\u{633}\u{62a}\u{627}\u{628} \u{6a9}\u{648}\u{62a}\u{627}\u{647} \u{645}\u{6cc}‌\u{645}\u{627}\u{646}\u{62f}");
+        assert!(
+            stub.starts_with("[tool:shell] ran -> exit 3, "),
+            "\u{627}\u{633}\u{62a}\u{627}\u{628}: {stub}"
+        );
+        assert!(
+            stub.contains("4 lines"),
+            "\u{62a}\u{639}\u{62f}\u{627}\u{62f} \u{62e}\u{637}: {stub}"
+        );
+        assert!(
+            stub.contains(&format!("({}B)", content.len())),
+            "\u{628}\u{627}\u{6cc}\u{62a}: {stub}"
+        );
+        assert!(
+            stub.contains("last: last non-empty line"),
+            "\u{622}\u{62e}\u{631}\u{6cc}\u{646} \u{62e}\u{637}: {stub}"
+        );
+        assert!(
+            stub.chars().count() < MIN_PRUNE_CHARS,
+            "\u{627}\u{633}\u{62a}\u{627}\u{628} \u{6a9}\u{648}\u{62a}\u{627}\u{647} \u{645}\u{6cc}‌\u{645}\u{627}\u{646}\u{62f}"
+        );
         // The JSON-escaped envelope reads the exit code too
         let escaped = r#"{"output": "{\"exit_code\": 42, \"out\": 1}"}"#;
         assert_eq!(extract_exit_code(escaped), "42");
@@ -336,7 +392,10 @@ mod tests {
     /// Secret-bearing output is never pruned — the Kian secret guard takes precedence over compression.
     #[test]
     fn secret_bearing_output_is_never_pruned() {
-        let secret_out = format!("{}\n", "sk-or-v1-PLACEHOLDER-DUMMY-TEST-FIXTURE-not-real-aaaaaaaa".repeat(30));
+        let secret_out = format!(
+            "{}\n",
+            "sk-or-v1-PLACEHOLDER-DUMMY-TEST-FIXTURE-not-real-aaaaaaaa".repeat(30)
+        );
         let msgs = vec![
             CompressorMessage::new("user", "\u{642}\u{62f}\u{645} \u{627}\u{648}\u{644}"),
             CompressorMessage::new("assistant", "\u{627}\u{62c}\u{631}\u{627} \u{634}\u{62f}"),
@@ -344,8 +403,14 @@ mod tests {
             CompressorMessage::new("user", "\u{642}\u{62f}\u{645} \u{62f}\u{648}\u{645}"),
         ];
         let out = prune_old_tool_outputs(&msgs, 1);
-        assert_eq!(out.pruned_count, 0, "\u{631}\u{627}\u{632} = \u{62f}\u{633}\u{62a}‌\u{646}\u{62e}\u{648}\u{631}\u{62f}\u{647}");
-        assert_eq!(out.messages[2].content, secret_out, "\u{628}\u{627}\u{6cc}\u{62a}‌\u{628}\u{647}‌\u{628}\u{627}\u{6cc}\u{62a}");
+        assert_eq!(
+            out.pruned_count, 0,
+            "\u{631}\u{627}\u{632} = \u{62f}\u{633}\u{62a}‌\u{646}\u{62e}\u{648}\u{631}\u{62f}\u{647}"
+        );
+        assert_eq!(
+            out.messages[2].content, secret_out,
+            "\u{628}\u{627}\u{6cc}\u{62a}‌\u{628}\u{647}‌\u{628}\u{627}\u{6cc}\u{62a}"
+        );
     }
 
     /// Short output is never pruned (the Bulky floor) — and a no-op returns the input exactly.
@@ -358,7 +423,10 @@ mod tests {
             CompressorMessage::new("user", "\u{627}\u{62f}\u{627}\u{645}\u{647}"),
         ];
         let out = prune_old_tool_outputs(&msgs, 1);
-        assert_eq!(out.messages, msgs, "no-op \u{628}\u{627}\u{6cc}\u{62f} \u{639}\u{6cc}\u{646}\u{627}\u{64b} \u{648}\u{631}\u{648}\u{62f}\u{6cc} \u{628}\u{627}\u{634}\u{62f}");
+        assert_eq!(
+            out.messages, msgs,
+            "no-op \u{628}\u{627}\u{6cc}\u{62f} \u{639}\u{6cc}\u{646}\u{627}\u{64b} \u{648}\u{631}\u{648}\u{62f}\u{6cc} \u{628}\u{627}\u{634}\u{62f}"
+        );
         assert_eq!(out.pruned_count, 0);
         assert_eq!(out.saved_bytes, 0);
     }
@@ -388,15 +456,25 @@ mod tests {
         // All users + system are preserved
         for (i, msg) in msgs.iter().enumerate() {
             if matches!(msg.role.as_str(), "user" | "system") {
-                assert!(plan.keep.contains(&i), "\u{646}\u{642}\u{634} {} \u{62f}\u{631} \u{634}\u{627}\u{62e}\u{635} {i} \u{628}\u{627}\u{6cc}\u{62f} \u{645}\u{62d}\u{641}\u{648}\u{638} \u{628}\u{627}\u{634}\u{62f}", msg.role);
+                assert!(
+                    plan.keep.contains(&i),
+                    "\u{646}\u{642}\u{634} {} \u{62f}\u{631} \u{634}\u{627}\u{62e}\u{635} {i} \u{628}\u{627}\u{6cc}\u{62f} \u{645}\u{62d}\u{641}\u{648}\u{638} \u{628}\u{627}\u{634}\u{62f}",
+                    msg.role
+                );
             }
         }
         // No foldable range includes a user and no row is counted twice
         for block in &plan.foldable {
             for (offset, msg) in msgs[block.start..block.end].iter().enumerate() {
                 let i = block.start + offset;
-                assert_ne!(msg.role, "user", "user \u{647}\u{631}\u{6af}\u{632} \u{62f}\u{631} \u{628}\u{644}\u{648}\u{6a9} \u{62c}\u{645}\u{639}‌\u{628}\u{646}\u{62f}\u{6cc} \u{646}\u{6cc}\u{633}\u{62a}");
-                assert!(!plan.keep.contains(&i), "\u{631}\u{62f}\u{6cc}\u{641}\u{650} \u{62c}\u{645}\u{639}‌\u{634}\u{62f}\u{646}\u{6cc} \u{646}\u{628}\u{627}\u{6cc}\u{62f} \u{62f}\u{631} keep \u{647}\u{645} \u{628}\u{627}\u{634}\u{62f}: {i}");
+                assert_ne!(
+                    msg.role, "user",
+                    "user \u{647}\u{631}\u{6af}\u{632} \u{62f}\u{631} \u{628}\u{644}\u{648}\u{6a9} \u{62c}\u{645}\u{639}‌\u{628}\u{646}\u{62f}\u{6cc} \u{646}\u{6cc}\u{633}\u{62a}"
+                );
+                assert!(
+                    !plan.keep.contains(&i),
+                    "\u{631}\u{62f}\u{6cc}\u{641}\u{650} \u{62c}\u{645}\u{639}‌\u{634}\u{62f}\u{646}\u{6cc} \u{646}\u{628}\u{627}\u{6cc}\u{62f} \u{62f}\u{631} keep \u{647}\u{645} \u{628}\u{627}\u{634}\u{62f}: {i}"
+                );
             }
         }
         assert_eq!(
@@ -405,13 +483,20 @@ mod tests {
             "\u{634}\u{627}\u{62e}\u{635}‌\u{647}\u{627}\u{6cc} \u{62a}\u{62c}\u{645}\u{6cc}\u{639}\u{6cc} \u{628}\u{627} \u{62c}\u{645}\u{639} \u{628}\u{644}\u{648}\u{6a9}‌\u{647}\u{627} \u{628}\u{631}\u{627}\u{628}\u{631} \u{627}\u{633}\u{62a}"
         );
         // The old exchange (assistant + 2 tool) is foldable
-        assert_eq!(plan.foldable.len(), 1, "\u{641}\u{642}\u{637} \u{628}\u{644}\u{648}\u{6a9} \u{642}\u{62f}\u{6cc}\u{645}\u{6cc} \u{6a9}\u{627}\u{645}\u{644}");
+        assert_eq!(
+            plan.foldable.len(),
+            1,
+            "\u{641}\u{642}\u{637} \u{628}\u{644}\u{648}\u{6a9} \u{642}\u{62f}\u{6cc}\u{645}\u{6cc} \u{6a9}\u{627}\u{645}\u{644}"
+        );
         assert_eq!(plan.foldable[0].start, 2);
         assert_eq!(plan.foldable[0].end, 5);
         assert!(plan.foldable[0].tokens > 0);
         // Active turn rows (6..8) are reserved, fail-closed
         for i in 6..8 {
-            assert!(plan.keep.contains(&i), "\u{646}\u{648}\u{628}\u{62a}\u{650} \u{641}\u{639}\u{627}\u{644} \u{634}\u{627}\u{62e}\u{635} {i} \u{645}\u{62d}\u{641}\u{648}\u{638}");
+            assert!(
+                plan.keep.contains(&i),
+                "\u{646}\u{648}\u{628}\u{62a}\u{650} \u{641}\u{639}\u{627}\u{644} \u{634}\u{627}\u{62e}\u{635} {i} \u{645}\u{62d}\u{641}\u{648}\u{638}"
+            );
         }
     }
 
@@ -420,12 +505,22 @@ mod tests {
     fn incomplete_exchange_is_kept_not_folded() {
         let msgs = vec![
             CompressorMessage::new("system", "\u{633}\u{631}"),
-            CompressorMessage::new("user", "\u{633}\u{648}\u{627}\u{644} \u{642}\u{62f}\u{6cc}\u{645}\u{6cc}"),
-            CompressorMessage::new("assistant", "\u{62f}\u{627}\u{631}\u{645} \u{6a9}\u{627}\u{631} \u{645}\u{6cc}‌\u{6a9}\u{646}\u{645}…"),
+            CompressorMessage::new(
+                "user",
+                "\u{633}\u{648}\u{627}\u{644} \u{642}\u{62f}\u{6cc}\u{645}\u{6cc}",
+            ),
+            CompressorMessage::new(
+                "assistant",
+                "\u{62f}\u{627}\u{631}\u{645} \u{6a9}\u{627}\u{631} \u{645}\u{6cc}‌\u{6a9}\u{646}\u{645}…",
+            ),
             CompressorMessage::tool("tool", "shell", "\u{62e}\u{631}\u{648}\u{62c}\u{6cc}"),
         ];
         let plan = partition_for_micro_compaction(&msgs, 1);
-        assert_eq!(plan.foldable, [] as [_; 0], "\u{628}\u{644}\u{648}\u{6a9}\u{650} \u{628}\u{62f}\u{648}\u{646} \u{628}\u{633}\u{62a}\u{646}\u{650} user \u{62c}\u{645}\u{639} \u{646}\u{645}\u{6cc}‌\u{634}\u{648}\u{62f}");
+        assert_eq!(
+            plan.foldable,
+            [] as [_; 0],
+            "\u{628}\u{644}\u{648}\u{6a9}\u{650} \u{628}\u{62f}\u{648}\u{646} \u{628}\u{633}\u{62a}\u{646}\u{650} user \u{62c}\u{645}\u{639} \u{646}\u{645}\u{6cc}‌\u{634}\u{648}\u{62f}"
+        );
         assert!(plan.keep.contains(&2) && plan.keep.contains(&3));
     }
 
@@ -433,7 +528,10 @@ mod tests {
     #[test]
     fn tiny_history_is_fully_protected() {
         let msgs = vec![
-            CompressorMessage::new("user", "\u{62a}\u{646}\u{647}\u{627} \u{646}\u{648}\u{628}\u{62a}"),
+            CompressorMessage::new(
+                "user",
+                "\u{62a}\u{646}\u{647}\u{627} \u{646}\u{648}\u{628}\u{62a}",
+            ),
             CompressorMessage::new("assistant", "\u{67e}\u{627}\u{633}\u{62e}"),
         ];
         let plan = partition_for_micro_compaction(&msgs, 1);
@@ -449,8 +547,10 @@ mod tests {
         let json = serde_json::to_string(&msg).unwrap();
         let back: CompressorMessage = serde_json::from_str(&json).unwrap();
         assert_eq!(back, msg);
-        let without_name: CompressorMessage =
-            serde_json::from_str("{\"role\":\"user\",\"content\":\"\u{633}\u{644}\u{627}\u{645}\"}").unwrap();
+        let without_name: CompressorMessage = serde_json::from_str(
+            "{\"role\":\"user\",\"content\":\"\u{633}\u{644}\u{627}\u{645}\"}",
+        )
+        .unwrap();
         assert_eq!(without_name.tool_name, "");
     }
 }

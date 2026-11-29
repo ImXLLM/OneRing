@@ -14,8 +14,8 @@
 //!    co-scaled coefficient), never exceeds the input, and is idempotent.
 
 use kian_wallet::base_treasury::{
-    compute_day_one_atomic_split, compute_instant_boost_split, BoostTier, DayOneRevenueCharter,
-    SettlementAsset,
+    BoostTier, DayOneRevenueCharter, SettlementAsset, compute_day_one_atomic_split,
+    compute_instant_boost_split,
 };
 use kian_wallet::ccxt_core::{Precise, RoundingMode, to_precision_tick_size};
 use proptest::prelude::*;

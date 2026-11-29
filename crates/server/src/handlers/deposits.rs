@@ -6,13 +6,13 @@
 //! credits Din to the citizen account at that very moment. Minting is **never**
 //! automatic and admin-free — even if the frontend waits.
 
+use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode};
-use axum::Json;
 use std::sync::Arc;
 
 use kian_contracts::{TonDepositCreateRequest, TonDepositListResponse, TonDepositView};
-use kian_db::{now_iso, TonDepositRow};
+use kian_db::{TonDepositRow, now_iso};
 use kian_domain::{DomainError, DomainErrorCode};
 
 use crate::error::{ApiFailure, ApiResult};
@@ -38,7 +38,9 @@ fn deposit_view(d: &TonDepositRow) -> TonDepositView {
 /// Output: value in microTON scale (1 TON = 1,000,000).
 fn parse_micro_ton(amount_ton: &str) -> Result<i64, ApiFailure> {
     let invalid = || kian_contracts::HttpFailure::invalid_request(1);
-    let (whole, frac) = amount_ton.split_once('.').map_or((amount_ton, ""), |(w, f)| (w, f));
+    let (whole, frac) = amount_ton
+        .split_once('.')
+        .map_or((amount_ton, ""), |(w, f)| (w, f));
     if whole.is_empty() && frac.is_empty() {
         return Err(invalid().into());
     }
@@ -48,7 +50,11 @@ fn parse_micro_ton(amount_ton: &str) -> Result<i64, ApiFailure> {
     if frac.len() > 6 {
         return Err(invalid().into()); // TON has 9 fractional digits; our wire cuts at 6
     }
-    let whole_val: u64 = if whole.is_empty() { 0 } else { whole.parse().map_err(|_| invalid())? };
+    let whole_val: u64 = if whole.is_empty() {
+        0
+    } else {
+        whole.parse().map_err(|_| invalid())?
+    };
     let mut micro: u128 = u128::from(whole_val) * 1_000_000;
     if !frac.is_empty() {
         let padded = format!("{frac:0<6}");
@@ -62,14 +68,13 @@ fn parse_micro_ton(amount_ton: &str) -> Result<i64, ApiFailure> {
 }
 
 /// Transaction hash and wallet address validation — TON chain length and allowed characters.
-fn validate_deposit_fields(
-    tx_hash: &str,
-    wallet_address: &str,
-) -> Result<(), ApiFailure> {
+fn validate_deposit_fields(tx_hash: &str, wallet_address: &str) -> Result<(), ApiFailure> {
     let ok_hash = (8..=128).contains(&tx_hash.chars().count())
         && tx_hash.chars().all(|c| c.is_ascii_alphanumeric());
     let ok_addr = (8..=128).contains(&wallet_address.chars().count())
-        && wallet_address.chars().all(|c| c.is_ascii_alphanumeric() || c == ':' || c == '_');
+        && wallet_address
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == ':' || c == '_');
     if ok_hash && ok_addr {
         Ok(())
     } else {
@@ -117,7 +122,11 @@ pub async fn create_deposit(
         confirmed_at: None,
         confirmed_by: None,
     };
-    state.store.insert_ton_deposit(&row).await.map_err(ApiFailure::from)?;
+    state
+        .store
+        .insert_ton_deposit(&row)
+        .await
+        .map_err(ApiFailure::from)?;
     Ok((StatusCode::CREATED, Json(deposit_view(&row))))
 }
 
@@ -298,7 +307,10 @@ mod tests {
         assert_eq!(parse_micro_ton("0.5").unwrap(), 500_000);
         assert_eq!(parse_micro_ton("2").unwrap(), 2_000_000);
         assert_eq!(parse_micro_ton("1.234567").unwrap(), 1_234_567);
-        assert!(parse_micro_ton("0.1234567").is_err(), "more than 6 decimal places");
+        assert!(
+            parse_micro_ton("0.1234567").is_err(),
+            "more than 6 decimal places"
+        );
         assert!(parse_micro_ton("0").is_err(), "zero is meaningless");
         assert!(parse_micro_ton("-1").is_err(), "negative never");
         assert!(parse_micro_ton("1e3").is_err());

@@ -195,19 +195,25 @@ pub async fn get_one(
     } else {
         Some(require_session(&state, &headers).await?)
     };
-    let escrow = state.store.get_escrow(&id).await?.ok_or_else::<ApiFailure, _>(|| {
-        kian_domain::DomainError::new(
-            kian_domain::DomainErrorCode::EscrowNotFound,
-            format!("Escrow {id} does not exist"),
-        )
-        .into()
-    })?;
+    let escrow = state
+        .store
+        .get_escrow(&id)
+        .await?
+        .ok_or_else::<ApiFailure, _>(|| {
+            kian_domain::DomainError::new(
+                kian_domain::DomainErrorCode::EscrowNotFound,
+                format!("Escrow {id} does not exist"),
+            )
+            .into()
+        })?;
     if let Some(user) = caller {
         let allowed = escrow.buyer_id == user.account_id
             || escrow.seller_id == user.account_id
             || escrow.referrer.as_deref() == Some(user.account_id.as_str());
         if !allowed {
-            return Err(ApiFailure::Http(kian_contracts::HttpFailure::forbidden_escrow_role()));
+            return Err(ApiFailure::Http(
+                kian_contracts::HttpFailure::forbidden_escrow_role(),
+            ));
         }
     }
     Ok(Json(escrow_view(&escrow)))

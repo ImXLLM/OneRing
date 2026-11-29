@@ -1,7 +1,7 @@
 //! Server entry point — fail-closed boot: an unhealthy database or broken migration makes the
 //! process exit with a non-zero code and an honest message. Logs are JSON — axum trace layer.
 
-use kian_server::{build_router, AppState, ServerConfig};
+use kian_server::{AppState, ServerConfig, build_router};
 
 #[tokio::main]
 async fn main() {
@@ -19,17 +19,25 @@ async fn main() {
 
     // Parent directory of the file-backed database — sqlx creates the file but not the directory
     // let-chains (edition 2024) — database directory guard in a single condition
-    if let Some(parent) = config.db_file_path().and_then(|p| p.parent().map(std::path::Path::to_path_buf))
+    if let Some(parent) = config
+        .db_file_path()
+        .and_then(|p| p.parent().map(std::path::Path::to_path_buf))
         && let Err(e) = std::fs::create_dir_all(&parent)
     {
-        eprintln!("boot refused: cannot create data dir {}: {e}", parent.display());
+        eprintln!(
+            "boot refused: cannot create data dir {}: {e}",
+            parent.display()
+        );
         std::process::exit(3);
     }
 
     let store = match kian_db::V3Store::connect(&config.database_url).await {
         Ok(s) => s,
         Err(e) => {
-            eprintln!("boot refused: cannot open database {} — {e}", config.database_url);
+            eprintln!(
+                "boot refused: cannot open database {} — {e}",
+                config.database_url
+            );
             std::process::exit(3);
         }
     };

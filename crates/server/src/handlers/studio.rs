@@ -13,9 +13,9 @@
 
 use std::sync::Arc;
 
+use axum::Json;
 use axum::extract::State;
 use axum::http::HeaderMap;
-use axum::Json;
 
 use kian_contracts::{
     CognitiveTierView, CommandPaletteView, DualBundleView, PortfolioCatalogResponse,
@@ -24,18 +24,18 @@ use kian_contracts::{
 };
 use kian_db::now_iso;
 use kian_hermes::arda_fishkal_engine::{
-    is_planetary_locale, render_product_flag_strip, ArdaFishkalBundleGenerator, MaironSkillForge,
-    SkillForgeRequest,
-};
-use kian_hermes::super_studio_engine::{
-    build_toyspark_instant_creation, cognitive_tier_profiles, command_palette_config,
-    derive_rea_score, emit_dual_cosmos_fishkal_bundle, infer_or_override_tier,
-    portfolio_dark_glass_css, portfolio_safety_report, promote_featured_top2, prompt_seed,
-    seed_storefront_catalog, uses_technical_tokens, CognitiveTelemetry, CognitiveTier,
-    OmniModalStudioEngine, PortfolioFix, StorefrontProjectCard, StudioArtifact, StudioModality,
-    PORTFOLIO_ROOT_RESOLUTION, PORTFOLIO_STOREFRONT_SIGNATURE, STUDIO_MODALITY_COUNT,
+    ArdaFishkalBundleGenerator, MaironSkillForge, SkillForgeRequest, is_planetary_locale,
+    render_product_flag_strip,
 };
 use kian_hermes::studio_design_contract::detect_persian_rtl;
+use kian_hermes::super_studio_engine::{
+    CognitiveTelemetry, CognitiveTier, OmniModalStudioEngine, PORTFOLIO_ROOT_RESOLUTION,
+    PORTFOLIO_STOREFRONT_SIGNATURE, PortfolioFix, STUDIO_MODALITY_COUNT, StorefrontProjectCard,
+    StudioArtifact, StudioModality, build_toyspark_instant_creation, cognitive_tier_profiles,
+    command_palette_config, derive_rea_score, emit_dual_cosmos_fishkal_bundle,
+    infer_or_override_tier, portfolio_dark_glass_css, portfolio_safety_report,
+    promote_featured_top2, prompt_seed, seed_storefront_catalog, uses_technical_tokens,
+};
 
 use crate::error::{ApiFailure, ApiResult};
 use crate::handlers::parse_body;
@@ -47,7 +47,9 @@ pub const STUDIO_UX_SIGNATURE: &str = "studio-ux-profiles-v1";
 
 /// Maps a cognitive tier to the wire view.
 #[must_use]
-pub fn tier_view(profile: &kian_hermes::super_studio_engine::CognitiveTierProfile) -> CognitiveTierView {
+pub fn tier_view(
+    profile: &kian_hermes::super_studio_engine::CognitiveTierProfile,
+) -> CognitiveTierView {
     CognitiveTierView {
         tier: profile.tier.as_str().to_owned(),
         fa_label: profile.tier.fa_label().to_owned(),
@@ -64,7 +66,9 @@ pub fn tier_view(profile: &kian_hermes::super_studio_engine::CognitiveTierProfil
 
 /// Maps a modality to the wire view.
 #[must_use]
-pub fn modality_view(spec: &kian_hermes::super_studio_engine::StudioModalitySpec) -> StudioModalityView {
+pub fn modality_view(
+    spec: &kian_hermes::super_studio_engine::StudioModalitySpec,
+) -> StudioModalityView {
     StudioModalityView {
         modality: spec.modality.as_str().to_owned(),
         fa_label: spec.fa_label.to_owned(),
@@ -97,7 +101,9 @@ pub fn safety_view() -> PortfolioSafetyReportView {
 
 /// Maps a showcase card to the wire view.
 #[must_use]
-pub fn card_view(card: &kian_hermes::super_studio_engine::StorefrontProjectCard) -> StorefrontProjectCardView {
+pub fn card_view(
+    card: &kian_hermes::super_studio_engine::StorefrontProjectCard,
+) -> StorefrontProjectCardView {
     StorefrontProjectCardView {
         slug: card.slug.clone(),
         name: card.name.clone(),
@@ -163,10 +169,18 @@ pub async fn portfolio_catalog() -> Json<PortfolioCatalogResponse> {
         featured_top,
         css_tokens: portfolio_dark_glass_css(),
         command_palette: CommandPaletteView {
-            open_shortcuts: palette.open_shortcuts.iter().map(|s| (*s).to_owned()).collect(),
+            open_shortcuts: palette
+                .open_shortcuts
+                .iter()
+                .map(|s| (*s).to_owned())
+                .collect(),
             focus_shortcut: palette.focus_shortcut.to_owned(),
             keyboard_first: palette.keyboard_first,
-            navigation_keys: palette.navigation_keys.iter().map(|s| (*s).to_owned()).collect(),
+            navigation_keys: palette
+                .navigation_keys
+                .iter()
+                .map(|s| (*s).to_owned())
+                .collect(),
             js: kian_hermes::super_studio_engine::emit_command_palette_js(),
         },
         portfolio_root: PORTFOLIO_ROOT_RESOLUTION.to_owned(),
@@ -239,7 +253,11 @@ pub async fn generate(
         let card = StorefrontProjectCard {
             slug: slug.clone(),
             name: art.title.clone(),
-            tagline: format!("creation {} on modality {}", tier.fa_label(), modality.fa_label()),
+            tagline: format!(
+                "creation {} on modality {}",
+                tier.fa_label(),
+                modality.fa_label()
+            ),
             category: format!("studio-{}", modality.as_str()),
             stack: vec![
                 "html5".to_owned(),
@@ -302,7 +320,8 @@ pub async fn generate(
         &origin,
         &targets.iter().map(String::as_str).collect::<Vec<_>>(),
     );
-    let injection = kian_hermes::arda_fishkal_engine::inject_arda_runtime(&artifact.artifact_html, &bundle);
+    let injection =
+        kian_hermes::arda_fishkal_engine::inject_arda_runtime(&artifact.artifact_html, &bundle);
     let strip_codes: Vec<&str> = bundle.locales.iter().map(String::as_str).collect();
     let strip = render_product_flag_strip(&origin, &strip_codes[1..]).unwrap_or_default();
     let supported = bundle.locales.clone();
@@ -508,9 +527,23 @@ mod tests {
         // 12 canonical keys + commercial extensions on the first card.
         let first = &projects[0];
         for key in [
-            "slug", "name", "tagline", "category", "stack", "highlights",
-            "preview", "sourceDir", "readme", "loc", "fileCount", "featured",
-            "priceUkian", "priceXtrStars", "reaScore", "skillMdUrl", "cognitiveTierBadge",
+            "slug",
+            "name",
+            "tagline",
+            "category",
+            "stack",
+            "highlights",
+            "preview",
+            "sourceDir",
+            "readme",
+            "loc",
+            "fileCount",
+            "featured",
+            "priceUkian",
+            "priceXtrStars",
+            "reaScore",
+            "skillMdUrl",
+            "cognitiveTierBadge",
         ] {
             assert!(first.get(key).is_some(), "key {key} missing on card");
         }
@@ -525,7 +558,9 @@ mod tests {
                 axum::http::Request::builder()
                     .method("POST")
                     .uri("/api/v1/studio/generate")
-                    .body(Body::from(json!({ "prompt": "Hello", "modality": "copy" }).to_string()))
+                    .body(Body::from(
+                        json!({ "prompt": "Hello", "modality": "copy" }).to_string(),
+                    ))
                     .unwrap(),
             )
             .await
@@ -589,7 +624,12 @@ mod tests {
         assert_eq!(body["priceXtrStars"], 50);
         assert_eq!(body["priceUkian"], 1_000_000);
         assert!(body["reaScore"].as_i64().unwrap() >= 88);
-        assert!(body["skillMd"].as_str().unwrap().contains("mairon_certified: true"));
+        assert!(
+            body["skillMd"]
+                .as_str()
+                .unwrap()
+                .contains("mairon_certified: true")
+        );
         assert!(body["skillJson"].as_str().unwrap().contains("\"name\""));
         // Artifact: a playable storybook + the ARDA injectable bundle + dual engines.
         let artifact = body["artifactHtml"].as_str().unwrap();
@@ -597,7 +637,10 @@ mod tests {
         assert!(artifact.contains("min-width: 64px"));
         assert!(artifact.contains("speechSynthesis"));
         assert!(artifact.contains("data-arda-runtime=\"on\""));
-        assert!(artifact.contains("ARDA_STUDIO.fishkal.dampFk") || artifact.contains("ARDA_STUDIO.cosmos.sfx.ping"));
+        assert!(
+            artifact.contains("ARDA_STUDIO.fishkal.dampFk")
+                || artifact.contains("ARDA_STUDIO.cosmos.sfx.ping")
+        );
         // Circular flag bar — 20 badges.
         assert_eq!(
             body["circularFlagStripHtml"]
@@ -609,7 +652,10 @@ mod tests {
         );
         // Dual bundle on the wire with signature and a sha256 seal.
         assert_eq!(body["dualBundle"]["signature"], "fishkal-cosmos-dual-v1");
-        assert_eq!(body["dualBundle"]["contentSha256"].as_str().unwrap().len(), 64);
+        assert_eq!(
+            body["dualBundle"]["contentSha256"].as_str().unwrap().len(),
+            64
+        );
         // Marketplace-ready showcase card.
         assert_eq!(body["storefrontCard"]["cognitiveTierBadge"], "ToySpark");
         assert_eq!(body["storefrontCard"]["featured"], true);

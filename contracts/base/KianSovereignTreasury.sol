@@ -6,9 +6,10 @@ pragma solidity ^0.8.24;
 /// Day-1 4-Stream revenue splitter on Ethereum Base (Chain ID: 8453).
 /// ============================================================================
 ///
-/// CHAIN GUARD: the constructor and every external entrypoint assert
-/// `block.chainid == 8453` — the MAIRON Sovereign Treasury settles ONLY on
-/// Base Mainnet. Reverting message: "MAIRON: Base Mainnet 8453 required".
+/// CHAIN GUARD: the constructor and every external entrypoint accept
+/// `block.chainid == 8453 || block.chainid == 84532` — the canonical chain
+/// is Base Mainnet (8453); Base Sepolia (84532) is allowed for rehearsal.
+/// Reverting message: "MAIRON: Base 8453/84532 required".
 ///
 /// Settlement assets (closed whitelist, immutable at deployment):
 ///   * Base native ETH                       — sent as msg.value
@@ -43,7 +44,10 @@ interface IERC20Minimal {
 }
 
 contract KianSovereignTreasury {
-    // ── Charter constants (immutable by construction) ───────────────────────
+    // ── Charter errors ──────────────────────────────────────────────────────
+    error InsufficientBoostGross(uint256 provided, uint256 required);
+
+    // ── Charter constants (immutable by construction) ──────────────────────
     uint256 public constant CHARTER_TAX_BPS = 1000;               // Stream 1: 10%
     uint256 public constant AFFILIATE_MIN_BPS = 1000;             // Stream 2: 10%
     uint256 public constant AFFILIATE_MAX_BPS = 5000;             // Stream 2: 50%
@@ -53,7 +57,7 @@ contract KianSovereignTreasury {
     uint256 public constant BPS_DENOMINATOR = 10_000;
     uint256 public constant CHAIN_ID = 8453;                      // Base Mainnet
 
-    string public constant CHAIN_GUARD_MESSAGE = "MAIRON: Base Mainnet 8453 required";
+    string public constant CHAIN_GUARD_MESSAGE = "MAIRON: Base 8453/84532 required";
 
     // ── Boost tiers (Stream 3, priced in Base-native USDC base units) ───────
     enum BoostTier { FeaturedSlot24h, MaironFastTrackAudit, ViralSwarmAmplifier }
@@ -78,9 +82,11 @@ contract KianSovereignTreasury {
         _entered = false;
     }
 
-    /// The Base-8453 chain guard — applied to every external entrypoint.
+    /// The Base chain guard — applied to every external entrypoint. The
+    /// canonical chain is Base Mainnet 8453; Base Sepolia 84532 is allowed
+    /// for testnet rehearsal deployments.
     modifier onlyBase8453() {
-        require(block.chainid == 8453, "MAIRON: Base Mainnet 8453 required");
+        require(block.chainid == 8453 || block.chainid == 84532, "MAIRON: Base 8453/84532 required");
         _;
     }
 
@@ -89,7 +95,7 @@ contract KianSovereignTreasury {
         address _usdcToken,
         address _kiaToken
     ) {
-        require(block.chainid == 8453, "MAIRON: Base Mainnet 8453 required");
+        require(block.chainid == 8453 || block.chainid == 84532, "MAIRON: Base 8453/84532 required");
         require(_sovereignTreasury != address(0), "MAIRON: treasury required");
         require(_usdcToken != address(0), "MAIRON: usdc required");
         require(_kiaToken != address(0), "MAIRON: kia required");
@@ -133,6 +139,28 @@ contract KianSovereignTreasury {
     }
 
     // ── Stream 3 — instant boosts: 100% Treasury / 0% Creator ───────────────
+    /// Decimal-aware boost gross floors — mirrors the escrow treasury's
+    /// `tierPriceForAsset` table: USDC (6 decimals) floors are in micro-USDC
+    /// base units ($5 / $2 / $10); $0xKIA and native ETH (18 decimals) are
+    /// in full token units (`5e18`…) and wei (`0.002 ether`…).
+    function minBoostGross(BoostTier tier, AssetKind asset) public pure returns (uint256) {
+        if (asset == AssetKind.Usdc) {
+            if (tier == BoostTier.FeaturedSlot24h) return 5_000_000;      // $5.00
+            if (tier == BoostTier.MaironFastTrackAudit) return 2_000_000; // $2.00
+            return 10_000_000;                                            // $10.00
+        }
+        if (asset == AssetKind.KiaToken) {
+            if (tier == BoostTier.FeaturedSlot24h) return 5e18;
+            if (tier == BoostTier.MaironFastTrackAudit) return 2e18;
+            return 10e18; // ViralSwarmAmplifier
+        }
+        // AssetKind.NativeEth — 18 decimals, floors in wei.
+        if (tier == BoostTier.FeaturedSlot24h) return 0.002 ether;
+        if (tier == BoostTier.MaironFastTrackAudit) return 0.0008 ether;
+        return 0.004 ether; // ViralSwarmAmplifier
+    }
+
+    // ── Stream 3 — instant boosts: 100% Treasury / 0% Creator ───────────────
     function purchaseInstantBoost(
         bytes32 boostId,
         address creator,
@@ -141,6 +169,7 @@ contract KianSovereignTreasury {
         uint256 gross
     ) external payable onlyBase8453 nonReentrant {
         require(gross > 0, "MAIRON: empty boost");
+        if (gross < minBoostGross(tier, asset)) revert InsufficientBoostGross(gross, minBoostGross(tier, asset));
         _pull(asset, msg.sender, gross);
         uint256 treasuryLeg = (gross * INSTANT_BOOST_BPS) / BPS_DENOMINATOR; // == gross
         uint256 creatorLeg = gross - treasuryLeg;                            // == 0 by charter
@@ -160,14 +189,14 @@ contract KianSovereignTreasury {
         emit WithdrawalWithSpread(msg.sender, asset, amount, spreadLeg, netLeg);
     }
 
-    // ── internal asset rails (closed whitelist) ─────────────────────────────
+    // ── internal asset rails (closed whitelist, SafeERC20-style) ────────────
     function _pull(AssetKind asset, address from, uint256 value) private {
         if (asset == AssetKind.NativeEth) {
             require(msg.value == value, "MAIRON: eth mismatch");
         } else if (asset == AssetKind.Usdc) {
-            require(IERC20Minimal(usdcToken).transferFrom(from, address(this), value), "MAIRON: usdc pull failed");
+            _safeTokenCall(usdcToken, abi.encodeWithSelector(IERC20Minimal.transferFrom.selector, from, address(this), value), "MAIRON: usdc pull failed");
         } else {
-            require(IERC20Minimal(kiaToken).transferFrom(from, address(this), value), "MAIRON: kia pull failed");
+            _safeTokenCall(kiaToken, abi.encodeWithSelector(IERC20Minimal.transferFrom.selector, from, address(this), value), "MAIRON: kia pull failed");
         }
     }
 
@@ -176,9 +205,20 @@ contract KianSovereignTreasury {
             (bool ok, ) = to.call{value: value}("");
             require(ok, "MAIRON: eth push failed");
         } else if (asset == AssetKind.Usdc) {
-            require(IERC20Minimal(usdcToken).transfer(to, value), "MAIRON: usdc push failed");
+            _safeTokenCall(usdcToken, abi.encodeWithSelector(IERC20Minimal.transfer.selector, to, value), "MAIRON: usdc push failed");
         } else {
-            require(IERC20Minimal(kiaToken).transfer(to, value), "MAIRON: kia push failed");
+            _safeTokenCall(kiaToken, abi.encodeWithSelector(IERC20Minimal.transfer.selector, to, value), "MAIRON: kia push failed");
+        }
+    }
+
+    /// SafeERC20-style low-level token call: the call must not revert and the
+    /// token must either return empty returndata (non-standard bool-less
+    /// ERC-20) or decode to `true`. Anything else reverts with `reason`.
+    function _safeTokenCall(address token, bytes memory data, string memory reason) private {
+        (bool success, bytes memory returndata) = token.call(data);
+        require(success, reason);
+        if (returndata.length > 0) {
+            require(abi.decode(returndata, (bool)), reason);
         }
     }
 

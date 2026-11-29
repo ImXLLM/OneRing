@@ -25,9 +25,7 @@ use axum::http::HeaderMap;
 use kian_bot::orchestrator::{BotAction, BotCore, BotPolicy, LinkButton};
 use kian_bot::port::{BotEconomy, BotError, BotMe, KernelPort};
 use kian_bot::update::BotUpdate;
-use kian_contracts::{
-    build_bot_init_data, verify_kian_key, verify_telegram_init_data_at,
-};
+use kian_contracts::{build_bot_init_data, verify_kian_key, verify_telegram_init_data_at};
 use serde_json::Value;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -102,7 +100,10 @@ impl TelegramSender for TelegramHttpSender {
         if res.status().is_success() {
             Ok(())
         } else {
-            Err(format!("telegram sendMessage status {}", res.status().as_u16()))
+            Err(format!(
+                "telegram sendMessage status {}",
+                res.status().as_u16()
+            ))
         }
     }
 }
@@ -141,7 +142,11 @@ impl InProcessPort {
     /// Build from config + store (no Arc cycle — the store is cloned).
     #[must_use]
     pub fn new(store: kian_db::V3Store, bot_token: &str, session_ttl_hours: i64) -> Self {
-        Self { store, bot_token: bot_token.to_owned(), session_ttl_hours }
+        Self {
+            store,
+            bot_token: bot_token.to_owned(),
+            session_ttl_hours,
+        }
     }
 
     /// Citizen session via the official identity path: mint → official verification → ensure → session.
@@ -153,11 +158,12 @@ impl InProcessPort {
     ) -> Result<kian_db::UserRow, BotError> {
         let tg = telegram_id.to_string();
         let init_data = build_bot_init_data(&self.bot_token, telegram_id, username, now_secs);
-        let identity = verify_telegram_init_data_at(&init_data, &self.bot_token, now_secs)
-            .ok_or(BotError::Kernel {
+        let identity = verify_telegram_init_data_at(&init_data, &self.bot_token, now_secs).ok_or(
+            BotError::Kernel {
                 code: "INVALID_INIT_DATA".to_owned(),
                 message: "self-verification failed".to_owned(),
-            })?;
+            },
+        )?;
         if identity.user_id != tg {
             return Err(BotError::Kernel {
                 code: "INVALID_INIT_DATA".to_owned(),
@@ -167,7 +173,10 @@ impl InProcessPort {
         self.store
             .ensure_telegram_user(&identity.user_id, identity.username.as_deref())
             .await
-            .map_err(|e| BotError::Kernel { code: "DB".to_owned(), message: e.to_string() })
+            .map_err(|e| BotError::Kernel {
+                code: "DB".to_owned(),
+                message: e.to_string(),
+            })
     }
 }
 
@@ -178,22 +187,34 @@ impl KernelPort for InProcessPort {
             .store
             .economy_summary()
             .await
-            .map_err(|e| BotError::Kernel { code: "DB".to_owned(), message: e.to_string() })?;
+            .map_err(|e| BotError::Kernel {
+                code: "DB".to_owned(),
+                message: e.to_string(),
+            })?;
         let minted = self
             .store
             .minted_all_time()
             .await
-            .map_err(|e| BotError::Kernel { code: "DB".to_owned(), message: e.to_string() })?;
+            .map_err(|e| BotError::Kernel {
+                code: "DB".to_owned(),
+                message: e.to_string(),
+            })?;
         let burned = self
             .store
             .burned_all_time()
             .await
-            .map_err(|e| BotError::Kernel { code: "DB".to_owned(), message: e.to_string() })?;
+            .map_err(|e| BotError::Kernel {
+                code: "DB".to_owned(),
+                message: e.to_string(),
+            })?;
         let accounts = self
             .store
             .account_count()
             .await
-            .map_err(|e| BotError::Kernel { code: "DB".to_owned(), message: e.to_string() })?;
+            .map_err(|e| BotError::Kernel {
+                code: "DB".to_owned(),
+                message: e.to_string(),
+            })?;
         Ok(BotEconomy {
             circulating: s.circulating_supply,
             treasury: s.treasury_balance,
@@ -217,18 +238,27 @@ impl KernelPort for InProcessPort {
         self.store
             .create_session(&token, &user.id, &expires_at)
             .await
-            .map_err(|e| BotError::Kernel { code: "DB".to_owned(), message: e.to_string() })?;
+            .map_err(|e| BotError::Kernel {
+                code: "DB".to_owned(),
+                message: e.to_string(),
+            })?;
         let balance = self
             .store
             .balance_of(&user.account_id)
             .await
-            .map_err(|e| BotError::Kernel { code: "DB".to_owned(), message: e.to_string() })?
+            .map_err(|e| BotError::Kernel {
+                code: "DB".to_owned(),
+                message: e.to_string(),
+            })?
             .unwrap_or(0);
         let locked = self
             .store
             .locked_for_buyer(&user.account_id)
             .await
-            .map_err(|e| BotError::Kernel { code: "DB".to_owned(), message: e.to_string() })?;
+            .map_err(|e| BotError::Kernel {
+                code: "DB".to_owned(),
+                message: e.to_string(),
+            })?;
         Ok(BotMe {
             username: user.username,
             account_id: user.account_id,
@@ -278,7 +308,9 @@ impl BotRuntime {
 
 /// Webhook secret guard — three-state fail-closed like the admin key.
 fn require_webhook_secret(headers: &HeaderMap, secret: Option<&str>) -> Result<(), ApiFailure> {
-    let header_value = headers.get(WEBHOOK_SECRET_HEADER).and_then(|v| v.to_str().ok());
+    let header_value = headers
+        .get(WEBHOOK_SECRET_HEADER)
+        .and_then(|v| v.to_str().ok());
     if secret.is_none() {
         return Err(kian_contracts::HttpFailure::bot_disabled().into());
     }
@@ -345,7 +377,9 @@ pub async fn webhook(
     };
     let sent = execute_actions(runtime.sender.as_ref(), &actions).await;
     tracing::info!(update = update.update_id, sent, "webhook update handled");
-    Ok(Json(serde_json::json!({ "ok": true, "handled": true, "sent": sent })))
+    Ok(Json(
+        serde_json::json!({ "ok": true, "handled": true, "sent": sent }),
+    ))
 }
 
 /// Messages to [`RecordedMessage`] for tests — one message per [`BotAction`].
@@ -428,9 +462,13 @@ mod tests {
             .body(Body::from(body.to_string()))
             .expect("request");
         if let Some(s) = secret {
-            req.headers_mut().insert(WEBHOOK_SECRET_HEADER, s.parse().expect("header"));
+            req.headers_mut()
+                .insert(WEBHOOK_SECRET_HEADER, s.parse().expect("header"));
         }
-        build_router(state.clone()).oneshot(req).await.expect("response")
+        build_router(state.clone())
+            .oneshot(req)
+            .await
+            .expect("response")
     }
 
     #[tokio::test]
@@ -450,7 +488,12 @@ mod tests {
         assert_eq!(res2.status(), StatusCode::UNAUTHORIZED);
 
         // 3) wrong header → 401
-        let res3 = post_webhook(&state2, Some("wrong-secret-0123456789"), update_json("/start")).await;
+        let res3 = post_webhook(
+            &state2,
+            Some("wrong-secret-0123456789"),
+            update_json("/start"),
+        )
+        .await;
         assert_eq!(res3.status(), StatusCode::UNAUTHORIZED);
     }
 
@@ -463,7 +506,10 @@ mod tests {
         assert_eq!(sent.len(), 1, "one reply for one command");
         assert_eq!(sent[0].chat_id, 100);
         assert!(sent[0].text.contains("Your balance"));
-        assert!(sent[0].text.contains('0'), "in-memory store starts at zero — honest");
+        assert!(
+            sent[0].text.contains('0'),
+            "in-memory store starts at zero — honest"
+        );
         // the token never appears in a response
         assert!(!sent[0].text.contains(BOT));
         // identity was built via the official path — user citizen:777 now exists
@@ -492,7 +538,10 @@ mod tests {
         );
         // second button: direct market shortcut
         assert_eq!(
-            sent[0].links.get(1).map(|(label, url)| (label.as_str(), url.as_str())),
+            sent[0]
+                .links
+                .get(1)
+                .map(|(label, url)| (label.as_str(), url.as_str())),
             Some(("🛒 MAIRON Market", "http://localhost:3000/market"))
         );
     }
@@ -524,7 +573,10 @@ mod tests {
             .header(WEBHOOK_SECRET_HEADER, SECRET)
             .body(Body::from("{not-json"))
             .expect("request");
-        let res = build_router(state.clone()).oneshot(req).await.expect("response");
+        let res = build_router(state.clone())
+            .oneshot(req)
+            .await
+            .expect("response");
         assert_eq!(res.status(), StatusCode::BAD_REQUEST);
         // non-message update (photo) → 200 handled:false, no message is sent
         let photo = serde_json::json!({

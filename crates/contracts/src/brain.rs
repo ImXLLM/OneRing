@@ -566,7 +566,10 @@ mod tests {
         };
         let wire = to_string(&res).unwrap();
         assert!(wire.contains("\"promptTokens\""), "camelCase wire: {wire}");
-        assert!(wire.contains("\"remainingTokens\""), "camelCase wire: {wire}");
+        assert!(
+            wire.contains("\"remainingTokens\""),
+            "camelCase wire: {wire}"
+        );
         let back: AiChatResponse = from_str(&wire).unwrap();
         assert_eq!(back, res);
     }
@@ -574,12 +577,20 @@ mod tests {
     /// Defensive shield: the verdict is `SCREAMING_SNAKE_CASE` on the wire — like escrow status.
     #[test]
     fn shield_verdict_is_screaming_snake() {
-        let blocked = ShieldView { verdict: "BLOCKED".into(), reason: Some("injection".into()) };
+        let blocked = ShieldView {
+            verdict: "BLOCKED".into(),
+            reason: Some("injection".into()),
+        };
         let wire = to_string(&blocked).unwrap();
         assert!(wire.contains("\"verdict\":\"BLOCKED\""), "wire: {wire}");
-        let allow: ShieldView =
-            from_str(&to_string(&ShieldView { verdict: "ALLOW".into(), reason: None }).unwrap())
-                .unwrap();
+        let allow: ShieldView = from_str(
+            &to_string(&ShieldView {
+                verdict: "ALLOW".into(),
+                reason: None,
+            })
+            .unwrap(),
+        )
+        .unwrap();
         assert_eq!(allow.reason, None);
     }
 
@@ -603,16 +614,17 @@ mod tests {
         let wire = to_string(&card).unwrap();
         assert!(wire.contains("\"protocolVersion\""), "wire: {wire}");
         assert!(wire.contains("\"skills\""), "wire: {wire}");
-        assert!(!wire.to_lowercase().contains("key"), "no credential marker in card: {wire}");
+        assert!(
+            !wire.to_lowercase().contains("key"),
+            "no credential marker in card: {wire}"
+        );
     }
 
     /// MCP invocation — arguments is a free (object) value but tool is typed as Id.
     #[test]
     fn mcp_invoke_accepts_json_arguments() {
-        let req: McpInvokeRequest = from_str(
-            r#"{"tool":"kernel.economy","arguments":{"deep":true}}"#,
-        )
-        .unwrap();
+        let req: McpInvokeRequest =
+            from_str(r#"{"tool":"kernel.economy","arguments":{"deep":true}}"#).unwrap();
         assert_eq!(req.tool.get(), "kernel.economy");
         assert_eq!(req.arguments["deep"], serde_json::json!(true));
     }

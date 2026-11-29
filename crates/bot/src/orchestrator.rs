@@ -81,7 +81,11 @@ impl BotCore {
     /// Build with a policy.
     #[must_use]
     pub fn new(policy: BotPolicy) -> Self {
-        Self { policy, stamps: HashMap::new(), last_warn: HashMap::new() }
+        Self {
+            policy,
+            stamps: HashMap::new(),
+            last_warn: HashMap::new(),
+        }
     }
 
     /// The policy (for display).
@@ -101,7 +105,9 @@ impl BotCore {
     ) -> Vec<BotAction> {
         // 1) per-chat rate limit — one warning per window
         match self.rate_verdict(update.chat_id, now_ms) {
-            RateVerdict::Reject { warn: Some((chat, retry_ms)) } => {
+            RateVerdict::Reject {
+                warn: Some((chat, retry_ms)),
+            } => {
                 let secs = (retry_ms / 1000).max(1);
                 return vec![Action::text(
                     chat,
@@ -162,7 +168,10 @@ impl BotCore {
         let window = self.policy.rate_window_ms;
         let max = usize::try_from(self.policy.rate_max_per_window).unwrap_or(usize::MAX);
         let stamps = self.stamps.entry(chat_id).or_default();
-        while stamps.front().is_some_and(|t| now_ms.saturating_sub(*t) > window) {
+        while stamps
+            .front()
+            .is_some_and(|t| now_ms.saturating_sub(*t) > window)
+        {
             stamps.pop_front();
         }
         if stamps.len() < max {
@@ -170,13 +179,20 @@ impl BotCore {
             return RateVerdict::Allow;
         }
         // over the cap — warn only once per window
-        let warned = self.last_warn.get(&chat_id).is_some_and(|w| now_ms - *w <= window);
+        let warned = self
+            .last_warn
+            .get(&chat_id)
+            .is_some_and(|w| now_ms - *w <= window);
         if warned {
             return RateVerdict::Reject { warn: None };
         }
         self.last_warn.insert(chat_id, now_ms);
-        let retry_ms = stamps.front().map_or(window, |t| window.saturating_sub(now_ms.saturating_sub(*t)));
-        RateVerdict::Reject { warn: Some((chat_id, retry_ms)) }
+        let retry_ms = stamps
+            .front()
+            .map_or(window, |t| window.saturating_sub(now_ms.saturating_sub(*t)));
+        RateVerdict::Reject {
+            warn: Some((chat_id, retry_ms)),
+        }
     }
 
     // ── commands ─────────────────────────────────────────────────────────────
@@ -192,15 +208,13 @@ impl BotCore {
             text.push_str(p);
             text.push_str("\n\n");
         }
-        text.push_str(
-            concat!(
-                "✨ Welcome to MAIRON — the sovereign founder OS!\n\n",
-                "1. Build a web app or HTML tool with AI in 2 minutes ✨\n",
-                "2. Share your storefront link and earn crypto 💎\n",
-                "3. Or share product links and earn up to 20% instant commission 🔗\n\n",
-                "Start right now 👇 (guide: /help)"
-            ),
-        );
+        text.push_str(concat!(
+            "✨ Welcome to MAIRON — the sovereign founder OS!\n\n",
+            "1. Build a web app or HTML tool with AI in 2 minutes ✨\n",
+            "2. Share your storefront link and earn crypto 💎\n",
+            "3. Or share product links and earn up to 20% instant commission 🔗\n\n",
+            "Start right now 👇 (guide: /help)"
+        ));
         let market_url = format!("{}/market", self.policy.miniapp_url.trim_end_matches('/'));
         Action::with_links(
             chat_id,
@@ -210,7 +224,10 @@ impl BotCore {
                     label: "🚀 Open the MAIRON mini-app".to_owned(),
                     url: self.policy.miniapp_url.clone(),
                 },
-                LinkButton { label: "🛒 MAIRON Market".to_owned(), url: market_url },
+                LinkButton {
+                    label: "🛒 MAIRON Market".to_owned(),
+                    url: market_url,
+                },
             ],
         )
     }
@@ -262,7 +279,10 @@ impl BotCore {
         port: &dyn KernelPort,
     ) -> BotAction {
         let now_secs = i64::try_from(now_ms / 1000).unwrap_or(i64::MAX);
-        match port.me_via_session(update.from_id, update.username.as_deref(), now_secs).await {
+        match port
+            .me_via_session(update.from_id, update.username.as_deref(), now_secs)
+            .await
+        {
             Ok(m) => Action::text(
                 chat_id,
                 format!(
@@ -287,12 +307,15 @@ impl BotCore {
         port: &dyn KernelPort,
     ) -> BotAction {
         let now_secs = i64::try_from(now_ms / 1000).unwrap_or(i64::MAX);
-        match port.me_via_session(update.from_id, update.username.as_deref(), now_secs).await {
+        match port
+            .me_via_session(update.from_id, update.username.as_deref(), now_secs)
+            .await
+        {
             Ok(m) => {
-                let ton = m
-                    .ton_address
-                    .as_deref()
-                    .map_or_else(|| "not set (use /me inside the mini-app)".to_owned(), str::to_owned);
+                let ton = m.ton_address.as_deref().map_or_else(
+                    || "not set (use /me inside the mini-app)".to_owned(),
+                    str::to_owned,
+                );
                 Action::text(
                     chat_id,
                     format!(
@@ -316,7 +339,9 @@ impl BotCore {
 enum RateVerdict {
     Allow,
     /// `warn: Some` only once per window; silent afterwards.
-    Reject { warn: Option<(i64, u64)> },
+    Reject {
+        warn: Option<(i64, u64)>,
+    },
 }
 
 /// Safe truncation on a character boundary — never splits a character in half.
@@ -334,11 +359,19 @@ struct Action;
 
 impl Action {
     fn text(chat_id: i64, text: impl Into<String>) -> BotAction {
-        BotAction { chat_id, text: text.into(), links: Vec::new() }
+        BotAction {
+            chat_id,
+            text: text.into(),
+            links: Vec::new(),
+        }
     }
 
     fn with_links(chat_id: i64, text: String, links: Vec<LinkButton>) -> BotAction {
-        BotAction { chat_id, text, links }
+        BotAction {
+            chat_id,
+            text,
+            links,
+        }
     }
 
     /// `/help` — the command list (no policy needed).
@@ -475,7 +508,10 @@ mod tests {
         let port = FakePort::ok();
         let start = core.handle(&update("start"), NOW, &port).await;
         assert_eq!(start.len(), 1);
-        assert!(!start[0].links.is_empty(), "start must carry miniapp buttons");
+        assert!(
+            !start[0].links.is_empty(),
+            "start must carry miniapp buttons"
+        );
         assert!(start[0].text.contains("MAIRON"));
         // value proposition + market button
         assert!(start[0].text.contains("AI in 2 minutes"));
@@ -483,7 +519,10 @@ mod tests {
         assert!(start[0].links.iter().any(|l| l.url.ends_with("/market")));
         let help = core.handle(&update("help"), NOW + 1, &port).await;
         assert!(help[0].text.contains("/balance"));
-        assert!(help[0].text.contains("/mairon"), "help lists the sovereign suite");
+        assert!(
+            help[0].text.contains("/mairon"),
+            "help lists the sovereign suite"
+        );
     }
 
     #[tokio::test]
@@ -497,7 +536,10 @@ mod tests {
         let mut core2 = BotCore::new(BotPolicy::default());
         let broken = FakePort::broken();
         let out2 = core2.handle(&update("balance"), NOW, &broken).await;
-        assert!(out2[0].text.contains("disabled"), "honest identity-disabled message");
+        assert!(
+            out2[0].text.contains("disabled"),
+            "honest identity-disabled message"
+        );
     }
 
     #[tokio::test]
@@ -508,13 +550,18 @@ mod tests {
         assert!(out[0].text.contains("1,234,567"), "thousands separator");
         assert!(out[0].text.contains("Article 6"));
         let mut core2 = BotCore::new(BotPolicy::default());
-        let out2 = core2.handle(&update("economy"), NOW, &FakePort::broken()).await;
+        let out2 = core2
+            .handle(&update("economy"), NOW, &FakePort::broken())
+            .await;
         assert!(out2[0].text.contains("not reachable"));
     }
 
     #[tokio::test]
     async fn rate_limit_warns_once_then_goes_silent() {
-        let mut core = BotCore::new(BotPolicy { rate_max_per_window: 3, ..BotPolicy::default() });
+        let mut core = BotCore::new(BotPolicy {
+            rate_max_per_window: 3,
+            ..BotPolicy::default()
+        });
         let port = FakePort::ok();
         // messages 1..3 allowed
         for i in 0..3 {
@@ -526,8 +573,14 @@ mod tests {
         assert_eq!(warn.len(), 1);
         assert!(warn[0].text.contains("Easy there"));
         // the fifth and sixth — silent
-        assert_eq!(core.handle(&update("id"), NOW + 5, &port).await, [] as [BotAction; 0]);
-        assert_eq!(core.handle(&update("id"), NOW + 6, &port).await, [] as [BotAction; 0]);
+        assert_eq!(
+            core.handle(&update("id"), NOW + 5, &port).await,
+            [] as [BotAction; 0]
+        );
+        assert_eq!(
+            core.handle(&update("id"), NOW + 6, &port).await,
+            [] as [BotAction; 0]
+        );
         // a new window → allowed again
         let again = core.handle(&update("id"), NOW + 61_000, &port).await;
         assert_eq!(again.len(), 1);
@@ -555,17 +608,29 @@ mod tests {
             )
             .await;
         // a plain text message → the full welcome with mini-app buttons (not a dry reply)
-        assert!(plain[0].text.contains("Welcome to MAIRON"), "friendly welcome on plain text");
+        assert!(
+            plain[0].text.contains("Welcome to MAIRON"),
+            "friendly welcome on plain text"
+        );
         assert!(plain[0].text.contains("20% instant commission"));
-        assert!(!plain[0].links.is_empty(), "welcome carries miniapp buttons");
+        assert!(
+            !plain[0].links.is_empty(),
+            "welcome carries miniapp buttons"
+        );
     }
 
     #[tokio::test]
     async fn long_outputs_are_truncated_at_char_boundary() {
-        let mut core = BotCore::new(BotPolicy { reply_max_chars: 40, ..BotPolicy::default() });
+        let mut core = BotCore::new(BotPolicy {
+            reply_max_chars: 40,
+            ..BotPolicy::default()
+        });
         let port = FakePort::ok();
         let out = core.handle(&update("economy"), NOW, &port).await;
-        assert!(out[0].text.chars().count() <= 40, "must truncate to policy cap");
+        assert!(
+            out[0].text.chars().count() <= 40,
+            "must truncate to policy cap"
+        );
         // character boundary — never splits a character in half
         let _ = out[0].text.chars().last().expect("non-empty");
     }
@@ -590,7 +655,9 @@ mod tests {
         let mut core = BotCore::new(BotPolicy::default());
         let port = FakePort::ok();
         let mut all = Vec::new();
-        for cmd in ["start", "help", "id", "link", "economy", "balance", "me", "nope"] {
+        for cmd in [
+            "start", "help", "id", "link", "economy", "balance", "me", "nope",
+        ] {
             all.extend(core.handle(&update(cmd), NOW, &port).await);
         }
         for a in all {
@@ -621,15 +688,25 @@ mod tests {
         u.text = "how do escrow-protected purchases work?".to_owned();
         let out = core.handle(&u, NOW, &FakePort::ok()).await;
         assert_eq!(out.len(), 1);
-        assert!(out[0].text.contains("escrow"), "instant FAQ: {}", out[0].text);
-        assert!(out[0].text.contains("zero tokens"), "the FAQ wrapper is English");
+        assert!(
+            out[0].text.contains("escrow"),
+            "instant FAQ: {}",
+            out[0].text
+        );
+        assert!(
+            out[0].text.contains("zero tokens"),
+            "the FAQ wrapper is English"
+        );
         // an unrelated message → the regular welcome path (not FAQ)
         let mut u2 = update("");
         u2.command = None;
         u2.text = "hello, how are you?".to_owned();
         let out2 = core.handle(&u2, NOW, &FakePort::ok()).await;
         assert_eq!(out2.len(), 1);
-        assert!(!out2[0].text.contains("escrow"), "an unrelated message must not hit the FAQ");
+        assert!(
+            !out2[0].text.contains("escrow"),
+            "an unrelated message must not hit the FAQ"
+        );
         // the FAQ reply stays under the Telegram truncation cap
         assert!(out[0].text.chars().count() <= 4096);
     }
@@ -701,12 +778,21 @@ mod tests {
     /// The rate limit also gates the sovereign suite (no bypass).
     #[tokio::test]
     async fn sovereign_commands_respect_the_rate_limit() {
-        let mut core = BotCore::new(BotPolicy { rate_max_per_window: 2, ..BotPolicy::default() });
+        let mut core = BotCore::new(BotPolicy {
+            rate_max_per_window: 2,
+            ..BotPolicy::default()
+        });
         let port = FakePort::ok();
         assert_eq!(core.handle(&update("mairon"), NOW, &port).await.len(), 1);
-        assert_eq!(core.handle(&update("trinity"), NOW + 1, &port).await.len(), 1);
+        assert_eq!(
+            core.handle(&update("trinity"), NOW + 1, &port).await.len(),
+            1
+        );
         let warn = core.handle(&update("quant"), NOW + 2, &port).await;
         assert_eq!(warn.len(), 1);
-        assert!(warn[0].text.contains("Easy there"), "rate limit applies to sovereign cmds");
+        assert!(
+            warn[0].text.contains("Easy there"),
+            "rate limit applies to sovereign cmds"
+        );
     }
 }

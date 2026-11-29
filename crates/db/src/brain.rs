@@ -6,7 +6,7 @@
 //! input keeps only the redacted text.
 
 use crate::error::DbResult;
-use crate::store::{now_iso, V3Store};
+use crate::store::{V3Store, now_iso};
 use sqlx::Row;
 
 /// Skill seed — pure data from `crates/hermes`; the server invokes it at boot.
@@ -306,7 +306,10 @@ impl V3Store {
             .fetch_all(self.pool_ref())
             .await?
         };
-        Ok(rows.into_iter().map(|r| (r.get("id"), r.get("layer"), r.get("content"))).collect())
+        Ok(rows
+            .into_iter()
+            .map(|r| (r.get("id"), r.get("layer"), r.get("content")))
+            .collect())
     }
 
     /// Register a fleet agent — first time only; the boot never overwrites the admin status.
@@ -769,7 +772,11 @@ mod tests {
             .expect("reseed");
         let skills = store.list_skills(false).await.expect("list");
         assert_eq!(skills.len(), 2, "seed is idempotent");
-        assert!(skills.iter().any(|s| s.id == "wallet.balance" && s.description.contains("v2")));
+        assert!(
+            skills
+                .iter()
+                .any(|s| s.id == "wallet.balance" && s.description.contains("v2"))
+        );
 
         // run witness + count
         store
@@ -777,7 +784,8 @@ mod tests {
                 id: "hrun:1".into(),
                 user_id: "user:tg:111".into(),
                 skill_id: "wallet.balance".into(),
-                input: "\u{62a}\u{631}\u{627}\u{632}\u{645} \u{631}\u{627} \u{628}\u{6af}\u{648}".into(),
+                input: "\u{62a}\u{631}\u{627}\u{632}\u{645} \u{631}\u{627} \u{628}\u{6af}\u{648}"
+                    .into(),
                 output: "\u{6f5}\u{6f0}\u{6f0} Đ".into(),
                 shield: "ALLOW".into(),
                 outcome: "hermes.ok".into(),
@@ -808,9 +816,15 @@ mod tests {
             })
             .await
             .expect("run blocked");
-        let (ok, blocked) = store.hermes_run_counts("user:tg:111").await.expect("counts");
+        let (ok, blocked) = store
+            .hermes_run_counts("user:tg:111")
+            .await
+            .expect("counts");
         assert_eq!((ok, blocked), (1, 1));
-        let runs = store.list_hermes_runs("user:tg:111", 10).await.expect("runs");
+        let runs = store
+            .list_hermes_runs("user:tg:111", 10)
+            .await
+            .expect("runs");
         assert_eq!(runs.len(), 2);
         assert_eq!(runs[0].id, "hrun:2", "newest first");
 
@@ -824,9 +838,15 @@ mod tests {
             })
             .await
             .expect("memory write");
-        let notes = store.list_memory_notes("user:tg:111", Some("episodic"), 5).await.expect("memory read");
+        let notes = store
+            .list_memory_notes("user:tg:111", Some("episodic"), 5)
+            .await
+            .expect("memory read");
         assert_eq!(notes.len(), 1);
-        assert_eq!(notes[0].2, "\u{67e}\u{631}\u{633}\u{6cc}\u{62f} \u{62a}\u{631}\u{627}\u{632}\u{634} \u{631}\u{627}");
+        assert_eq!(
+            notes[0].2,
+            "\u{67e}\u{631}\u{633}\u{6cc}\u{62f} \u{62a}\u{631}\u{627}\u{632}\u{634} \u{631}\u{627}"
+        );
 
         // fleet — re-seeding does not overwrite the admin status
         store
@@ -835,7 +855,8 @@ mod tests {
                 name: "\u{647}\u{631}\u{645}\u{633}".into(),
                 role: "orchestrator".into(),
                 status: "active".into(),
-                description: "\u{642}\u{644}\u{628} \u{646}\u{627}\u{648}\u{6af}\u{627}\u{646}".into(),
+                description: "\u{642}\u{644}\u{628} \u{646}\u{627}\u{648}\u{6af}\u{627}\u{646}"
+                    .into(),
             })
             .await
             .expect("agent seed");
@@ -845,12 +866,20 @@ mod tests {
                 name: "\u{647}\u{631}\u{645}\u{633}".into(),
                 role: "orchestrator".into(),
                 status: "disabled".into(),
-                description: "\u{642}\u{644}\u{628} \u{646}\u{627}\u{648}\u{6af}\u{627}\u{646}".into(),
+                description: "\u{642}\u{644}\u{628} \u{646}\u{627}\u{648}\u{6af}\u{627}\u{646}"
+                    .into(),
             })
             .await
             .expect("agent reseed is no-op");
-        let agent = store.get_agent("agent:orchestrator").await.expect("get").expect("exists");
-        assert_eq!(agent.status, "active", "reseed must not override admin status");
+        let agent = store
+            .get_agent("agent:orchestrator")
+            .await
+            .expect("get")
+            .expect("exists");
+        assert_eq!(
+            agent.status, "active",
+            "reseed must not override admin status"
+        );
 
         // A2A
         store
@@ -864,12 +893,18 @@ mod tests {
             })
             .await
             .expect("a2a insert");
-        let inbox = store.list_a2a_inbox("agent:support", 10).await.expect("inbox");
+        let inbox = store
+            .list_a2a_inbox("agent:support", 10)
+            .await
+            .expect("inbox");
         assert_eq!(inbox.len(), 1);
         assert_eq!(inbox[0].from_agent, "agent:orchestrator");
 
         // admin deposits — an empty result is a healthy response too
-        let deps = store.list_ton_deposits_all(Some("PENDING"), 50).await.expect("deposits");
+        let deps = store
+            .list_ton_deposits_all(Some("PENDING"), 50)
+            .await
+            .expect("deposits");
         assert!(deps.is_empty(), "no pending deposits at the start");
     }
 
@@ -889,10 +924,19 @@ mod tests {
             created_at: 1_700_000_000,
             updated_at: 1_700_000_000,
         };
-        store.create_builder_session(&session).await.expect("create");
+        store
+            .create_builder_session(&session)
+            .await
+            .expect("create");
 
         // ownership: another user can neither read nor modify the session
-        assert!(store.get_builder_session("bldr:1", "citizen:999").await.unwrap().is_none());
+        assert!(
+            store
+                .get_builder_session("bldr:1", "citizen:999")
+                .await
+                .unwrap()
+                .is_none()
+        );
         let owned = store
             .get_builder_session("bldr:1", "citizen:100")
             .await
@@ -919,7 +963,11 @@ mod tests {
             .await
             .unwrap();
         assert!(updated);
-        let reloaded = store.get_builder_session("bldr:1", "citizen:100").await.unwrap().unwrap();
+        let reloaded = store
+            .get_builder_session("bldr:1", "citizen:100")
+            .await
+            .unwrap()
+            .unwrap();
         assert_eq!(reloaded.stage, "ready");
         assert_eq!(reloaded.suggested_price, 250);
         assert_eq!(reloaded.affiliate_bps, 1_500);

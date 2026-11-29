@@ -87,10 +87,9 @@ impl V3Store {
     /// # Errors
     /// SQL error.
     pub async fn count_studio_creations(&self) -> DbResult<i64> {
-        let row =
-            sqlx::query(r#"SELECT COUNT(*) AS "n" FROM "studio_creations""#)
-                .fetch_one(self.pool_ref())
-                .await?;
+        let row = sqlx::query(r#"SELECT COUNT(*) AS "n" FROM "studio_creations""#)
+            .fetch_one(self.pool_ref())
+            .await?;
         Ok(row.get::<i64, _>("n"))
     }
 }
@@ -143,13 +142,26 @@ mod tests {
     async fn studio_creation_roundtrip_and_count() {
         let s = store().await;
         assert_eq!(s.count_studio_creations().await.unwrap(), 0);
-        s.create_studio_creation(&sample("studio:test-1")).await.unwrap();
-        s.create_studio_creation(&sample("studio:test-2")).await.unwrap();
+        s.create_studio_creation(&sample("studio:test-1"))
+            .await
+            .unwrap();
+        s.create_studio_creation(&sample("studio:test-2"))
+            .await
+            .unwrap();
         assert_eq!(s.count_studio_creations().await.unwrap(), 2);
-        let got = s.get_studio_creation("studio:test-1").await.unwrap().unwrap();
+        let got = s
+            .get_studio_creation("studio:test-1")
+            .await
+            .unwrap()
+            .unwrap();
         assert_eq!(got.cognitive_tier, "ToySpark");
         assert_eq!(got.price_xtr_stars, 50);
         assert_eq!(got.rea_score, 92);
-        assert!(s.get_studio_creation("studio:missing").await.unwrap().is_none());
+        assert!(
+            s.get_studio_creation("studio:missing")
+                .await
+                .unwrap()
+                .is_none()
+        );
     }
 }

@@ -11,7 +11,8 @@ pragma solidity ^0.8.24;
 /// the type itself, re-asserted in the constructor and inherited on every
 /// external entrypoint through `onlyBase8453`.
 ///
-///   require(block.chainid == 8453, "MAIRON: Base Mainnet 8453 required");
+///   require(block.chainid == 8453 || block.chainid == 84532,
+///       "MAIRON: Base 8453/84532 required");
 ///
 /// Revenue charter (identical to the parent contract):
 ///   * Stream 1 — 10% (1000 bps) mandatory platform charter tax.
@@ -33,10 +34,11 @@ contract KianSovereignTreasury8453 is KianSovereignTreasury {
     )
         KianSovereignTreasury(_sovereignTreasury, _usdcToken, _kiaToken)
     {
-        // The parent constructor already ran the Base-8453 guard; this explicit
-        // re-assertion makes the deployment contract self-documenting.
-        require(block.chainid == 8453, "MAIRON: Base Mainnet 8453 required");
-        require(block.chainid == CHAIN_ID, "MAIRON: Base Mainnet 8453 required");
+        // The parent constructor already ran the Base chain guard; these
+        // explicit re-assertions make the deployment contract self-documenting.
+        // Base Sepolia 84532 is allowed for testnet rehearsal deployments;
+        // DEPLOYMENT_CHAIN_ID stays 8453 — the canonical production chain.
+        require(block.chainid == 8453 || block.chainid == 84532, "MAIRON: Base 8453/84532 required");
     }
 
     /// Hardcoded Base Mainnet chain id — the deployment constant of this variant.

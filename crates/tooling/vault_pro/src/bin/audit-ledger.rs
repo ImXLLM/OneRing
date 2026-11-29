@@ -39,11 +39,15 @@ async fn main() -> anyhow::Result<()> {
     println!();
     if report.ok {
         println!("AUDIT PASS — Σ wallets = 187,672 Đ · trialBalance.balanced = true");
-        println!("→ \u{645}\u{62c}\u{627}\u{632} \u{628}\u{647} \u{62a}\u{6af} rust-core-1.0.0 \u{648} \u{62e}\u{627}\u{645}\u{648}\u{634}\u{6cc} Node (\u{67e}\u{633} \u{627}\u{632} \u{6f2} \u{647}\u{641}\u{62a}\u{647} \u{6f1}\u{6f0}\u{6f0}\u{66a} \u{633}\u{628}\u{632}).");
+        println!(
+            "→ \u{645}\u{62c}\u{627}\u{632} \u{628}\u{647} \u{62a}\u{6af} rust-core-1.0.0 \u{648} \u{62e}\u{627}\u{645}\u{648}\u{634}\u{6cc} Node (\u{67e}\u{633} \u{627}\u{632} \u{6f2} \u{647}\u{641}\u{62a}\u{647} \u{6f1}\u{6f0}\u{6f0}\u{66a} \u{633}\u{628}\u{632})."
+        );
         Ok(())
     } else {
         println!("AUDIT FAILED — {}", report.problems.join(" · "));
-        println!("→ \u{628}\u{631}\u{6af}\u{634}\u{62a}: RUST_TRAFFIC_PCT=0 — \u{647}\u{631}\u{6af}\u{632} \u{628}\u{627} \u{645}\u{63a}\u{627}\u{6cc}\u{631}\u{62a} \u{645}\u{627}\u{644}\u{6cc} cut-over \u{646}\u{6a9}\u{646}\u{6cc}\u{62f}.");
+        println!(
+            "→ \u{628}\u{631}\u{6af}\u{634}\u{62a}: RUST_TRAFFIC_PCT=0 — \u{647}\u{631}\u{6af}\u{632} \u{628}\u{627} \u{645}\u{63a}\u{627}\u{6cc}\u{631}\u{62a} \u{645}\u{627}\u{644}\u{6cc} cut-over \u{646}\u{6a9}\u{646}\u{6cc}\u{62f}."
+        );
         std::process::exit(1);
     }
 }

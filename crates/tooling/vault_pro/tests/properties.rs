@@ -11,11 +11,11 @@
 // proptest — unwrap allowed in asserts
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
+use axum::Router;
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
-use axum::Router;
 use dropagentx_db::V3Store;
-use dropagentx_server::{build_router, AppState, ServerConfig};
+use dropagentx_server::{AppState, ServerConfig, build_router};
 use dropagentx_tooling::dual_run::{DualRunConfig, RequestMeta};
 use dropagentx_tooling::parity::normalize_value;
 use http_body_util::BodyExt;
@@ -93,7 +93,10 @@ async fn send_json(
     let res = router.clone().oneshot(req).await.unwrap();
     let status = res.status();
     let bytes = res.into_body().collect().await.unwrap().to_bytes();
-    (status, serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null))
+    (
+        status,
+        serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null),
+    )
 }
 
 /// Σ of all postings and Σ of user wallets from raw SQL — independent audit.
@@ -120,8 +123,12 @@ async fn random_money_sequences_via_wire_keep_ledger_sacred() {
     // instead, 8 deterministic sequences are sampled from the strategy.
     let mut rng = TestRunner::deterministic();
     for case in 0..8u64 {
-        let ops =
-            ops_strategy().new_tree(&mut rng).unwrap().current().into_iter().collect::<Vec<_>>();
+        let ops = ops_strategy()
+            .new_tree(&mut rng)
+            .unwrap()
+            .current()
+            .into_iter()
+            .collect::<Vec<_>>();
         let (router, store) = boot_money().await;
         send_json(&router, "POST", "/api/v1/accounts", r#"{"id":"user:pa"}"#).await;
         send_json(&router, "POST", "/api/v1/accounts", r#"{"id":"user:pb"}"#).await;
@@ -143,15 +150,31 @@ async fn random_money_sequences_via_wire_keep_ledger_sacred() {
                     );
                     send_json(&router, "POST", "/api/v1/escrows", &create).await;
                     send_json(&router, "POST", &format!("/api/v1/escrows/{id}/fund"), "{}").await;
-                    send_json(&router, "POST", &format!("/api/v1/escrows/{id}/deliver"), "{}")
-                        .await;
-                    send_json(&router, "POST", &format!("/api/v1/escrows/{id}/release"), "{}")
-                        .await;
+                    send_json(
+                        &router,
+                        "POST",
+                        &format!("/api/v1/escrows/{id}/deliver"),
+                        "{}",
+                    )
+                    .await;
+                    send_json(
+                        &router,
+                        "POST",
+                        &format!("/api/v1/escrows/{id}/release"),
+                        "{}",
+                    )
+                    .await;
                 }
             }
             let (sum_all, sum_users) = ledger_sums(&store).await;
-            assert_eq!(sum_all, 0, "Σ \u{67e}\u{633}\u{62a}\u{6cc}\u{646}\u{6af}‌\u{647}\u{627} \u{628}\u{627}\u{6cc}\u{62f} \u{635}\u{641}\u{631} \u{628}\u{645}\u{627}\u{646}\u{62f} — case {case} step {idx}");
-            assert!(sum_users >= 0, "Σ \u{6a9}\u{6cc}\u{641} \u{6a9}\u{627}\u{631}\u{628}\u{631}\u{627}\u{646} \u{647}\u{631}\u{6af}\u{632} \u{645}\u{646}\u{641}\u{6cc} \u{646}\u{645}\u{6cc}‌\u{634}\u{648}\u{62f}");
+            assert_eq!(
+                sum_all, 0,
+                "Σ \u{67e}\u{633}\u{62a}\u{6cc}\u{646}\u{6af}‌\u{647}\u{627} \u{628}\u{627}\u{6cc}\u{62f} \u{635}\u{641}\u{631} \u{628}\u{645}\u{627}\u{646}\u{62f} — case {case} step {idx}"
+            );
+            assert!(
+                sum_users >= 0,
+                "Σ \u{6a9}\u{6cc}\u{641} \u{6a9}\u{627}\u{631}\u{628}\u{631}\u{627}\u{646} \u{647}\u{631}\u{6af}\u{632} \u{645}\u{646}\u{641}\u{6cc} \u{646}\u{645}\u{6cc}‌\u{634}\u{648}\u{62f}"
+            );
         }
     }
 }

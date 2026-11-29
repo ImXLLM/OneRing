@@ -54,17 +54,29 @@ impl KyaMetadata {
         }
         let scopes: Vec<String> = match role.role {
             "orchestrator" => vec!["hermes.run", "agents.dispatch", "skills.execute"]
-                .into_iter().map(str::to_owned).collect(),
+                .into_iter()
+                .map(str::to_owned)
+                .collect(),
             "merchant" => vec!["market.list", "market.describe", "market.negotiate"]
-                .into_iter().map(str::to_owned).collect(),
+                .into_iter()
+                .map(str::to_owned)
+                .collect(),
             "finance" => vec!["wallet.read", "escrow.watch", "ledger.reconcile"]
-                .into_iter().map(str::to_owned).collect(),
+                .into_iter()
+                .map(str::to_owned)
+                .collect(),
             "support" => vec!["kb.search", "tickets.answer", "parliament.arbitrate"]
-                .into_iter().map(str::to_owned).collect(),
+                .into_iter()
+                .map(str::to_owned)
+                .collect(),
             "analyst" => vec!["economy.report", "leaderboard.read"]
-                .into_iter().map(str::to_owned).collect(),
+                .into_iter()
+                .map(str::to_owned)
+                .collect(),
             "scout" => vec!["quests.run", "referrals.track", "catalog.discover"]
-                .into_iter().map(str::to_owned).collect(),
+                .into_iter()
+                .map(str::to_owned)
+                .collect(),
             "guardian" => vec![
                 "security.audit",
                 "surface.verify",
@@ -72,7 +84,9 @@ impl KyaMetadata {
                 "mairon.rea",
                 "product.rate",
             ]
-            .into_iter().map(str::to_owned).collect(),
+            .into_iter()
+            .map(str::to_owned)
+            .collect(),
             other => vec![format!("{other}.pending")],
         };
         Ok(Self {
@@ -135,7 +149,10 @@ impl X402Pricing {
     /// Pricing with the seller address — the only input needed from the wallet.
     #[must_use]
     pub fn new(pay_to: &str) -> Self {
-        Self { pay_to: pay_to.to_owned(), ..Self::default() }
+        Self {
+            pay_to: pay_to.to_owned(),
+            ..Self::default()
+        }
     }
 
     /// Price allowed? — between zero and the cap (a simple, deterministic string-decimal comparison).
@@ -163,13 +180,17 @@ fn parse_decimal(s: &str) -> u128 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::roles::{ROLES};
+    use crate::roles::ROLES;
 
     /// KYA identity cards are built for all 7 active agents — a 7/7 active fleet.
     #[test]
     fn kya_metadata_for_active_fleet_only() {
         let fleet = KyaMetadata::for_fleet().expect("fleet");
-        assert_eq!(fleet.len(), 7, "\u{647}\u{645}\u{647}\u{654} \u{627}\u{6cc}\u{62c}\u{646}\u{62a}‌\u{647}\u{627}\u{6cc} \u{641}\u{639}\u{627}\u{644} \u{634}\u{646}\u{627}\u{633}\u{646}\u{627}\u{645}\u{647} \u{645}\u{6cc}‌\u{6af}\u{6cc}\u{631}\u{646}\u{62f}");
+        assert_eq!(
+            fleet.len(),
+            7,
+            "\u{647}\u{645}\u{647}\u{654} \u{627}\u{6cc}\u{62c}\u{646}\u{62a}‌\u{647}\u{627}\u{6cc} \u{641}\u{639}\u{627}\u{644} \u{634}\u{646}\u{627}\u{633}\u{646}\u{627}\u{645}\u{647} \u{645}\u{6cc}‌\u{6af}\u{6cc}\u{631}\u{646}\u{62f}"
+        );
         for m in &fleet {
             assert_eq!(m.algorithm, "ES256");
             assert_eq!(m.registry, "erc8004");
@@ -177,7 +198,10 @@ mod tests {
             assert_ne!(m.scopes, [] as [std::string::String; 0]);
         }
         // The guardian is now active — it carries the security/verification scopes.
-        let guardian = ROLES.iter().find(|r| r.role == "guardian").expect("guardian");
+        let guardian = ROLES
+            .iter()
+            .find(|r| r.role == "guardian")
+            .expect("guardian");
         let g = KyaMetadata::for_role(guardian).expect("guardian is now active");
         assert!(g.scopes.contains(&"security.audit".to_owned()));
         assert!(g.scopes.contains(&"surface.verify".to_owned()));
@@ -188,14 +212,25 @@ mod tests {
     #[test]
     fn guardian_dispatches_mairon_rea_capabilities_exclusively() {
         let fleet = KyaMetadata::for_fleet().expect("fleet");
-        assert_eq!(fleet.len(), 7, "\u{646}\u{627}\u{648}\u{6af}\u{627}\u{646} \u{6f7}/\u{6f7} \u{628}\u{627}\u{6cc}\u{62f} \u{62d}\u{641}\u{638} \u{634}\u{648}\u{62f}");
+        assert_eq!(
+            fleet.len(),
+            7,
+            "\u{646}\u{627}\u{648}\u{6af}\u{627}\u{646} \u{6f7}/\u{6f7} \u{628}\u{627}\u{6cc}\u{62f} \u{62d}\u{641}\u{638} \u{634}\u{648}\u{62f}"
+        );
         let carriers = fleet
             .iter()
             .filter(|m| m.scopes.contains(&"mairon.rea".to_owned()))
             .map(|m| m.role.as_str())
             .collect::<Vec<_>>();
-        assert_eq!(carriers, vec!["guardian"], "\u{62f}\u{627}\u{648}\u{631}\u{6cc} \u{645}\u{627}\u{6cc}\u{631}\u{648}\u{646} \u{641}\u{642}\u{637} \u{627}\u{632} \u{646}\u{6af}\u{647}\u{628}\u{627}\u{646} \u{6af}\u{633}\u{633}\u{62a}\u{647} \u{645}\u{6cc}‌\u{634}\u{648}\u{62f}");
-        let g = fleet.iter().find(|m| m.role == "guardian").expect("guardian kya");
+        assert_eq!(
+            carriers,
+            vec!["guardian"],
+            "\u{62f}\u{627}\u{648}\u{631}\u{6cc} \u{645}\u{627}\u{6cc}\u{631}\u{648}\u{646} \u{641}\u{642}\u{637} \u{627}\u{632} \u{646}\u{6af}\u{647}\u{628}\u{627}\u{646} \u{6af}\u{633}\u{633}\u{62a}\u{647} \u{645}\u{6cc}‌\u{634}\u{648}\u{62f}"
+        );
+        let g = fleet
+            .iter()
+            .find(|m| m.role == "guardian")
+            .expect("guardian kya");
         assert!(g.scopes.contains(&"mairon.rea".to_owned()));
         assert!(g.scopes.contains(&"product.rate".to_owned()));
         // No Mairon scope exists anywhere else — uniquely exclusive.
@@ -210,7 +245,10 @@ mod tests {
     /// Scopes derive from roles and carry no private keys.
     #[test]
     fn scopes_are_role_derived_and_secret_free() {
-        let merchant = ROLES.iter().find(|r| r.role == "merchant").expect("merchant");
+        let merchant = ROLES
+            .iter()
+            .find(|r| r.role == "merchant")
+            .expect("merchant");
         let m = KyaMetadata::for_role(merchant).expect("merchant kya");
         assert!(m.scopes.contains(&"market.describe".to_owned()));
         let fin = ROLES.iter().find(|r| r.role == "finance").expect("finance");
@@ -219,7 +257,10 @@ mod tests {
         // No scope contains "key" or "secret" — the key-centric contract
         for m in KyaMetadata::for_fleet().expect("fleet") {
             for s in &m.scopes {
-                assert!(!s.contains("key"), "scope \u{628}\u{627} \u{6a9}\u{644}\u{6cc}\u{62f} \u{645}\u{645}\u{646}\u{648}\u{639}: {s}");
+                assert!(
+                    !s.contains("key"),
+                    "scope \u{628}\u{627} \u{6a9}\u{644}\u{6cc}\u{62f} \u{645}\u{645}\u{646}\u{648}\u{639}: {s}"
+                );
             }
         }
     }
@@ -236,10 +277,19 @@ mod tests {
         assert!(p.accepts("0.001"));
         assert!(p.accepts("1"));
         assert!(p.accepts("0.999999"));
-        assert!(!p.accepts("0"), "\u{635}\u{641}\u{631} \u{645}\u{62c}\u{627}\u{632} \u{646}\u{6cc}\u{633}\u{62a}");
-        assert!(!p.accepts("1.000001"), "\u{628}\u{627}\u{644}\u{627}\u{6cc} \u{633}\u{642}\u{641} \u{631}\u{62f} \u{645}\u{6cc}‌\u{634}\u{648}\u{62f}");
+        assert!(
+            !p.accepts("0"),
+            "\u{635}\u{641}\u{631} \u{645}\u{62c}\u{627}\u{632} \u{646}\u{6cc}\u{633}\u{62a}"
+        );
+        assert!(
+            !p.accepts("1.000001"),
+            "\u{628}\u{627}\u{644}\u{627}\u{6cc} \u{633}\u{642}\u{641} \u{631}\u{62f} \u{645}\u{6cc}‌\u{634}\u{648}\u{62f}"
+        );
         assert!(!p.accepts("2"));
-        assert!(!p.accepts("abc"), "\u{648}\u{631}\u{648}\u{62f}\u{6cc} \u{62e}\u{631}\u{627}\u{628} \u{631}\u{62f} \u{645}\u{6cc}‌\u{634}\u{648}\u{62f}");
+        assert!(
+            !p.accepts("abc"),
+            "\u{648}\u{631}\u{648}\u{62f}\u{6cc} \u{62e}\u{631}\u{627}\u{628} \u{631}\u{62f} \u{645}\u{6cc}‌\u{634}\u{648}\u{62f}"
+        );
     }
 
     /// Wire serialization — camelCase and free of any private keys.
@@ -255,7 +305,13 @@ mod tests {
         assert!(jp.contains("\"payTo\":\"0xABC\""));
         assert!(jp.contains("\"network\":\"eip155:72344\""));
         let all = format!("{j}{jp}");
-        assert!(!all.to_lowercase().contains("private"), "\u{628}\u{62f}\u{648}\u{646} \u{6a9}\u{644}\u{6cc}\u{62f} \u{62e}\u{635}\u{648}\u{635}\u{6cc}");
-        assert!(!all.to_lowercase().contains("secret"), "\u{628}\u{62f}\u{648}\u{646} \u{631}\u{627}\u{632}");
+        assert!(
+            !all.to_lowercase().contains("private"),
+            "\u{628}\u{62f}\u{648}\u{646} \u{6a9}\u{644}\u{6cc}\u{62f} \u{62e}\u{635}\u{648}\u{635}\u{6cc}"
+        );
+        assert!(
+            !all.to_lowercase().contains("secret"),
+            "\u{628}\u{62f}\u{648}\u{646} \u{631}\u{627}\u{632}"
+        );
     }
 }

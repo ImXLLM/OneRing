@@ -13,13 +13,13 @@
 //!   refund  : escrow → buyer (full, no tax)
 
 use crate::charter::{
-    requires_hitl, split_seller_tax, split_seller_tax_affiliate, Charter, MAX_AFFILIATE_BPS,
+    Charter, MAX_AFFILIATE_BPS, requires_hitl, split_seller_tax, split_seller_tax_affiliate,
 };
 use crate::errors::{DomainError, DomainErrorCode, DomainResult};
-use crate::events::{EscrowEvent, EscrowEventKind, EPOCH_ISO};
+use crate::events::{EPOCH_ISO, EscrowEvent, EscrowEventKind};
 use crate::ledger::{
-    add_account, post, Account, AccountId, AccountKind, LedgerState, PostCommand,
-    PostedTransaction, Posting, TREASURY_ACCOUNT_ID,
+    Account, AccountId, AccountKind, LedgerState, PostCommand, PostedTransaction, Posting,
+    TREASURY_ACCOUNT_ID, add_account, post,
 };
 use crate::money::Din;
 use std::collections::BTreeMap;
@@ -64,7 +64,10 @@ impl EscrowStatus {
     /// Is the state terminal? (No transition leaves it)
     #[must_use]
     pub const fn is_terminal(self) -> bool {
-        matches!(self, Self::Released | Self::Refunded | Self::Cancelled | Self::Expired)
+        matches!(
+            self,
+            Self::Released | Self::Refunded | Self::Cancelled | Self::Expired
+        )
     }
 }
 
@@ -88,9 +91,11 @@ pub const ESCROW_TERMINAL_STATUSES: [EscrowStatus; 4] = [
 pub const fn escrow_transitions(status: EscrowStatus) -> &'static [EscrowEventKind] {
     match status {
         EscrowStatus::Created => &[EscrowEventKind::Funded, EscrowEventKind::Cancelled],
-        EscrowStatus::Funded => {
-            &[EscrowEventKind::Delivered, EscrowEventKind::Disputed, EscrowEventKind::Expired]
-        }
+        EscrowStatus::Funded => &[
+            EscrowEventKind::Delivered,
+            EscrowEventKind::Disputed,
+            EscrowEventKind::Expired,
+        ],
         EscrowStatus::Delivered => &[EscrowEventKind::Released, EscrowEventKind::Disputed],
         EscrowStatus::Disputed => &[EscrowEventKind::Refunded, EscrowEventKind::Released],
         EscrowStatus::Released
@@ -320,10 +325,7 @@ pub fn create_escrow_with_affiliate(
 
     let (norm_referrer, norm_affiliate_bps) = match referrer {
         Some(ref r)
-            if !r.is_empty()
-                && affiliate_bps > 0
-                && r != &cmd.buyer_id
-                && r != &cmd.seller_id =>
+            if !r.is_empty() && affiliate_bps > 0 && r != &cmd.buyer_id && r != &cmd.seller_id =>
         {
             let ref_acc = ledger.accounts.get(r).ok_or_else(|| {
                 DomainError::new(
@@ -614,7 +616,10 @@ pub fn refund_escrow(
     if escrow.status != EscrowStatus::Disputed {
         return Err(DomainError::new(
             DomainErrorCode::InvalidTransition,
-            format!("Cannot refund escrow in status {} (must be DISPUTED)", escrow.status),
+            format!(
+                "Cannot refund escrow in status {} (must be DISPUTED)",
+                escrow.status
+            ),
         ));
     }
     let posted = post(
@@ -660,11 +665,17 @@ pub fn cancel_escrow(
     if escrow.status != EscrowStatus::Created {
         return Err(DomainError::new(
             DomainErrorCode::InvalidTransition,
-            format!("Cannot cancel escrow in status {} (only CREATED)", escrow.status),
+            format!(
+                "Cannot cancel escrow in status {} (only CREATED)",
+                escrow.status
+            ),
         ));
     }
     let at = cmd.at.clone().unwrap_or_else(|| EPOCH_ISO.to_owned());
-    let cancelled = Escrow { status: EscrowStatus::Cancelled, ..escrow.clone() };
+    let cancelled = Escrow {
+        status: EscrowStatus::Cancelled,
+        ..escrow.clone()
+    };
     let event = EscrowEvent::new(EscrowEventKind::Cancelled, &escrow.id, &at);
     Ok(EscrowOutcome {
         ledger: ledger.clone(),
@@ -688,7 +699,10 @@ pub fn expire_escrow(
     if escrow.status != EscrowStatus::Funded {
         return Err(DomainError::new(
             DomainErrorCode::InvalidTransition,
-            format!("Cannot expire escrow in status {} (must be FUNDED)", escrow.status),
+            format!(
+                "Cannot expire escrow in status {} (must be FUNDED)",
+                escrow.status
+            ),
         ));
     }
     let posted = post(
@@ -784,8 +798,8 @@ const fn i64_from_u32(v: u32) -> i64 {
 mod tests {
     use super::*;
     use crate::ledger::{
-        balance_of, circulating_supply, open_ledger, trial_balance, BURN_ACCOUNT_ID,
-        MINT_ACCOUNT_ID,
+        BURN_ACCOUNT_ID, MINT_ACCOUNT_ID, balance_of, circulating_supply, open_ledger,
+        trial_balance,
     };
 
     const MINT: &str = MINT_ACCOUNT_ID;
@@ -800,29 +814,48 @@ mod tests {
 
     fn setup() -> (LedgerState, EscrowRegistry) {
         let l = open_ledger();
-        let l = add_account(&l, Account { id: MINT.into(), kind: AccountKind::Mint, label: None })
-            .unwrap();
-        let l = add_account(
-            &l,
-            Account { id: TREASURY.into(), kind: AccountKind::Treasury, label: None },
-        )
-        .unwrap();
-        let l = add_account(
-            &l,
-            Account { id: BURN_ACCOUNT_ID.into(), kind: AccountKind::Burn, label: None },
-        )
-        .unwrap();
         let l = add_account(
             &l,
             Account {
-                id: BUYER.into(), kind: AccountKind::User, label: Some("\u{62e}\u{631}\u{6cc}\u{62f}\u{627}\u{631}".into())
+                id: MINT.into(),
+                kind: AccountKind::Mint,
+                label: None,
             },
         )
         .unwrap();
         let l = add_account(
             &l,
             Account {
-                id: SELLER.into(), kind: AccountKind::User, label: Some("\u{641}\u{631}\u{648}\u{634}\u{646}\u{62f}\u{647}".into())
+                id: TREASURY.into(),
+                kind: AccountKind::Treasury,
+                label: None,
+            },
+        )
+        .unwrap();
+        let l = add_account(
+            &l,
+            Account {
+                id: BURN_ACCOUNT_ID.into(),
+                kind: AccountKind::Burn,
+                label: None,
+            },
+        )
+        .unwrap();
+        let l = add_account(
+            &l,
+            Account {
+                id: BUYER.into(),
+                kind: AccountKind::User,
+                label: Some("\u{62e}\u{631}\u{6cc}\u{62f}\u{627}\u{631}".into()),
+            },
+        )
+        .unwrap();
+        let l = add_account(
+            &l,
+            Account {
+                id: SELLER.into(),
+                kind: AccountKind::User,
+                label: Some("\u{641}\u{631}\u{648}\u{634}\u{646}\u{62f}\u{647}".into()),
             },
         )
         .unwrap();
@@ -908,7 +941,10 @@ mod tests {
         )
         .unwrap();
         assert_eq!(created.escrow.status, EscrowStatus::Created);
-        assert_eq!(balance_of(&created.ledger, &escrow_account_id("e1")).unwrap(), 0);
+        assert_eq!(
+            balance_of(&created.ledger, &escrow_account_id("e1")).unwrap(),
+            0
+        );
 
         let funded_e = fund_escrow(
             &created.ledger,
@@ -922,7 +958,10 @@ mod tests {
         .unwrap();
         assert_eq!(funded_e.escrow.status, EscrowStatus::Funded);
         assert_eq!(balance_of(&funded_e.ledger, BUYER).unwrap(), 900);
-        assert_eq!(balance_of(&funded_e.ledger, &escrow_account_id("e1")).unwrap(), 100);
+        assert_eq!(
+            balance_of(&funded_e.ledger, &escrow_account_id("e1")).unwrap(),
+            100
+        );
 
         let delivered = deliver_escrow(
             &funded_e.ledger,
@@ -952,7 +991,10 @@ mod tests {
         assert_eq!(balance_of(&released.ledger, BUYER).unwrap(), 900);
         assert_eq!(balance_of(&released.ledger, SELLER).unwrap(), 90);
         assert_eq!(balance_of(&released.ledger, TREASURY).unwrap(), 10);
-        assert_eq!(balance_of(&released.ledger, &escrow_account_id("e1")).unwrap(), 0);
+        assert_eq!(
+            balance_of(&released.ledger, &escrow_account_id("e1")).unwrap(),
+            0
+        );
         assert!(trial_balance(&released.ledger).balanced);
         assert_eq!(circulating_supply(&released.ledger), 1_000);
     }
@@ -974,7 +1016,15 @@ mod tests {
         .unwrap();
         let mut kinds: Vec<&str> = events.iter().map(|e| e.kind.as_str()).collect();
         kinds.extend(released.events.iter().map(|e| e.kind.as_str()));
-        assert_eq!(kinds, ["EscrowCreated", "EscrowFunded", "EscrowDelivered", "EscrowReleased"]);
+        assert_eq!(
+            kinds,
+            [
+                "EscrowCreated",
+                "EscrowFunded",
+                "EscrowDelivered",
+                "EscrowReleased"
+            ]
+        );
         assert_eq!(events[0].id, "e1#EscrowCreated");
         assert_eq!(released.events[0].id, "e1#EscrowReleased");
         assert_eq!(released.events[0].tax, Some(10));
@@ -1013,7 +1063,11 @@ mod tests {
         let f = fund_escrow(
             &created.ledger,
             &created.registry,
-            &EscrowRefCommand { escrow_id: "big".into(), idempotency_key: None, at: None },
+            &EscrowRefCommand {
+                escrow_id: "big".into(),
+                idempotency_key: None,
+                at: None,
+            },
         )
         .unwrap();
         let del = deliver_escrow(
@@ -1037,7 +1091,10 @@ mod tests {
                 approved_by_admin: false,
             },
         );
-        assert_eq!(blocked.unwrap_err().code, DomainErrorCode::RequiresHumanApproval);
+        assert_eq!(
+            blocked.unwrap_err().code,
+            DomainErrorCode::RequiresHumanApproval
+        );
         let allowed = release_escrow(
             &del.ledger,
             &del.registry,
@@ -1073,7 +1130,11 @@ mod tests {
         let f = fund_escrow(
             &c.ledger,
             &c.registry,
-            &EscrowRefCommand { escrow_id: "e2".into(), idempotency_key: None, at: None },
+            &EscrowRefCommand {
+                escrow_id: "e2".into(),
+                idempotency_key: None,
+                at: None,
+            },
         )
         .unwrap();
         let disputed = dispute_escrow(
@@ -1091,7 +1152,11 @@ mod tests {
         let refunded = refund_escrow(
             &disputed.ledger,
             &disputed.registry,
-            &EscrowRefCommand { escrow_id: "e2".into(), idempotency_key: None, at: None },
+            &EscrowRefCommand {
+                escrow_id: "e2".into(),
+                idempotency_key: None,
+                at: None,
+            },
         )
         .unwrap();
         assert_eq!(refunded.escrow.status, EscrowStatus::Refunded);
@@ -1121,7 +1186,11 @@ mod tests {
         let f = fund_escrow(
             &c.ledger,
             &c.registry,
-            &EscrowRefCommand { escrow_id: "e3".into(), idempotency_key: None, at: None },
+            &EscrowRefCommand {
+                escrow_id: "e3".into(),
+                idempotency_key: None,
+                at: None,
+            },
         )
         .unwrap();
         let disputed = dispute_escrow(
@@ -1131,7 +1200,9 @@ mod tests {
                 escrow_id: "e3".into(),
                 idempotency_key: None,
                 at: None,
-                reason: "\u{627}\u{62f}\u{639}\u{627}\u{6cc} \u{62e}\u{631}\u{6cc}\u{62f}\u{627}\u{631}".into(),
+                reason:
+                    "\u{627}\u{62f}\u{639}\u{627}\u{6cc} \u{62e}\u{631}\u{6cc}\u{62f}\u{627}\u{631}"
+                        .into(),
             },
         )
         .unwrap();
@@ -1171,13 +1242,20 @@ mod tests {
         let cancelled = cancel_escrow(
             &c.ledger,
             &c.registry,
-            &EscrowRefCommand { escrow_id: "e4".into(), idempotency_key: None, at: None },
+            &EscrowRefCommand {
+                escrow_id: "e4".into(),
+                idempotency_key: None,
+                at: None,
+            },
         )
         .unwrap();
         assert_eq!(cancelled.escrow.status, EscrowStatus::Cancelled);
         assert_eq!(balance_of(&cancelled.ledger, BUYER).unwrap(), 1_000);
         assert_eq!(balance_of(&cancelled.ledger, SELLER).unwrap(), 0);
-        assert_eq!(balance_of(&cancelled.ledger, &escrow_account_id("e4")).unwrap(), 0);
+        assert_eq!(
+            balance_of(&cancelled.ledger, &escrow_account_id("e4")).unwrap(),
+            0
+        );
         assert!(cancelled.tx.is_none());
     }
 
@@ -1201,20 +1279,34 @@ mod tests {
         let f = fund_escrow(
             &c.ledger,
             &c.registry,
-            &EscrowRefCommand { escrow_id: "e5".into(), idempotency_key: None, at: None },
+            &EscrowRefCommand {
+                escrow_id: "e5".into(),
+                idempotency_key: None,
+                at: None,
+            },
         )
         .unwrap();
         let due = find_expired(&f.registry, "2026-01-06T00:00:00.000Z");
-        assert_eq!(due.iter().map(|e| e.id.as_str()).collect::<Vec<_>>(), ["e5"]);
+        assert_eq!(
+            due.iter().map(|e| e.id.as_str()).collect::<Vec<_>>(),
+            ["e5"]
+        );
         let expired = expire_escrow(
             &f.ledger,
             &f.registry,
-            &EscrowRefCommand { escrow_id: "e5".into(), idempotency_key: None, at: None },
+            &EscrowRefCommand {
+                escrow_id: "e5".into(),
+                idempotency_key: None,
+                at: None,
+            },
         )
         .unwrap();
         assert_eq!(expired.escrow.status, EscrowStatus::Expired);
         assert_eq!(balance_of(&expired.ledger, BUYER).unwrap(), 1_000);
-        assert_eq!(balance_of(&expired.ledger, &escrow_account_id("e5")).unwrap(), 0);
+        assert_eq!(
+            balance_of(&expired.ledger, &escrow_account_id("e5")).unwrap(),
+            0
+        );
         assert!(
             find_expired(&expired.registry, "2026-01-06T00:00:00.000Z").is_empty(),
             "expired escrow must leave the pending set"
@@ -1226,12 +1318,18 @@ mod tests {
     fn rejects_every_illegal_transition_fail_closed() {
         let (l, reg) = setup();
         // unknown escrow
-        assert!(fund_escrow(
-            &l,
-            &reg,
-            &EscrowRefCommand { escrow_id: "ghost".into(), idempotency_key: None, at: None }
-        )
-        .is_err());
+        assert!(
+            fund_escrow(
+                &l,
+                &reg,
+                &EscrowRefCommand {
+                    escrow_id: "ghost".into(),
+                    idempotency_key: None,
+                    at: None
+                }
+            )
+            .is_err()
+        );
         let c = create_escrow(
             &l,
             &reg,
@@ -1247,103 +1345,131 @@ mod tests {
         )
         .unwrap();
         // deliver before fund
-        assert!(deliver_escrow(
-            &c.ledger,
-            &c.registry,
-            &DeliverEscrowCommand {
-                escrow_id: "e6".into(),
-                idempotency_key: None,
-                at: None,
-                delivery_ref: None
-            }
-        )
-        .is_err());
+        assert!(
+            deliver_escrow(
+                &c.ledger,
+                &c.registry,
+                &DeliverEscrowCommand {
+                    escrow_id: "e6".into(),
+                    idempotency_key: None,
+                    at: None,
+                    delivery_ref: None
+                }
+            )
+            .is_err()
+        );
         // release before fund
-        assert!(release_escrow(
-            &c.ledger,
-            &c.registry,
-            &ReleaseEscrowCommand {
-                escrow_id: "e6".into(),
-                idempotency_key: None,
-                at: None,
-                approved_by_admin: false
-            }
-        )
-        .is_err());
+        assert!(
+            release_escrow(
+                &c.ledger,
+                &c.registry,
+                &ReleaseEscrowCommand {
+                    escrow_id: "e6".into(),
+                    idempotency_key: None,
+                    at: None,
+                    approved_by_admin: false
+                }
+            )
+            .is_err()
+        );
         // cancel after fund
         let f = fund_escrow(
             &c.ledger,
             &c.registry,
-            &EscrowRefCommand { escrow_id: "e6".into(), idempotency_key: None, at: None },
+            &EscrowRefCommand {
+                escrow_id: "e6".into(),
+                idempotency_key: None,
+                at: None,
+            },
         )
         .unwrap();
-        assert!(cancel_escrow(
-            &f.ledger,
-            &f.registry,
-            &EscrowRefCommand { escrow_id: "e6".into(), idempotency_key: None, at: None }
-        )
-        .is_err());
+        assert!(
+            cancel_escrow(
+                &f.ledger,
+                &f.registry,
+                &EscrowRefCommand {
+                    escrow_id: "e6".into(),
+                    idempotency_key: None,
+                    at: None
+                }
+            )
+            .is_err()
+        );
         // refund without dispute
-        assert!(refund_escrow(
-            &f.ledger,
-            &f.registry,
-            &EscrowRefCommand { escrow_id: "e6".into(), idempotency_key: None, at: None }
-        )
-        .is_err());
+        assert!(
+            refund_escrow(
+                &f.ledger,
+                &f.registry,
+                &EscrowRefCommand {
+                    escrow_id: "e6".into(),
+                    idempotency_key: None,
+                    at: None
+                }
+            )
+            .is_err()
+        );
         // release before delivery
-        assert!(release_escrow(
-            &f.ledger,
-            &f.registry,
-            &ReleaseEscrowCommand {
-                escrow_id: "e6".into(),
-                idempotency_key: None,
-                at: None,
-                approved_by_admin: false
-            }
-        )
-        .is_err());
+        assert!(
+            release_escrow(
+                &f.ledger,
+                &f.registry,
+                &ReleaseEscrowCommand {
+                    escrow_id: "e6".into(),
+                    idempotency_key: None,
+                    at: None,
+                    approved_by_admin: false
+                }
+            )
+            .is_err()
+        );
         // duplicate creation
-        assert!(create_escrow(
-            &l,
-            &f.registry,
-            &CreateEscrowCommand {
-                id: "e6".into(),
-                buyer_id: BUYER.into(),
-                seller_id: SELLER.into(),
-                amount: d(20),
-                product_ref: None,
-                expires_at: None,
-                at: None
-            }
-        )
-        .is_err());
+        assert!(
+            create_escrow(
+                &l,
+                &f.registry,
+                &CreateEscrowCommand {
+                    id: "e6".into(),
+                    buyer_id: BUYER.into(),
+                    seller_id: SELLER.into(),
+                    amount: d(20),
+                    product_ref: None,
+                    expires_at: None,
+                    at: None
+                }
+            )
+            .is_err()
+        );
         // buyer must be a user account
-        assert!(create_escrow(
-            &l,
-            &reg,
-            &CreateEscrowCommand {
-                id: "e7".into(),
-                buyer_id: TREASURY.into(),
-                seller_id: SELLER.into(),
-                amount: d(20),
-                product_ref: None,
-                expires_at: None,
-                at: None
-            }
-        )
-        .is_err());
+        assert!(
+            create_escrow(
+                &l,
+                &reg,
+                &CreateEscrowCommand {
+                    id: "e7".into(),
+                    buyer_id: TREASURY.into(),
+                    seller_id: SELLER.into(),
+                    amount: d(20),
+                    product_ref: None,
+                    expires_at: None,
+                    at: None
+                }
+            )
+            .is_err()
+        );
         // dispute requires a reason
-        assert!(dispute_escrow(
-            &f.ledger,
-            &f.registry,
-            &DisputeEscrowCommand {
-                escrow_id: "e6".into(),
-                idempotency_key: None,
-                at: None,
-                reason: "   ".into()
-            }
-        )
-        .is_err());
+        assert!(
+            dispute_escrow(
+                &f.ledger,
+                &f.registry,
+                &DisputeEscrowCommand {
+                    escrow_id: "e6".into(),
+                    idempotency_key: None,
+                    at: None,
+                    reason: "   ".into()
+                }
+            )
+            .is_err()
+        );
     }
 
     #[test]
@@ -1355,7 +1481,10 @@ mod tests {
             [EscrowEventKind::Refunded, EscrowEventKind::Released]
         );
         for terminal in ESCROW_TERMINAL_STATUSES {
-            assert!(escrow_transitions(terminal).is_empty(), "terminal = no transitions");
+            assert!(
+                escrow_transitions(terminal).is_empty(),
+                "terminal = no transitions"
+            );
             assert!(terminal.is_terminal());
         }
     }
@@ -1363,10 +1492,16 @@ mod tests {
     #[test]
     fn parses_iso_dates_for_ttl_sweep() {
         // date algorithm boundaries — no external dependencies
-        assert_eq!(parse_iso_unix("2026-01-01T00:00:00.000Z"), Some(1_767_225_600));
+        assert_eq!(
+            parse_iso_unix("2026-01-01T00:00:00.000Z"),
+            Some(1_767_225_600)
+        );
         assert_eq!(parse_iso_unix("1970-01-01T00:00:00.000Z"), Some(0));
         assert_eq!(parse_iso_unix("2026-13-01T00:00:00Z"), None);
-        assert_eq!(parse_iso_unix("\u{646}\u{627}\u{645}\u{639}\u{62a}\u{628}\u{631}"), None);
+        assert_eq!(
+            parse_iso_unix("\u{646}\u{627}\u{645}\u{639}\u{62a}\u{628}\u{631}"),
+            None
+        );
         // 2026-01-05 <= 2026-01-06
         assert!(
             parse_iso_unix("2026-01-05T00:00:00.000Z").unwrap()
@@ -1380,7 +1515,11 @@ mod tests {
         let ref_id = "user:referrer";
         let l = add_account(
             &l,
-            Account { id: ref_id.into(), kind: AccountKind::User, label: Some("\u{645}\u{639}\u{631}\u{641}".into()) },
+            Account {
+                id: ref_id.into(),
+                kind: AccountKind::User,
+                label: Some("\u{645}\u{639}\u{631}\u{641}".into()),
+            },
         )
         .unwrap();
 
@@ -1406,7 +1545,11 @@ mod tests {
         let funded = fund_escrow(
             &created.ledger,
             &created.registry,
-            &EscrowRefCommand { escrow_id: "aff-1".into(), idempotency_key: None, at: None },
+            &EscrowRefCommand {
+                escrow_id: "aff-1".into(),
+                idempotency_key: None,
+                at: None,
+            },
         )
         .unwrap();
         let delivered = deliver_escrow(
@@ -1435,7 +1578,10 @@ mod tests {
         // 999: tax = 99, referrer 20% = 199, seller = 701 (701 + 99 + 199 = 999)
         let tx = released.tx.as_ref().expect("4-leg tx");
         assert_eq!(tx.postings.len(), 4);
-        assert_eq!(balance_of(&released.ledger, &escrow_account_id("aff-1")).unwrap(), 0);
+        assert_eq!(
+            balance_of(&released.ledger, &escrow_account_id("aff-1")).unwrap(),
+            0
+        );
         assert_eq!(balance_of(&released.ledger, SELLER).unwrap(), 701);
         assert_eq!(balance_of(&released.ledger, TREASURY).unwrap(), 99);
         assert_eq!(balance_of(&released.ledger, ref_id).unwrap(), 199);
@@ -1473,7 +1619,11 @@ mod tests {
         let f = fund_escrow(
             &buyer_self.ledger,
             &buyer_self.registry,
-            &EscrowRefCommand { escrow_id: "self-buyer".into(), idempotency_key: None, at: None },
+            &EscrowRefCommand {
+                escrow_id: "self-buyer".into(),
+                idempotency_key: None,
+                at: None,
+            },
         )
         .unwrap();
         let del = deliver_escrow(
@@ -1530,7 +1680,11 @@ mod tests {
         let ref_id = "user:ref";
         let l = add_account(
             &l,
-            Account { id: ref_id.into(), kind: AccountKind::User, label: None },
+            Account {
+                id: ref_id.into(),
+                kind: AccountKind::User,
+                label: None,
+            },
         )
         .unwrap();
 

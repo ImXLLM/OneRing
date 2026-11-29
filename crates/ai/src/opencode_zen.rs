@@ -144,7 +144,10 @@ pub const ACTIVE_FREE_MODELS: &[FreeModelSpec] = &[
 /// `402 Payment Required` for sambanova after its free period ends).
 #[must_use]
 pub fn is_retired_model(model_id: &str) -> bool {
-    let id = model_id.trim().trim_start_matches("oc/").to_ascii_lowercase();
+    let id = model_id
+        .trim()
+        .trim_start_matches("oc/")
+        .to_ascii_lowercase();
     matches!(
         id.as_str(),
         "longcat-2.5-free"
@@ -161,10 +164,17 @@ pub fn is_retired_model(model_id: &str) -> bool {
 /// Retired gate → the active replacement model — never reaches the gateway.
 #[must_use]
 pub fn resolve_active_free_model(requested_id: &str) -> &'static str {
-    match requested_id.trim().trim_start_matches("oc/").to_ascii_lowercase().as_str() {
+    match requested_id
+        .trim()
+        .trim_start_matches("oc/")
+        .to_ascii_lowercase()
+        .as_str()
+    {
         "longcat-2.0-free" | "longcat-2.5-free" => "beam-free",
         "glm-4.7-free" | "glm-5.3-flash-free" => "big-pickle",
-        "deepseek-v4-flash-free" | "kimi-k2.5-free" | "qwen3.6-plus-free" => "deepseek-v4.1-flash-free",
+        "deepseek-v4-flash-free" | "kimi-k2.5-free" | "qwen3.6-plus-free" => {
+            "deepseek-v4.1-flash-free"
+        }
         "sambanova" => "nemotron-3.5-lightning-free",
         other => ACTIVE_FREE_MODELS
             .iter()
@@ -199,7 +209,10 @@ impl ZenClientConfig {
     #[must_use]
     pub fn build_headers(&self) -> BTreeMap<String, String> {
         let mut headers = BTreeMap::new();
-        headers.insert("Authorization".to_string(), format!("Bearer {}", self.api_key));
+        headers.insert(
+            "Authorization".to_string(),
+            format!("Bearer {}", self.api_key),
+        );
         headers.insert("User-Agent".to_string(), self.user_agent.clone());
         headers.insert("Content-Type".to_string(), "application/json".to_string());
         headers
@@ -208,7 +221,10 @@ impl ZenClientConfig {
     /// Active gateway URL `…/chat/completions`.
     #[must_use]
     pub fn chat_completions_url(&self) -> String {
-        format!("{}/chat/completions", self.primary_base_url.trim_end_matches('/'))
+        format!(
+            "{}/chat/completions",
+            self.primary_base_url.trim_end_matches('/')
+        )
     }
 
     /// Legacy URL `/zen/v1/chat/completions` — the main gateway’s fallback.
@@ -240,7 +256,10 @@ mod tests {
         ] {
             assert!(ids.contains(&required), "missing active model {required}");
         }
-        let beam = ACTIVE_FREE_MODELS.iter().find(|m| m.id == "beam-free").unwrap();
+        let beam = ACTIVE_FREE_MODELS
+            .iter()
+            .find(|m| m.id == "beam-free")
+            .unwrap();
         assert_eq!(beam.context_limit, 1_048_576, "beam-free is 1M ctx");
     }
 
@@ -263,9 +282,18 @@ mod tests {
     #[test]
     fn retired_models_route_to_active_lanes() {
         assert_eq!(resolve_active_free_model("longcat-2.5-free"), "beam-free");
-        assert_eq!(resolve_active_free_model("glm-5.3-flash-free"), "big-pickle");
-        assert_eq!(resolve_active_free_model("kimi-k2.5-free"), "deepseek-v4.1-flash-free");
-        assert_eq!(resolve_active_free_model("sambanova"), "nemotron-3.5-lightning-free");
+        assert_eq!(
+            resolve_active_free_model("glm-5.3-flash-free"),
+            "big-pickle"
+        );
+        assert_eq!(
+            resolve_active_free_model("kimi-k2.5-free"),
+            "deepseek-v4.1-flash-free"
+        );
+        assert_eq!(
+            resolve_active_free_model("sambanova"),
+            "nemotron-3.5-lightning-free"
+        );
         assert_eq!(resolve_active_free_model("beam-free"), "beam-free");
         // unknown model → safe default 1M
         assert_eq!(resolve_active_free_model("totally-unknown"), "beam-free");
@@ -277,8 +305,14 @@ mod tests {
         assert_eq!(cfg.api_key, OPENCODE_PUBLIC_API_KEY);
         let headers = cfg.build_headers();
         assert_eq!(headers.get("Authorization").unwrap(), "Bearer public");
-        assert_eq!(headers.get("User-Agent").unwrap(), "opencode/latest/2.4.1/opencode");
-        assert_eq!(cfg.chat_completions_url(), "https://opencode.ai/inference/openai/v1/chat/completions");
+        assert_eq!(
+            headers.get("User-Agent").unwrap(),
+            "opencode/latest/2.4.1/opencode"
+        );
+        assert_eq!(
+            cfg.chat_completions_url(),
+            "https://opencode.ai/inference/openai/v1/chat/completions"
+        );
         assert_eq!(
             ZenClientConfig::legacy_chat_completions_url(),
             "https://opencode.ai/zen/v1/chat/completions"

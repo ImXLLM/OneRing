@@ -18,9 +18,9 @@
 
 use std::sync::Arc;
 
+use axum::Json;
 use axum::extract::State;
 use axum::http::HeaderMap;
-use axum::Json;
 
 use kian_contracts::{
     MonopolyAuditPoint, MonopolyCharterAndBaseResponse, MonopolyCharterStreamView,
@@ -30,15 +30,15 @@ use kian_contracts::{
 };
 use kian_db::now_iso;
 use kian_hermes::sovereign_monopoly_engine::{
-    QuadModelGenomeRouter, QuadTaskDomain, SovereignMonopolyOrchestrator, CANONICAL_GENOME_FILES,
-    SOVEREIGN_GENOME_FILE_COUNT, SOVEREIGN_MONOPOLY_SIGNATURE,
+    CANONICAL_GENOME_FILES, QuadModelGenomeRouter, QuadTaskDomain, SOVEREIGN_GENOME_FILE_COUNT,
+    SOVEREIGN_MONOPOLY_SIGNATURE, SovereignMonopolyOrchestrator,
 };
 use kian_wallet::base_treasury::{
-    build_base_eip681_payment_uri, compute_day_one_atomic_split, compute_instant_boost_split,
-    BoostTier, SettlementAsset, AFFILIATE_MAX_BPS, AFFILIATE_MIN_BPS, AFFILIATE_DEFAULT_BPS,
-    BASE_BLOCK_EXPLORER, BASE_MAINNET_CHAIN_ID, BASE_MAINNET_RPC_URL, BASE_TREASURY_SIGNATURE,
-    BASE_USDC_CONTRACT, CHARTER_TAX_BPS, KIA_SOVEREIGN_TREASURY_ACCOUNT, UNREFERRED_AFFILIATE_TO_TREASURY_BPS,
-    WITHDRAWAL_SPREAD_BPS,
+    AFFILIATE_DEFAULT_BPS, AFFILIATE_MAX_BPS, AFFILIATE_MIN_BPS, BASE_BLOCK_EXPLORER,
+    BASE_MAINNET_CHAIN_ID, BASE_MAINNET_RPC_URL, BASE_TREASURY_SIGNATURE, BASE_USDC_CONTRACT,
+    BoostTier, CHARTER_TAX_BPS, KIA_SOVEREIGN_TREASURY_ACCOUNT, SettlementAsset,
+    UNREFERRED_AFFILIATE_TO_TREASURY_BPS, WITHDRAWAL_SPREAD_BPS, build_base_eip681_payment_uri,
+    compute_day_one_atomic_split, compute_instant_boost_split,
 };
 
 use crate::error::{ApiFailure, ApiResult};
@@ -61,7 +61,9 @@ fn parse_boost_tier(wire_id: &str) -> Result<BoostTier, ApiFailure> {
         "featured-slot-24h" => Ok(BoostTier::FeaturedSlot24h),
         "mairon-fast-track-audit" => Ok(BoostTier::MaironFastTrackAudit),
         "viral-swarm-amplifier" => Ok(BoostTier::ViralSwarmAmplifier),
-        _ => Err(ApiFailure::from(kian_contracts::HttpFailure::invalid_request(1))),
+        _ => Err(ApiFailure::from(
+            kian_contracts::HttpFailure::invalid_request(1),
+        )),
     }
 }
 
@@ -85,12 +87,17 @@ pub async fn genome_matrix() -> Json<MonopolyGenomeMatrixResponse> {
             aliases: v.model.aliases().iter().map(|s| (*s).to_owned()).collect(),
             genome_dir: format!("models/{}", v.genome_dir),
             specialty: v.model.specialty().to_owned(),
-            canonical_files: CANONICAL_GENOME_FILES.iter().map(|s| (*s).to_owned()).collect(),
+            canonical_files: CANONICAL_GENOME_FILES
+                .iter()
+                .map(|s| (*s).to_owned())
+                .collect(),
             files_verified: v.verified_count(),
             is_complete: v.is_complete(),
-            trinity_avatar: kian_hermes::sovereign_monopoly_engine::TrinityAvatar::for_model(v.model)
-                .wire_id()
-                .to_owned(),
+            trinity_avatar: kian_hermes::sovereign_monopoly_engine::TrinityAvatar::for_model(
+                v.model,
+            )
+            .wire_id()
+            .to_owned(),
             verified_against: v
                 .verified_against
                 .clone()
@@ -114,7 +121,10 @@ pub async fn genome_matrix() -> Json<MonopolyGenomeMatrixResponse> {
         total_files_verified: router.total_files_verified(),
         expected_file_count: SOVEREIGN_GENOME_FILE_COUNT,
         // Dual-mode selection — both capabilities are present on this matrix (Commit #27).
-        selection_modes: vec!["manual_override".to_owned(), "agent_auto_decision".to_owned()],
+        selection_modes: vec![
+            "manual_override".to_owned(),
+            "agent_auto_decision".to_owned(),
+        ],
         models,
         routing_rules,
     })
@@ -146,7 +156,11 @@ pub async fn route_model(
     let req: MonopolyRouteModelRequest = parse_body(&body)?;
     let router = genome_router();
     let decision = router
-        .select_model(&req.task_prompt, req.agent_mode, req.manual_model_override.as_deref())
+        .select_model(
+            &req.task_prompt,
+            req.agent_mode,
+            req.manual_model_override.as_deref(),
+        )
         .map_err(|_| ApiFailure::from(kian_contracts::HttpFailure::invalid_request(1)))?;
     let verification = router
         .verifications()
@@ -169,7 +183,10 @@ pub async fn route_model(
 
 /// Audit clause — key/value.
 fn audit_point(key: &str, value: impl Into<String>) -> MonopolyAuditPoint {
-    MonopolyAuditPoint { key: key.to_owned(), value: value.into() }
+    MonopolyAuditPoint {
+        key: key.to_owned(),
+        value: value.into(),
+    }
 }
 
 /// The audit descriptor of `ZeroXKiaToken.sol`.
@@ -237,7 +254,9 @@ pub async fn charter_and_base() -> Json<MonopolyCharterAndBaseResponse> {
                 stream: 2,
                 name: "Programmable Affiliate & Viral Split".to_owned(),
                 bps: AFFILIATE_DEFAULT_BPS,
-                destination_account: format!("user:{{referrer}} | {KIA_SOVEREIGN_TREASURY_ACCOUNT}"),
+                destination_account: format!(
+                    "user:{{referrer}} | {KIA_SOVEREIGN_TREASURY_ACCOUNT}"
+                ),
                 note: format!(
                     "Creator-configurable {AFFILIATE_MIN_BPS}..={AFFILIATE_MAX_BPS} bps; unreferred \
                      direct sales route the default {UNREFERRED_AFFILIATE_TO_TREASURY_BPS} bps leg \
@@ -250,10 +269,11 @@ pub async fn charter_and_base() -> Json<MonopolyCharterAndBaseResponse> {
                 name: "Instant Boosts, Featured Pinning & Mairon Fast-Track Audits".to_owned(),
                 bps: 10_000,
                 destination_account: KIA_SOVEREIGN_TREASURY_ACCOUNT.to_owned(),
-                note: "100%-margin tiers: FeaturedSlot24h (250 XTR / $5.00 USDC / 5,000,000 µKIAN), \
+                note:
+                    "100%-margin tiers: FeaturedSlot24h (250 XTR / $5.00 USDC / 5,000,000 µKIAN), \
                       MaironFastTrackAudit (100 XTR / $2.00 USDC / 2,000,000 µKIAN), \
                       ViralSwarmAmplifier (500 XTR / $10.00 USDC / 10,000,000 µKIAN)."
-                    .to_owned(),
+                        .to_owned(),
             },
             MonopolyCharterStreamView {
                 stream: 4,
@@ -302,7 +322,11 @@ pub async fn simulate_split(
                 .map_err(|_| ApiFailure::from(kian_contracts::HttpFailure::invalid_request(1)))?
         }
         "marketplace_sale" => {
-            let referrer = req.referrer_user_id.as_deref().map(str::trim).filter(|s| !s.is_empty());
+            let referrer = req
+                .referrer_user_id
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty());
             compute_day_one_atomic_split(
                 &kian_wallet::base_treasury::DayOneRevenueCharter::DAY_ONE,
                 asset,
@@ -314,7 +338,11 @@ pub async fn simulate_split(
             )
             .map_err(|_| ApiFailure::from(kian_contracts::HttpFailure::invalid_request(1)))?
         }
-        _ => return Err(ApiFailure::from(kian_contracts::HttpFailure::invalid_request(1))),
+        _ => {
+            return Err(ApiFailure::from(
+                kian_contracts::HttpFailure::invalid_request(1),
+            ));
+        }
     };
 
     // Persistence — a deterministic ID from uuid v7.
@@ -367,10 +395,7 @@ pub async fn simulate_split(
         split_id,
         scenario: split.scenario.to_owned(),
         settlement_asset: asset.wire_id().to_owned(),
-        gross_amount_micros: split
-            .gross_amount_micros
-            .try_into()
-            .unwrap_or(i64::MAX),
+        gross_amount_micros: split.gross_amount_micros.try_into().unwrap_or(i64::MAX),
         kia_treasury_micros: split.kia_treasury_micros.try_into().unwrap_or(i64::MAX),
         referrer_micros: split.referrer_micros.try_into().unwrap_or(0),
         creator_net_micros: split.creator_net_micros.try_into().unwrap_or(i64::MAX),

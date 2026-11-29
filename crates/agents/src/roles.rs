@@ -95,7 +95,13 @@ pub fn role_of(id: &str) -> Option<&'static AgentRole> {
 
 /// Seed rows for the `Agent` table — output as plain tuples (no db dependency).
 #[must_use]
-pub fn seed_agents() -> Vec<(&'static str, &'static str, &'static str, &'static str, &'static str)> {
+pub fn seed_agents() -> Vec<(
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+)> {
     ROLES
         .iter()
         .map(|r| (r.id, r.name, r.role, r.status, r.description))
@@ -114,7 +120,11 @@ mod tests {
         ids.sort_unstable();
         assert!(ids.windows(2).all(|w| w[0] != w[1]));
         // seven active roles — brain + five specialists + the security-handler guardian.
-        assert_eq!(active_roles().count(), 7, "\u{646}\u{627}\u{648}\u{6af}\u{627}\u{646} \u{6f7}/\u{6f7} \u{628}\u{627}\u{6cc}\u{62f} \u{641}\u{639}\u{627}\u{644} \u{628}\u{627}\u{634}\u{62f}");
+        assert_eq!(
+            active_roles().count(),
+            7,
+            "\u{646}\u{627}\u{648}\u{6af}\u{627}\u{646} \u{6f7}/\u{6f7} \u{628}\u{627}\u{6cc}\u{62f} \u{641}\u{639}\u{627}\u{644} \u{628}\u{627}\u{634}\u{62f}"
+        );
         for r in &ROLES {
             assert_eq!(r.status, "active", "role {} must be active", r.role);
         }
@@ -137,13 +147,28 @@ mod tests {
     #[test]
     fn active_roles_carry_agentx_enriched_descriptions() {
         let expectations: &[(&str, &str)] = &[
-            ("merchant", "\u{641}\u{631}\u{648}\u{634} \u{645}\u{634}\u{627}\u{648}\u{631}\u{647}‌\u{627}\u{6cc}"),
-            ("finance", "\u{622}\u{634}\u{62a}\u{6cc} \u{62f}\u{641}\u{62a}\u{631}"),
+            (
+                "merchant",
+                "\u{641}\u{631}\u{648}\u{634} \u{645}\u{634}\u{627}\u{648}\u{631}\u{647}‌\u{627}\u{6cc}",
+            ),
+            (
+                "finance",
+                "\u{622}\u{634}\u{62a}\u{6cc} \u{62f}\u{641}\u{62a}\u{631}",
+            ),
             ("support", "\u{62f}\u{627}\u{648}\u{631}\u{6cc}"),
-            ("analyst", "\u{631}\u{62a}\u{628}\u{647}‌\u{628}\u{646}\u{62f}\u{6cc} XP"),
+            (
+                "analyst",
+                "\u{631}\u{62a}\u{628}\u{647}‌\u{628}\u{646}\u{62f}\u{6cc} XP",
+            ),
             ("scout", "\u{6a9}\u{648}\u{626}\u{633}\u{62a}"),
-            ("orchestrator", "\u{648}\u{627}\u{6af}\u{630}\u{627}\u{631}\u{6cc}"),
-            ("guardian", "\u{631}\u{627}\u{633}\u{62a}\u{6cc}‌\u{622}\u{632}\u{645}\u{627}\u{6cc}\u{6cc}"),
+            (
+                "orchestrator",
+                "\u{648}\u{627}\u{6af}\u{630}\u{627}\u{631}\u{6cc}",
+            ),
+            (
+                "guardian",
+                "\u{631}\u{627}\u{633}\u{62a}\u{6cc}‌\u{622}\u{632}\u{645}\u{627}\u{6cc}\u{6cc}",
+            ),
         ];
         for (role, marker) in expectations {
             let r = ROLES.iter().find(|r| r.role == *role).expect("role exists");

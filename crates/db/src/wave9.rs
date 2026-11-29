@@ -88,7 +88,7 @@ pub struct NeuralHudRenderJobRow {
 }
 
 impl V3Store {
-    /// Insert a lab telemetry entry — idempotent on `id`.
+    /// Insert a lab telemetry entry — idempotent on `id` (`ON CONFLICT DO NOTHING`).
     ///
     /// # Errors
     /// SQL error.
@@ -99,7 +99,8 @@ impl V3Store {
                 "grok_persona","model_slug","routing_mode","prompt_text",
                 "thinking_trace_json","response_text","rea_score","latency_ms",
                 "usable_for_training","created_at")
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"#,
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+               ON CONFLICT("id") DO NOTHING"#,
         )
         .bind(&row.id)
         .bind(&row.dna_code)
@@ -126,7 +127,10 @@ impl V3Store {
     ///
     /// # Errors
     /// SQL error.
-    pub async fn list_lab_telemetry_logs(&self, limit: u32) -> DbResult<Vec<UserLabTelemetryLogRow>> {
+    pub async fn list_lab_telemetry_logs(
+        &self,
+        limit: u32,
+    ) -> DbResult<Vec<UserLabTelemetryLogRow>> {
         let cap = i64::from(limit.clamp(1, 1000));
         let rows = sqlx::query(
             r#"SELECT "id","dna_code","user_handle","hour_offset","ux_tier","locale",
@@ -308,10 +312,16 @@ mod tests {
     #[tokio::test]
     async fn lab_log_roundtrip_and_unique_id() {
         let store = fresh_store().await;
-        store.insert_lab_telemetry_log(&log_row("lab:DNA_01:9:0")).await.unwrap();
-        // idempotent on id — a second INSERT fails (PRIMARY KEY)
-        let second = store.insert_lab_telemetry_log(&log_row("lab:DNA_01:9:0")).await;
-        assert!(second.is_err(), "duplicate id must be rejected");
+        store
+            .insert_lab_telemetry_log(&log_row("lab:DNA_01:9:0"))
+            .await
+            .unwrap();
+        // Seal v5 — a duplicate telemetry INSERT is an idempotent no-op
+        // (ON CONFLICT(id) DO NOTHING): the first row wins, never mutated.
+        let second = store
+            .insert_lab_telemetry_log(&log_row("lab:DNA_01:9:0"))
+            .await;
+        assert!(second.is_ok(), "duplicate id must be an idempotent no-op");
         let listed = store.list_lab_telemetry_logs(50).await.unwrap();
         assert_eq!(listed.len(), 1);
         assert_eq!(listed[0].dna_code, "DNA_01_CHILD_9YO_TOYSPARK");

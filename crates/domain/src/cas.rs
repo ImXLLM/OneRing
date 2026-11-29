@@ -125,14 +125,17 @@ impl CasEscrowRecord {
         next_state: CasEscrowState,
         debit_micro_kian: i64,
     ) -> CasTransitionOutcome {
-        if let Some(&(cached_version, cached_state)) = self.applied.get(&transition.idempotency_key) {
+        if let Some(&(cached_version, cached_state)) = self.applied.get(&transition.idempotency_key)
+        {
             return CasTransitionOutcome::AlreadyApplied {
                 cached_version,
                 cached_state,
             };
         }
         if self.version != transition.expected_version || self.state != transition.expected_state {
-            return CasTransitionOutcome::CasConflict { current_version: self.version };
+            return CasTransitionOutcome::CasConflict {
+                current_version: self.version,
+            };
         }
         let allowed = matches!(
             (self.state, next_state),
@@ -143,7 +146,10 @@ impl CasEscrowRecord {
                 )
         );
         if !allowed {
-            return CasTransitionOutcome::InvalidTransition { from: self.state, to: next_state };
+            return CasTransitionOutcome::InvalidTransition {
+                from: self.state,
+                to: next_state,
+            };
         }
         self.state = next_state;
         self.version += 1;
@@ -152,8 +158,10 @@ impl CasEscrowRecord {
             new_version: self.version,
             new_state: self.state,
         };
-        self.applied
-            .insert(transition.idempotency_key.clone(), (self.version, self.state));
+        self.applied.insert(
+            transition.idempotency_key.clone(),
+            (self.version, self.state),
+        );
         outcome
     }
 }
@@ -207,7 +215,11 @@ mod tests {
             record.apply(&loser, CasEscrowState::HeldInEscrow, 1_000_000),
             CasTransitionOutcome::CasConflict { current_version: 1 }
         );
-        assert_eq!(record.total_debited_micro_kian(), 1_000_000, "\u{641}\u{642}\u{637} \u{628}\u{631}\u{646}\u{62f}\u{647} \u{628}\u{62f}\u{647}\u{6cc} \u{632}\u{62f}");
+        assert_eq!(
+            record.total_debited_micro_kian(),
+            1_000_000,
+            "\u{641}\u{642}\u{637} \u{628}\u{631}\u{646}\u{62f}\u{647} \u{628}\u{62f}\u{647}\u{6cc} \u{632}\u{62f}"
+        );
     }
 
     /// Replaying a duplicate key — the cached result, with no micro-KIAN double-debit.
@@ -230,8 +242,16 @@ mod tests {
                 cached_state: CasEscrowState::HeldInEscrow
             }
         );
-        assert_eq!(record.total_debited_micro_kian(), 2_500_000, "\u{647}\u{6cc}\u{686} \u{62f}\u{628}\u{644}-\u{628}\u{62f}\u{647}\u{6cc} \u{646}\u{634}\u{62f}");
-        assert_eq!(record.version(), 1, "\u{646}\u{633}\u{62e}\u{647} \u{647}\u{645} \u{644}\u{63a}\u{632}\u{6cc}\u{62f}\u{647} \u{646}\u{634}\u{62f}");
+        assert_eq!(
+            record.total_debited_micro_kian(),
+            2_500_000,
+            "\u{647}\u{6cc}\u{686} \u{62f}\u{628}\u{644}-\u{628}\u{62f}\u{647}\u{6cc} \u{646}\u{634}\u{62f}"
+        );
+        assert_eq!(
+            record.version(),
+            1,
+            "\u{646}\u{633}\u{62e}\u{647} \u{647}\u{645} \u{644}\u{63a}\u{632}\u{6cc}\u{62f}\u{647} \u{646}\u{634}\u{62f}"
+        );
         // replaying with a wrong version still returns the cache (idempotency precedes CAS)
         let stale_replay = record.apply(
             &CasEscrowTransition {
@@ -282,7 +302,10 @@ mod tests {
             CasEscrowState::HeldInEscrow,
             700_000,
         );
-        assert!(matches!(hold, CasTransitionOutcome::Applied { new_version: 1, .. }));
+        assert!(matches!(
+            hold,
+            CasTransitionOutcome::Applied { new_version: 1, .. }
+        ));
         let release = record.apply(
             &CasEscrowTransition {
                 expected_version: 1,
@@ -292,7 +315,10 @@ mod tests {
             CasEscrowState::Released,
             0,
         );
-        assert!(matches!(release, CasTransitionOutcome::Applied { new_version: 2, .. }));
+        assert!(matches!(
+            release,
+            CasTransitionOutcome::Applied { new_version: 2, .. }
+        ));
         assert_eq!(record.state(), CasEscrowState::Released);
         assert_eq!(record.version(), 2);
     }

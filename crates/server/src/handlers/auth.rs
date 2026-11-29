@@ -6,9 +6,9 @@
 //! only carries the raw initData string. Without initData the wallet is useless —
 //! charter Article 1 fail-closed.
 
+use axum::Json;
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
-use axum::Json;
 use std::sync::Arc;
 
 use kian_contracts::{
@@ -57,12 +57,17 @@ pub async fn auth_telegram(
     body: axum::body::Bytes,
 ) -> ApiResult<(StatusCode, Json<AuthResponse>)> {
     let Some(bot_token) = state.config.bot_token.clone() else {
-        return Err(ApiFailure::Http(kian_contracts::HttpFailure::identity_disabled()));
+        return Err(ApiFailure::Http(
+            kian_contracts::HttpFailure::identity_disabled(),
+        ));
     };
     let req: TelegramAuthRequest = crate::handlers::parse_body(&body)?;
-    let Some(identity) = kian_contracts::verify_telegram_init_data(&req.init_data, &bot_token) else {
+    let Some(identity) = kian_contracts::verify_telegram_init_data(&req.init_data, &bot_token)
+    else {
         tracing::warn!("telegram initData failed HMAC verification");
-        return Err(ApiFailure::Http(kian_contracts::HttpFailure::invalid_init_data()));
+        return Err(ApiFailure::Http(
+            kian_contracts::HttpFailure::invalid_init_data(),
+        ));
     };
 
     let user = state
@@ -72,9 +77,20 @@ pub async fn auth_telegram(
         .map_err(ApiFailure::from)?;
     let token = new_session_token();
     let expires_at = session_expires_at(state.config.session_ttl_hours);
-    state.store.create_session(&token, &user.id, &expires_at).await.map_err(ApiFailure::from)?;
+    state
+        .store
+        .create_session(&token, &user.id, &expires_at)
+        .await
+        .map_err(ApiFailure::from)?;
     tracing::info!(user = %user.id, "telegram identity authenticated");
-    Ok((StatusCode::CREATED, Json(AuthResponse { token, expires_at, user: user_view(&user) })))
+    Ok((
+        StatusCode::CREATED,
+        Json(AuthResponse {
+            token,
+            expires_at,
+            user: user_view(&user),
+        }),
+    ))
 }
 
 /// Dev-mode guard — demo endpoints only when `KIAN_DEV_MODE`/a missing bot token
@@ -83,7 +99,9 @@ fn require_dev_mode(state: &AppState) -> Result<(), ApiFailure> {
     if state.config.dev_mode {
         Ok(())
     } else {
-        Err(ApiFailure::Http(kian_contracts::HttpFailure::dev_mode_disabled()))
+        Err(ApiFailure::Http(
+            kian_contracts::HttpFailure::dev_mode_disabled(),
+        ))
     }
 }
 
@@ -109,9 +127,15 @@ pub async fn auth_dev_login(
     let req: DevLoginRequest = crate::handlers::parse_body(&body)?;
     let tg = req.tg_user_id.trim();
     if !valid_demo_tg_id(tg) {
-        return Err(ApiFailure::Http(kian_contracts::HttpFailure::invalid_request(1)));
+        return Err(ApiFailure::Http(
+            kian_contracts::HttpFailure::invalid_request(1),
+        ));
     }
-    let username = req.username.as_deref().map(str::trim).filter(|s| !s.is_empty());
+    let username = req
+        .username
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
     let user = state
         .store
         .ensure_telegram_user(tg, username)
@@ -119,16 +143,30 @@ pub async fn auth_dev_login(
         .map_err(ApiFailure::from)?;
     let token = new_session_token();
     let expires_at = session_expires_at(state.config.session_ttl_hours);
-    state.store.create_session(&token, &user.id, &expires_at).await.map_err(ApiFailure::from)?;
+    state
+        .store
+        .create_session(&token, &user.id, &expires_at)
+        .await
+        .map_err(ApiFailure::from)?;
     tracing::info!(user = %user.id, "dev/demo identity authenticated (dev mode)");
-    Ok((StatusCode::CREATED, Json(AuthResponse { token, expires_at, user: user_view(&user) })))
+    Ok((
+        StatusCode::CREATED,
+        Json(AuthResponse {
+            token,
+            expires_at,
+            user: user_view(&user),
+        }),
+    ))
 }
 
 /// `GET /me` — identity + derived balance + escrow locks + the last 10 ledger rows.
 ///
 /// # Errors
 /// 401 missing/expired session; 500 SQL error.
-pub async fn me(State(state): State<Arc<AppState>>, headers: HeaderMap) -> ApiResult<Json<MeResponse>> {
+pub async fn me(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+) -> ApiResult<Json<MeResponse>> {
     let user = require_session(&state, &headers).await?;
     let balance = state
         .store
@@ -171,9 +209,15 @@ pub async fn logout(
     headers: HeaderMap,
 ) -> ApiResult<StatusCode> {
     let Some(token) = bearer_token(&headers) else {
-        return Err(ApiFailure::Http(kian_contracts::HttpFailure::session_required()));
+        return Err(ApiFailure::Http(
+            kian_contracts::HttpFailure::session_required(),
+        ));
     };
-    state.store.delete_session(&token).await.map_err(ApiFailure::from)?;
+    state
+        .store
+        .delete_session(&token)
+        .await
+        .map_err(ApiFailure::from)?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -192,10 +236,14 @@ pub async fn set_ton_address(
     let req: kian_contracts::SetTonAddressRequest = crate::handlers::parse_body(&body)?;
     let addr = req.address.trim();
     let shape_ok = (48..=64).contains(&addr.len())
-        && addr.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+        && addr
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
         && (addr.starts_with("UQ") || addr.starts_with("EQ"));
     if !shape_ok {
-        return Err(ApiFailure::Http(kian_contracts::HttpFailure::invalid_ton_address()));
+        return Err(ApiFailure::Http(
+            kian_contracts::HttpFailure::invalid_ton_address(),
+        ));
     }
     state
         .store
@@ -386,7 +434,11 @@ mod tests {
         let app = app(Some(BOT.into())).await;
         let res = app
             .oneshot(
-                axum::http::Request::builder().method("GET").uri("/api/v1/me").body(Body::empty()).unwrap(),
+                axum::http::Request::builder()
+                    .method("GET")
+                    .uri("/api/v1/me")
+                    .body(Body::empty())
+                    .unwrap(),
             )
             .await
             .unwrap();
@@ -462,14 +514,19 @@ mod tests {
                 axum::http::Request::builder()
                     .method("POST")
                     .uri("/api/v1/auth/telegram")
-                    .body(Body::from(format!(r#"{{"initData":"{init_data}","userId":"1"}}"#)))
+                    .body(Body::from(format!(
+                        r#"{{"initData":"{init_data}","userId":"1"}}"#
+                    )))
                     .unwrap(),
             )
             .await
             .unwrap();
         assert_eq!(res.status(), 201);
         let body = json_body(res).await;
-        assert_eq!(body["user"]["telegramId"], "99", "identity comes from initData only");
+        assert_eq!(
+            body["user"]["telegramId"], "99",
+            "identity comes from initData only"
+        );
         assert_eq!(body["user"]["accountId"], "citizen:99");
     }
 

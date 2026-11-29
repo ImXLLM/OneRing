@@ -142,10 +142,18 @@ impl FounderPersona {
     #[must_use]
     pub const fn mandate_fa(self) -> &'static str {
         match self {
-            Self::ElonMusk => "[FA-PATCH-SLOT] Product velocity, first-principles engineering, the Neural HUD video and going viral on X",
-            Self::CzBinance => "[FA-PATCH-SLOT] Liquidity, Base 8453 escrow, the CCXT quant core and global zero-KYC growth",
-            Self::JeffBezos => "[FA-PATCH-SLOT] Customer obsession, unit economics, the 5-second simplicity test and the marketplace flywheel",
-            Self::Chairman => "[FA-PATCH-SLOT] Chief architect and chairman of the board — the final tactical override",
+            Self::ElonMusk => {
+                "[FA-PATCH-SLOT] Product velocity, first-principles engineering, the Neural HUD video and going viral on X"
+            }
+            Self::CzBinance => {
+                "[FA-PATCH-SLOT] Liquidity, Base 8453 escrow, the CCXT quant core and global zero-KYC growth"
+            }
+            Self::JeffBezos => {
+                "[FA-PATCH-SLOT] Customer obsession, unit economics, the 5-second simplicity test and the marketplace flywheel"
+            }
+            Self::Chairman => {
+                "[FA-PATCH-SLOT] Chief architect and chairman of the board — the final tactical override"
+            }
         }
     }
 
@@ -153,9 +161,15 @@ impl FounderPersona {
     #[must_use]
     pub const fn mandate_en(self) -> &'static str {
         match self {
-            Self::ElonMusk => "Chief Product Velocity — first-principles engineering & X viral distribution",
-            Self::CzBinance => "Chief Liquidity — Base 8453 escrow, CCXT quant & zero-KYC Web3 growth",
-            Self::JeffBezos => "Chief Flywheel — customer obsession, unit economics & 'Always Day 1'",
+            Self::ElonMusk => {
+                "Chief Product Velocity — first-principles engineering & X viral distribution"
+            }
+            Self::CzBinance => {
+                "Chief Liquidity — Base 8453 escrow, CCXT quant & zero-KYC Web3 growth"
+            }
+            Self::JeffBezos => {
+                "Chief Flywheel — customer obsession, unit economics & 'Always Day 1'"
+            }
             Self::Chairman => "Sovereign Architect & Chairman — final tactical override",
         }
     }
@@ -227,9 +241,15 @@ impl RevenueStream {
         match self {
             Self::None => "[FA-PATCH-SLOT] no revenue in this step",
             Self::MarketplaceTax => "[FA-PATCH-SLOT] 10% marketplace tax on every sale",
-            Self::AffiliateRouting => "[FA-PATCH-SLOT] affiliate routing — the extra 10% on unreferred sales (20% platform total)",
-            Self::FeaturedBoost => "[FA-PATCH-SLOT] featured slot and visibility boost — 100% to the treasury",
-            Self::SettlementSpread => "[FA-PATCH-SLOT] instant settlement spread (Base USDC + Stars XTR) — 1.5%",
+            Self::AffiliateRouting => {
+                "[FA-PATCH-SLOT] affiliate routing — the extra 10% on unreferred sales (20% platform total)"
+            }
+            Self::FeaturedBoost => {
+                "[FA-PATCH-SLOT] featured slot and visibility boost — 100% to the treasury"
+            }
+            Self::SettlementSpread => {
+                "[FA-PATCH-SLOT] instant settlement spread (Base USDC + Stars XTR) — 1.5%"
+            }
         }
     }
 
@@ -239,9 +259,13 @@ impl RevenueStream {
         match self {
             Self::None => "no revenue in this step",
             Self::MarketplaceTax => "10% marketplace tax on every AI app/skill sold",
-            Self::AffiliateRouting => "affiliate engine — unreferred extra 10% (20% total platform take)",
+            Self::AffiliateRouting => {
+                "affiliate engine — unreferred extra 10% (20% total platform take)"
+            }
             Self::FeaturedBoost => "featured slot & instant visibility boosts — 100% to treasury",
-            Self::SettlementSpread => "1.5% instant settlement spread (Base USDC & Telegram Stars XTR)",
+            Self::SettlementSpread => {
+                "1.5% instant settlement spread (Base USDC & Telegram Stars XTR)"
+            }
         }
     }
 
@@ -397,10 +421,18 @@ impl ZeroLiteracyPipelineStep {
     #[must_use]
     pub const fn body_fa(self) -> &'static str {
         match self {
-            Self::StepAUserIntent => "[FA-PATCH-SLOT] The user states what they want in one plain sentence — even by voice or through the big ToySpark buttons; no code, no complex forms.",
-            Self::StepBAvatarFactory => "[FA-PATCH-SLOT] Alpha (designer), the Command Center (engineer) and Mairon (the strict judge with a 100/100 standard) build the product or trading bot in seconds with 5 AI models.",
-            Self::StepCStoreAndSocial => "[FA-PATCH-SLOT] The product ships with a 3D Neural HUD video on X and Telegram; the marketplace storefront opens instantly.",
-            Self::StepDAutoSplit => "[FA-PATCH-SLOT] The customer pays with Telegram Stars or crypto (Base USDC); the smart contract splits 80% to the creator and 20% to the organization wallet in the same second.",
+            Self::StepAUserIntent => {
+                "[FA-PATCH-SLOT] The user states what they want in one plain sentence — even by voice or through the big ToySpark buttons; no code, no complex forms."
+            }
+            Self::StepBAvatarFactory => {
+                "[FA-PATCH-SLOT] Alpha (designer), the Command Center (engineer) and Mairon (the strict judge with a 100/100 standard) build the product or trading bot in seconds with 5 AI models."
+            }
+            Self::StepCStoreAndSocial => {
+                "[FA-PATCH-SLOT] The product ships with a 3D Neural HUD video on X and Telegram; the marketplace storefront opens instantly."
+            }
+            Self::StepDAutoSplit => {
+                "[FA-PATCH-SLOT] The customer pays with Telegram Stars or crypto (Base USDC); the smart contract splits 80% to the creator and 20% to the organization wallet in the same second."
+            }
         }
     }
 
@@ -408,10 +440,18 @@ impl ZeroLiteracyPipelineStep {
     #[must_use]
     pub const fn body_en(self) -> &'static str {
         match self {
-            Self::StepAUserIntent => "The user says what they want with one plain sentence — even via voice or big ToySpark buttons; no code, no complex forms.",
-            Self::StepBAvatarFactory => "Alpha (designer), the Command Room (engineer) and Mairon (the strict judge with the 100/100 standard) build the product or trading bot in seconds with 5 AI models.",
-            Self::StepCStoreAndSocial => "The product is published on X and Telegram with a 3D Neural HUD video; the marketplace storefront opens instantly.",
-            Self::StepDAutoSplit => "The customer pays with Telegram Stars or crypto (Base USDC); the smart contract deposits 80% to the creator and 20% to the organization wallet in the same second!",
+            Self::StepAUserIntent => {
+                "The user says what they want with one plain sentence — even via voice or big ToySpark buttons; no code, no complex forms."
+            }
+            Self::StepBAvatarFactory => {
+                "Alpha (designer), the Command Room (engineer) and Mairon (the strict judge with the 100/100 standard) build the product or trading bot in seconds with 5 AI models."
+            }
+            Self::StepCStoreAndSocial => {
+                "The product is published on X and Telegram with a 3D Neural HUD video; the marketplace storefront opens instantly."
+            }
+            Self::StepDAutoSplit => {
+                "The customer pays with Telegram Stars or crypto (Base USDC); the smart contract deposits 80% to the creator and 20% to the organization wallet in the same second!"
+            }
         }
     }
 }
@@ -532,7 +572,11 @@ pub fn settlement_spread_split(volume_micros: i64) -> CharterSplit {
 /// Human formatting of `µUSDC` into a dollar string — `$9.55` / `$0.00`.
 #[must_use]
 pub fn format_usd_micros(micros: i64) -> String {
-    format!("${}.{:02}", micros / 1_000_000, (micros % 1_000_000) / 10_000)
+    format!(
+        "${}.{:02}",
+        micros / 1_000_000,
+        (micros % 1_000_000) / 10_000
+    )
 }
 
 /// Human formatting of cents into a dollar string — `$15.00`.
@@ -751,7 +795,9 @@ const DAY0_TICKS: [TickSpec; CANONICAL_TICK_COUNT] = [
         speaker: FounderPersona::ElonMusk,
         fa: "[FA-PATCH-SLOT] First we prove the repo is healthy. I run the full workspace test suite — 828 passed, zero failures, zero clippy. This is our credibility furnace; without it no virality means anything.",
         en: "First we prove the repo is healthy. Running the full workspace test suite — 828 passed, zero failures, zero clippy. That is our credibility furnace; nothing viral means anything without it.",
-        cmd: Some("cargo test --workspace && cargo clippy --workspace --all-targets -- -D warnings"),
+        cmd: Some(
+            "cargo test --workspace && cargo clippy --workspace --all-targets -- -D warnings",
+        ),
         social: None,
         stage: PipelineStage::Ignition,
         stream: RevenueStream::None,
@@ -768,7 +814,9 @@ const DAY0_TICKS: [TickSpec; CANONICAL_TICK_COUNT] = [
         speaker: FounderPersona::CzBinance,
         fa: "[FA-PATCH-SLOT] I verify the money rails before any marketing: the Base contracts with Chain ID 8453 and native USDC 0x8335...2913 are confirmed on mainnet; Telegram Stars (XTR) is ready too. Funds SAFU — every sale pays 80% creator, the rest per charter.",
         en: "I verify the money rails before any marketing: Base contracts with Chain ID 8453 and native USDC 0x8335...2913 verified on mainnet; Telegram Stars (XTR) ready too. Funds are SAFU — every sale pays 80% to the creator, the rest per the charter.",
-        cmd: Some("forge verify-contract 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 --chain-id 8453 --rpc-url https://mainnet.base.org"),
+        cmd: Some(
+            "forge verify-contract 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 --chain-id 8453 --rpc-url https://mainnet.base.org",
+        ),
         social: None,
         stage: PipelineStage::Ignition,
         stream: RevenueStream::None,
@@ -802,7 +850,9 @@ const DAY0_TICKS: [TickSpec; CANONICAL_TICK_COUNT] = [
         speaker: FounderPersona::ElonMusk,
         fa: "[FA-PATCH-SLOT] I build the Neural HUD video — the 180-node Fibonacci sphere mesh, deterministic seekTo, WebAudio synth. This is our viral art: 60 seconds that show 11 crates and the Base treasury at a glance. Our own repo tooling, no external service.",
         en: "Building the Neural HUD video — the 180-node Fibonacci sphere mesh, deterministic seekTo, WebAudio synth. This is our viral art: 60 seconds that show 11 crates and the Base treasury at a glance. Built with the repo's own tool, zero external services.",
-        cmd: Some("python3 tools/neural-hud/render_neural_hud.py html --preset kia-monopoly-core --aspect 9:16 --out hud_monopoly.html"),
+        cmd: Some(
+            "python3 tools/neural-hud/render_neural_hud.py html --preset kia-monopoly-core --aspect 9:16 --out hud_monopoly.html",
+        ),
         social: None,
         stage: PipelineStage::Ignition,
         stream: RevenueStream::None,
@@ -820,7 +870,9 @@ const DAY0_TICKS: [TickSpec; CANONICAL_TICK_COUNT] = [
         fa: "[FA-PATCH-SLOT] The first X thread is live — HUD video plus how to understand this system in 5 seconds. The view curve starts from zero; let the data speak.",
         en: "First X thread is live — the HUD video plus 'how to understand this system in 5 seconds'. View curve starts at zero; let the data speak.",
         cmd: None,
-        social: Some(r#"{"platform":"x","handle":"@elonmusk","kind":"launch_thread","text_en":"We built OneRing: 11 Rust crates, 828 tests, a 3D Neural HUD, and a wallet that auto-splits 80/20 on every sale. A 9-year-old can understand it in 5 seconds. Day 0 starts now.","text_fa":"We built the OneRing system: 11 Rust crates, 828 tests, a 3D neural HUD, and a wallet that auto-splits every sale 80/20. A 9-year-old gets it in 5 seconds. Day zero starts this instant.","views":0,"likes":0}"#),
+        social: Some(
+            r#"{"platform":"x","handle":"@elonmusk","kind":"launch_thread","text_en":"We built OneRing: 11 Rust crates, 828 tests, a 3D Neural HUD, and a wallet that auto-splits 80/20 on every sale. A 9-year-old can understand it in 5 seconds. Day 0 starts now.","text_fa":"We built the OneRing system: 11 Rust crates, 828 tests, a 3D neural HUD, and a wallet that auto-splits every sale 80/20. A 9-year-old gets it in 5 seconds. Day zero starts this instant.","views":0,"likes":0}"#,
+        ),
         stage: PipelineStage::ViralLaunch,
         stream: RevenueStream::None,
         volume_micros: 0,
@@ -836,7 +888,9 @@ const DAY0_TICKS: [TickSpec; CANONICAL_TICK_COUNT] = [
         speaker: FounderPersona::CzBinance,
         fa: "[FA-PATCH-SLOT] The Day-1 payment gateway is open: the Telegram mini-app with Stars (XTR) for instant purchases, and Base USDC for crypto settlement. The 1.5% settlement spread is transparent and the visibility boost goes 100% to the treasury. Rails green.",
         en: "Day-1 payment gateway is open: the Telegram mini-app with Stars (XTR) for instant purchases, and Base USDC for crypto settlement. The 1.5% settlement spread is transparent and featured boosts send 100% to the treasury. Bridges green.",
-        cmd: Some("curl -s https://kia-api.up.railway.app/api/v1/monopoly/charter-and-base | head -c 400"),
+        cmd: Some(
+            "curl -s https://kia-api.up.railway.app/api/v1/monopoly/charter-and-base | head -c 400",
+        ),
         social: None,
         stage: PipelineStage::PaymentRails,
         stream: RevenueStream::None,
@@ -905,7 +959,9 @@ const DAY0_TICKS: [TickSpec; CANONICAL_TICK_COUNT] = [
         fa: "[FA-PATCH-SLOT] The X thread went hot: 48,900 views, 3.1k likes, hundreds of replies. Top comment: does it really split 80/20? — yes, with an on-chain hash. Traffic floods the landing; we watch conversion, not just views.",
         en: "The X thread caught fire: 48,900 views, 3.1k likes, hundreds of replies. Top comment: 'does it really split 80/20?' — yes, with an on-chain hash. Traffic is pouring into the landing; we watch conversion rate, not just views.",
         cmd: None,
-        social: Some(r#"{"platform":"x","handle":"@elonmusk","kind":"viral_milestone","text_en":"48,900 views in 2 hours. The 9-year-old test passed in public: a kid built a storybook, a bot sold it, the wallet split 80/20 instantly. Funds are auditable on Base 8453.","text_fa":"48,900 views in 2 hours. The 9-year-old test passed in public: a child built a storybook, a bot sold it, and the wallet split 80/20 on the spot. Everything is auditable on Base 8453.","views":48900,"likes":3140}"#),
+        social: Some(
+            r#"{"platform":"x","handle":"@elonmusk","kind":"viral_milestone","text_en":"48,900 views in 2 hours. The 9-year-old test passed in public: a kid built a storybook, a bot sold it, the wallet split 80/20 instantly. Funds are auditable on Base 8453.","text_fa":"48,900 views in 2 hours. The 9-year-old test passed in public: a child built a storybook, a bot sold it, and the wallet split 80/20 on the spot. Everything is auditable on Base 8453.","views":48900,"likes":3140}"#,
+        ),
         stage: PipelineStage::ViralLaunch,
         stream: RevenueStream::None,
         volume_micros: 0,
@@ -956,7 +1012,9 @@ const DAY0_TICKS: [TickSpec; CANONICAL_TICK_COUNT] = [
         fa: "[FA-PATCH-SLOT] I recorded the signature Grok UX demo: Fun mode, the visible-thinking accordion, and the follow-up chips. A video reply to the most frequent question: how does it work with one sentence? — the answer takes 9 seconds.",
         en: "I recorded the Grok signature UX demo: Fun Mode, the visible think accordion, and ghost follow-up chips. A video reply to the most repeated question: 'how does this work with one sentence?' — answer in 9 seconds.",
         cmd: None,
-        social: Some(r#"{"platform":"x","handle":"@ImXforevr","kind":"ux_demo","text_en":"xA answers with a visible thinking accordion, live citations, and a split artifact canvas. Fun Mode makes a 9-year-old laugh; Mairon mode ships 100/100. No API key needed.","text_fa":"xA answers with a visible thinking accordion, live citations, and a split artifact canvas. Fun Mode makes a 9-year-old laugh; Mairon mode ships 100/100. No key required.","views":21500,"likes":1870}"#),
+        social: Some(
+            r#"{"platform":"x","handle":"@ImXforevr","kind":"ux_demo","text_en":"xA answers with a visible thinking accordion, live citations, and a split artifact canvas. Fun Mode makes a 9-year-old laugh; Mairon mode ships 100/100. No API key needed.","text_fa":"xA answers with a visible thinking accordion, live citations, and a split artifact canvas. Fun Mode makes a 9-year-old laugh; Mairon mode ships 100/100. No key required.","views":21500,"likes":1870}"#,
+        ),
         stage: PipelineStage::ViralLaunch,
         stream: RevenueStream::None,
         volume_micros: 0,
@@ -1023,7 +1081,9 @@ const DAY0_TICKS: [TickSpec; CANONICAL_TICK_COUNT] = [
         speaker: FounderPersona::ElonMusk,
         fa: "[FA-PATCH-SLOT] Rendered the second HUD — the quant-vibe-terminal preset for the quant contest. Same Fibonacci mesh, this time with live tickers. Every video is a 60-second invitation to the repo; those views turn into sign-ups.",
         en: "Rendered HUD #2 — the quant-vibe-terminal preset for the quant competition. Same Fibonacci mesh, live tickers this time. Every video is a 60-second invitation to the repo; those views convert into signups.",
-        cmd: Some("python3 tools/neural-hud/render_neural_hud.py html --preset quant-vibe-terminal --aspect 16:9 --out hud_quant.html"),
+        cmd: Some(
+            "python3 tools/neural-hud/render_neural_hud.py html --preset quant-vibe-terminal --aspect 16:9 --out hud_quant.html",
+        ),
         social: None,
         stage: PipelineStage::QuantOps,
         stream: RevenueStream::None,
@@ -1058,7 +1118,9 @@ const DAY0_TICKS: [TickSpec; CANONICAL_TICK_COUNT] = [
         fa: "[FA-PATCH-SLOT] The flywheel's champion moment: a 9-year-old built her book with the ToySpark buttons and published it from the same panel — without a single line of code. Her father wrote on X: this is the first product my child sold from zero. That is our brand message, not our ad.",
         en: "The flywheel's hero moment: a 9-year-old built a storybook with the ToySpark buttons and published it in the same panel — without a single line of code. Her dad posted on X: 'this is the first product my kid sold from zero.' That is our brand message, not our ad.",
         cmd: None,
-        social: Some(r#"{"platform":"telegram","handle":"@ImXLLM","kind":"toy_spark_hero","text_en":"A 9-year-old published her first storybook today — built with ToySpark buttons, sold in the marketplace, 80% went to her wallet instantly. Always Day 1.","text_fa":"A 9-year-old published her first book today — built it with ToySpark buttons, sold it in the marketplace, and 80% went straight to her wallet. Always Day 1.","views":12700,"likes":2140}"#),
+        social: Some(
+            r#"{"platform":"telegram","handle":"@ImXLLM","kind":"toy_spark_hero","text_en":"A 9-year-old published her first storybook today — built with ToySpark buttons, sold in the marketplace, 80% went to her wallet instantly. Always Day 1.","text_fa":"A 9-year-old published her first book today — built it with ToySpark buttons, sold it in the marketplace, and 80% went straight to her wallet. Always Day 1.","views":12700,"likes":2140}"#,
+        ),
         stage: PipelineStage::CreatorOnboarding,
         stream: RevenueStream::None,
         volume_micros: 0,
@@ -1109,7 +1171,9 @@ const DAY0_TICKS: [TickSpec; CANONICAL_TICK_COUNT] = [
         fa: "[FA-PATCH-SLOT] The Day-1 recap thread with @ImXforevr is live: one minute of HUD, five real numbers — 828 tests, 5 sales, $9.55 treasury revenue, 1,527 users, zero KYC. No made-up numbers; everything re-derivable from the repo and the chain.",
         en: "The Day-1 recap thread with @ImXforevr is live: one minute of HUD, five real numbers — 828 tests, 5 sales, $9.55 treasury revenue, 1,527 users, zero KYC. No made-up numbers; everything re-derivable from the repo and the chain.",
         cmd: None,
-        social: Some(r#"{"platform":"x","handle":"@ImXforevr","kind":"day1_recap","text_en":"Day 0 → Day 1 recap with @elonmusk @cz_binance @JeffBezos: 828 tests green, 5 real sales, $9.55 sovereign treasury revenue from $0.00, 1,527 users. Every number auditable. Keep building.","text_fa":"Day 0 → Day 1 recap with the full team: 828 tests green, 5 real sales, $9.55 treasury revenue from zero, 1,527 users. Every number auditable. Keep building.","views":96400,"likes":8210}"#),
+        social: Some(
+            r#"{"platform":"x","handle":"@ImXforevr","kind":"day1_recap","text_en":"Day 0 → Day 1 recap with @elonmusk @cz_binance @JeffBezos: 828 tests green, 5 real sales, $9.55 sovereign treasury revenue from $0.00, 1,527 users. Every number auditable. Keep building.","text_fa":"Day 0 → Day 1 recap with the full team: 828 tests green, 5 real sales, $9.55 treasury revenue from zero, 1,527 users. Every number auditable. Keep building.","views":96400,"likes":8210}"#,
+        ),
         stage: PipelineStage::ViralLaunch,
         stream: RevenueStream::None,
         volume_micros: 0,
@@ -1280,7 +1344,6 @@ impl Default for WarRoomState {
 }
 
 impl WarRoomState {
-
     /// The steps' progress percentage — `0..=100`.
     #[must_use]
     pub fn progress_percent(&self) -> u8 {
@@ -1323,8 +1386,14 @@ impl WarRoomState {
         self.wallet.apply_charter_split(&split, spec.stream);
         self.wallet.active_users = self.wallet.active_users.saturating_add(spec.users_delta);
         self.wallet.funnel_visits = self.wallet.funnel_visits.saturating_add(spec.visits_delta);
-        self.wallet.funnel_signups = self.wallet.funnel_signups.saturating_add(spec.signups_delta);
-        self.wallet.funnel_purchases = self.wallet.funnel_purchases.saturating_add(spec.purchases_delta);
+        self.wallet.funnel_signups = self
+            .wallet
+            .funnel_signups
+            .saturating_add(spec.signups_delta);
+        self.wallet.funnel_purchases = self
+            .wallet
+            .funnel_purchases
+            .saturating_add(spec.purchases_delta);
         let event = SimulationTickEvent {
             tick_index: u32::try_from(self.tick_cursor).unwrap_or(0),
             simulation_second: spec.second,
@@ -1450,13 +1519,7 @@ impl ChairmanIntent {
 
     /// English keywords per intent — in declaration order.
     pub const KEYWORDS_EN: [&'static str; 7] = [
-        "viral",
-        "gateway",
-        "simple",
-        "report",
-        "quant",
-        "explain",
-        "ship",
+        "viral", "gateway", "simple", "report", "quant", "explain", "ship",
     ];
 
     /// All intents in declaration order — for a stable tie-break.
@@ -1503,12 +1566,53 @@ impl ChairmanIntent {
     fn extra_keywords(intent: Self) -> &'static [&'static str] {
         match intent {
             Self::ViralHudLaunch => &["hud", "[FA-PATCH-SLOT] video", "video", "x", "neural"],
-            Self::PaymentRails => &["usdc", "[FA-PATCH-SLOT] stars", "stars", "[FA-PATCH-SLOT] payment", "payment", "8453"],
-            Self::SimplifyForBeginners => &["[FA-PATCH-SLOT] kid", "[FA-PATCH-SLOT] child", "child", "toyspark", "eli5", "[FA-PATCH-SLOT] 9-year-old"],
-            Self::StatusReport => &["[FA-PATCH-SLOT] status", "[FA-PATCH-SLOT] wallet", "wallet", "status", "[FA-PATCH-SLOT] step", "step"],
-            Self::QuantTrading => &["[FA-PATCH-SLOT] quant", "vibe", "trade", "trading", "ccxt", "backtest"],
-            Self::ExplainSimple => &["[FA-PATCH-SLOT] zero", "zero", "[FA-PATCH-SLOT] understand", "understand", "[FA-PATCH-SLOT] 0", "100"],
-            Self::ShipNextStep => &["next", "[FA-PATCH-SLOT] next", "launch", "deploy", "[FA-PATCH-SLOT] tomorrow"],
+            Self::PaymentRails => &[
+                "usdc",
+                "[FA-PATCH-SLOT] stars",
+                "stars",
+                "[FA-PATCH-SLOT] payment",
+                "payment",
+                "8453",
+            ],
+            Self::SimplifyForBeginners => &[
+                "[FA-PATCH-SLOT] kid",
+                "[FA-PATCH-SLOT] child",
+                "child",
+                "toyspark",
+                "eli5",
+                "[FA-PATCH-SLOT] 9-year-old",
+            ],
+            Self::StatusReport => &[
+                "[FA-PATCH-SLOT] status",
+                "[FA-PATCH-SLOT] wallet",
+                "wallet",
+                "status",
+                "[FA-PATCH-SLOT] step",
+                "step",
+            ],
+            Self::QuantTrading => &[
+                "[FA-PATCH-SLOT] quant",
+                "vibe",
+                "trade",
+                "trading",
+                "ccxt",
+                "backtest",
+            ],
+            Self::ExplainSimple => &[
+                "[FA-PATCH-SLOT] zero",
+                "zero",
+                "[FA-PATCH-SLOT] understand",
+                "understand",
+                "[FA-PATCH-SLOT] 0",
+                "100",
+            ],
+            Self::ShipNextStep => &[
+                "next",
+                "[FA-PATCH-SLOT] next",
+                "launch",
+                "deploy",
+                "[FA-PATCH-SLOT] tomorrow",
+            ],
         }
     }
 
@@ -1583,51 +1687,63 @@ pub struct ChairmanChatEngine;
 impl ChairmanChatEngine {
     /// Elon Musk's in-character reply — speed, the HUD and virality.
     fn respond_elon(intent: ChairmanIntent) -> FounderReply {
-        let (fa, en, cmd, social): (&'static str, &'static str, Option<&'static str>, Option<&'static str>) =
-            match intent {
-                ChairmanIntent::ViralHudLaunch => (
-                    "[FA-PATCH-SLOT] The directive is clear: I re-render the Neural HUD with the monopoly-core preset and close the X thread with the four-phase timeline. The video must show 180 nodes in under 9 seconds, otherwise I rewrite it. Speed first.",
-                    "Clear directive: I re-render the Neural HUD with the monopoly-core preset and close the X thread with the 4-phase timeline. If the video doesn't show all 180 nodes under 9 seconds, I rewrite it. Velocity first.",
-                    Some("python3 tools/neural-hud/render_neural_hud.py html --preset kia-monopoly-core --aspect 9:16 --out hud_viral.html"),
-                    Some(r#"{"platform":"x","handle":"@elonmusk","kind":"chairman_reply","text_en":"CHAIRMAN DIRECTIVE RECEIVED: Neural HUD viral launch in progress. 180 nodes, 4 phases, 60 seconds. Watch this space.","text_fa":"Chairman directive received: the neural HUD viral launch is in progress. 180 nodes, 4 phases, 60 seconds.","views":0,"likes":0}"#),
+        let (fa, en, cmd, social): (
+            &'static str,
+            &'static str,
+            Option<&'static str>,
+            Option<&'static str>,
+        ) = match intent {
+            ChairmanIntent::ViralHudLaunch => (
+                "[FA-PATCH-SLOT] The directive is clear: I re-render the Neural HUD with the monopoly-core preset and close the X thread with the four-phase timeline. The video must show 180 nodes in under 9 seconds, otherwise I rewrite it. Speed first.",
+                "Clear directive: I re-render the Neural HUD with the monopoly-core preset and close the X thread with the 4-phase timeline. If the video doesn't show all 180 nodes under 9 seconds, I rewrite it. Velocity first.",
+                Some(
+                    "python3 tools/neural-hud/render_neural_hud.py html --preset kia-monopoly-core --aspect 9:16 --out hud_viral.html",
                 ),
-                ChairmanIntent::PaymentRails => (
-                    "[FA-PATCH-SLOT] Payment rails must answer in under a second; if Stars latency goes above 800ms I fix the mini-app with session pre-warming. Payment speed = conversion rate.",
-                    "Payment rails must answer under one second; if Stars latency goes above 800ms I fix the mini-app with session prewarming. Payment speed = conversion rate.",
-                    None,
-                    None,
+                Some(
+                    r#"{"platform":"x","handle":"@elonmusk","kind":"chairman_reply","text_en":"CHAIRMAN DIRECTIVE RECEIVED: Neural HUD viral launch in progress. 180 nodes, 4 phases, 60 seconds. Watch this space.","text_fa":"Chairman directive received: the neural HUD viral launch is in progress. 180 nodes, 4 phases, 60 seconds.","views":0,"likes":0}"#,
                 ),
-                ChairmanIntent::SimplifyForBeginners => (
-                    "[FA-PATCH-SLOT] Drive out every extra click: ToySpark buttons reach 64 pixels and the one-tap book flow stays. Any step carrying a technical word gets deleted.",
-                    "Kill every extra click: ToySpark buttons go to 64px and the one-tap Persian storybook flow stays. Any step with a technical word gets deleted.",
-                    None,
-                    None,
+            ),
+            ChairmanIntent::PaymentRails => (
+                "[FA-PATCH-SLOT] Payment rails must answer in under a second; if Stars latency goes above 800ms I fix the mini-app with session pre-warming. Payment speed = conversion rate.",
+                "Payment rails must answer under one second; if Stars latency goes above 800ms I fix the mini-app with session prewarming. Payment speed = conversion rate.",
+                None,
+                None,
+            ),
+            ChairmanIntent::SimplifyForBeginners => (
+                "[FA-PATCH-SLOT] Drive out every extra click: ToySpark buttons reach 64 pixels and the one-tap book flow stays. Any step carrying a technical word gets deleted.",
+                "Kill every extra click: ToySpark buttons go to 64px and the one-tap Persian storybook flow stays. Any step with a technical word gets deleted.",
+                None,
+                None,
+            ),
+            ChairmanIntent::StatusReport => (
+                "[FA-PATCH-SLOT] From my side: 828 tests green, the HUD rendered, and the next render queue. The speed bottleneck is the terminal; I add one more CI command so every tick proves itself.",
+                "From my side: 828 tests green, HUD rendered, next render queued. The velocity bottleneck is the terminal; I add one more CI command so every tick proves itself.",
+                Some("cargo test --workspace --quiet 2>&1 | tail -4"),
+                None,
+            ),
+            ChairmanIntent::QuantTrading => (
+                "[FA-PATCH-SLOT] Quant must be fast and visible: I close the quant-vibe terminal with a live HUD so every causal backtest looks like a live broadcast. I measure the datafeed speed.",
+                "Quant must be fast and watchable: I wire the quant-vibe terminal to a live HUD so every causal backtest looks like a live broadcast. I measure feed latency.",
+                Some(
+                    "python3 tools/neural-hud/render_neural_hud.py html --preset quant-vibe-terminal --aspect 16:9 --out hud_quant.html",
                 ),
-                ChairmanIntent::StatusReport => (
-                    "[FA-PATCH-SLOT] From my side: 828 tests green, the HUD rendered, and the next render queue. The speed bottleneck is the terminal; I add one more CI command so every tick proves itself.",
-                    "From my side: 828 tests green, HUD rendered, next render queued. The velocity bottleneck is the terminal; I add one more CI command so every tick proves itself.",
-                    Some("cargo test --workspace --quiet 2>&1 | tail -4"),
-                    None,
+                None,
+            ),
+            ChairmanIntent::ExplainSimple => (
+                "[FA-PATCH-SLOT] My explanation in one line: you say one sentence, three robots build in seconds, the video sells, and money splits 80/20 the same second. Any sentence longer than that means the UI is broken.",
+                "My one-line explanation: 'you say one sentence, three robots build it in seconds, a video sells it, and the money splits 80/20 instantly.' Any sentence longer than that is a broken UI.",
+                None,
+                None,
+            ),
+            ChairmanIntent::ShipNextStep => (
+                "[FA-PATCH-SLOT] My next step: the third HUD with the genome preset and the technical thread 828 tests, zero unsafe — engineering is its own marketing. I run it and measure the result.",
+                "My next step: HUD #3 with the genome preset and the technical thread '828 tests, zero unsafe' — engineering is its own marketing. I ship it and measure.",
+                Some(
+                    "python3 tools/neural-hud/render_neural_hud.py html --preset trinity-5model-genome --aspect 9:16 --out hud_genome.html",
                 ),
-                ChairmanIntent::QuantTrading => (
-                    "[FA-PATCH-SLOT] Quant must be fast and visible: I close the quant-vibe terminal with a live HUD so every causal backtest looks like a live broadcast. I measure the datafeed speed.",
-                    "Quant must be fast and watchable: I wire the quant-vibe terminal to a live HUD so every causal backtest looks like a live broadcast. I measure feed latency.",
-                    Some("python3 tools/neural-hud/render_neural_hud.py html --preset quant-vibe-terminal --aspect 16:9 --out hud_quant.html"),
-                    None,
-                ),
-                ChairmanIntent::ExplainSimple => (
-                    "[FA-PATCH-SLOT] My explanation in one line: you say one sentence, three robots build in seconds, the video sells, and money splits 80/20 the same second. Any sentence longer than that means the UI is broken.",
-                    "My one-line explanation: 'you say one sentence, three robots build it in seconds, a video sells it, and the money splits 80/20 instantly.' Any sentence longer than that is a broken UI.",
-                    None,
-                    None,
-                ),
-                ChairmanIntent::ShipNextStep => (
-                    "[FA-PATCH-SLOT] My next step: the third HUD with the genome preset and the technical thread 828 tests, zero unsafe — engineering is its own marketing. I run it and measure the result.",
-                    "My next step: HUD #3 with the genome preset and the technical thread '828 tests, zero unsafe' — engineering is its own marketing. I ship it and measure.",
-                    Some("python3 tools/neural-hud/render_neural_hud.py html --preset trinity-5model-genome --aspect 9:16 --out hud_genome.html"),
-                    None,
-                ),
-            };
+                None,
+            ),
+        };
         FounderReply {
             speaker: FounderPersona::ElonMusk,
             message_fa: fa.to_owned(),
@@ -1648,7 +1764,9 @@ impl ChairmanChatEngine {
             ChairmanIntent::PaymentRails => (
                 "[FA-PATCH-SLOT] I open the gateway right now: Telegram Stars (XTR) for instant purchases, Base USDC (0x8335...2913, chain 8453) for settlement. The 1.5% spread is transparent, boosts go 100% treasury, sales split 80/20. Funds SAFU.",
                 "Opening the gateway right now: Telegram Stars (XTR) for instant purchases, Base USDC (0x8335...2913, chain 8453) for settlement. The 1.5% spread is transparent, boosts go 100% to treasury, sales split 80/20. Funds are SAFU.",
-                Some("curl -s https://kia-api.up.railway.app/api/v1/monopoly/charter-and-base | head -c 400"),
+                Some(
+                    "curl -s https://kia-api.up.railway.app/api/v1/monopoly/charter-and-base | head -c 400",
+                ),
             ),
             ChairmanIntent::SimplifyForBeginners => (
                 "[FA-PATCH-SLOT] Money simplicity matters more: a new user only needs to see I pay, it gets built, 80% is mine. I make Stars the default rail; crypto stays secondary for professionals.",
@@ -1798,10 +1916,19 @@ mod tests {
     #[test]
     fn tick0_starts_honest_at_zero_revenue() {
         let state = WarRoomState::new();
-        assert_eq!(state.wallet.earned_revenue_micros, 0, "earned revenue starts at $0.00");
-        assert_eq!(state.wallet.crypto_seed_micros, 33_000_000, "$33.00 crypto seed");
+        assert_eq!(
+            state.wallet.earned_revenue_micros, 0,
+            "earned revenue starts at $0.00"
+        );
+        assert_eq!(
+            state.wallet.crypto_seed_micros, 33_000_000,
+            "$33.00 crypto seed"
+        );
         assert_eq!(state.wallet.cash_seed_cents, 1_500, "$15.00 cash");
-        assert_eq!(state.wallet.paper_reserve_locked_cents, 35_000, "$350.00 locked paper");
+        assert_eq!(
+            state.wallet.paper_reserve_locked_cents, 35_000,
+            "$350.00 locked paper"
+        );
         assert_eq!(state.tick_cursor, 0);
         assert_eq!(state.elapsed_seconds, 0);
         assert_eq!(state.wallet.total_operational_usdc_micros(), 33_000_000);
@@ -1816,7 +1943,10 @@ mod tests {
     fn canonical_scenario_has_24_sequential_ticks() {
         let ticks = scenario();
         assert_eq!(ticks.len(), CANONICAL_TICK_COUNT);
-        assert_eq!(CANONICAL_TICK_COUNT, 24, "spec: 24 rich Day-0 operational steps");
+        assert_eq!(
+            CANONICAL_TICK_COUNT, 24,
+            "spec: 24 rich Day-0 operational steps"
+        );
         for (i, t) in ticks.iter().enumerate() {
             assert_eq!(t.tick_index as usize, i, "dense tick indices");
         }
@@ -1850,11 +1980,17 @@ mod tests {
         for t in scenario() {
             match t.revenue_stream {
                 RevenueStream::None => {
-                    assert_eq!(t.wallet_delta_usdc_micros, 0, "non-revenue tick has no delta");
+                    assert_eq!(
+                        t.wallet_delta_usdc_micros, 0,
+                        "non-revenue tick has no delta"
+                    );
                     assert_eq!(t.creator_payout_micros, 0);
                 }
                 RevenueStream::FeaturedBoost => {
-                    assert_eq!(t.wallet_delta_usdc_micros, t.sale_volume_micros, "boost = 10000 bps");
+                    assert_eq!(
+                        t.wallet_delta_usdc_micros, t.sale_volume_micros,
+                        "boost = 10000 bps"
+                    );
                 }
                 RevenueStream::SettlementSpread => {
                     assert_eq!(
@@ -1909,7 +2045,10 @@ mod tests {
                 "total must be seed + earned-to-date, nothing else"
             );
         }
-        let totals: Vec<i64> = scenario().into_iter().map(|t| t.wallet_total_usdc_micros).collect();
+        let totals: Vec<i64> = scenario()
+            .into_iter()
+            .map(|t| t.wallet_total_usdc_micros)
+            .collect();
         for w in totals.windows(2) {
             assert!(w[1] >= w[0], "wallet totals never decrease");
         }
@@ -1921,9 +2060,15 @@ mod tests {
         let ticks = scenario();
         let total_earned: i64 = ticks.iter().map(|t| t.wallet_delta_usdc_micros).sum();
         assert_eq!(total_earned, DAY1_TOTAL_EARNED_MICROS);
-        assert_eq!(total_earned, 9_550_000, "$9.55 honest Day-1 treasury revenue");
+        assert_eq!(
+            total_earned, 9_550_000,
+            "$9.55 honest Day-1 treasury revenue"
+        );
         let last = &ticks[ticks.len() - 1];
-        assert_eq!(last.wallet_total_usdc_micros, 42_550_000, "$33 seed + $9.55 earned");
+        assert_eq!(
+            last.wallet_total_usdc_micros, 42_550_000,
+            "$33 seed + $9.55 earned"
+        );
         assert_eq!(last.active_pipeline_stage, PipelineStage::DayOneSealed);
     }
 
@@ -1932,7 +2077,10 @@ mod tests {
     fn stream_buckets_sum_to_total_earned() {
         let mut state = WarRoomState::new();
         run_all(&mut state);
-        assert_eq!(state.wallet.streams_sum_micros(), state.wallet.earned_revenue_micros);
+        assert_eq!(
+            state.wallet.streams_sum_micros(),
+            state.wallet.earned_revenue_micros
+        );
         assert_eq!(state.wallet.earned_revenue_micros, 9_550_000);
         // The exact distribution of the four day-one streams:
         // Marketplace tax: 0.30+0.50+0.45+0.60+0.90 = $2.75
@@ -1959,7 +2107,10 @@ mod tests {
         for t in scenario() {
             assert_ne!(t.message_fa.trim(), "", "tick {} fa empty", t.tick_index);
             assert_ne!(t.message_en.trim(), "", "tick {} en empty", t.tick_index);
-            assert_ne!(t.message_fa, t.message_en, "fa and en must be distinct languages");
+            assert_ne!(
+                t.message_fa, t.message_en,
+                "fa and en must be distinct languages"
+            );
             // `fa` is a patch-ready slot: International English carrying the patch
             // marker, pending the hot-patched Persian from `locales/fa.patch.json`.
             assert!(
@@ -1970,8 +2121,9 @@ mod tests {
             // Arabic-script glyph test computed from code points — the source tree
             // itself never embeds \u escapes, so the decoded source stays 100%
             // International English.
-            let is_arabic_script =
-                |c: char| (0x0600..=0x06FF).contains(&(c as u32)) || (0xFB50..=0xFEFF).contains(&(c as u32));
+            let is_arabic_script = |c: char| {
+                (0x0600..=0x06FF).contains(&(c as u32)) || (0xFB50..=0xFEFF).contains(&(c as u32))
+            };
             assert!(
                 !t.message_en.chars().any(is_arabic_script),
                 "tick {} en must never contain Arabic-script glyphs",
@@ -1984,7 +2136,11 @@ mod tests {
     #[test]
     fn speaker_rotation_covers_all_three_founders() {
         let ticks = scenario();
-        for persona in [FounderPersona::ElonMusk, FounderPersona::CzBinance, FounderPersona::JeffBezos] {
+        for persona in [
+            FounderPersona::ElonMusk,
+            FounderPersona::CzBinance,
+            FounderPersona::JeffBezos,
+        ] {
             assert!(
                 ticks.iter().any(|t| t.speaker == persona),
                 "{persona:?} must speak at least once"
@@ -2024,7 +2180,10 @@ mod tests {
         }
         // The final seal happens exactly once, on the last tick.
         assert_eq!(
-            ticks.iter().filter(|t| t.active_pipeline_stage == PipelineStage::DayOneSealed).count(),
+            ticks
+                .iter()
+                .filter(|t| t.active_pipeline_stage == PipelineStage::DayOneSealed)
+                .count(),
             1,
             "DayOneSealed fires exactly once"
         );
@@ -2035,9 +2194,7 @@ mod tests {
     fn advance_single_tick_is_strictly_sequential() {
         let mut state = WarRoomState::new();
         for expected in 0..CANONICAL_TICK_COUNT {
-            let event = state
-                .advance_single_tick()
-                .expect("tick must advance");
+            let event = state.advance_single_tick().expect("tick must advance");
             assert_eq!(event.tick_index as usize, expected);
             assert_eq!(state.tick_cursor, expected + 1);
             assert_eq!(state.transcript.len(), expected + 1);
@@ -2050,7 +2207,9 @@ mod tests {
     fn advance_beyond_scenario_is_exhausted() {
         let mut state = WarRoomState::new();
         run_all(&mut state);
-        let err = state.advance_single_tick().expect_err("25th tick must fail");
+        let err = state
+            .advance_single_tick()
+            .expect_err("25th tick must fail");
         assert_eq!(err, WarRoomError::ScenarioExhausted);
     }
 
@@ -2088,7 +2247,9 @@ mod tests {
             WarRoomError::EmptyDirective
         );
         assert_eq!(
-            state.inject_chairman_directive("     ", Locale::En).unwrap_err(),
+            state
+                .inject_chairman_directive("     ", Locale::En)
+                .unwrap_err(),
             WarRoomError::EmptyDirective
         );
     }
@@ -2100,7 +2261,9 @@ mod tests {
         let long = "[FA-PATCH-SLOT] long experimental directive".repeat(150);
         assert!(long.chars().count() > MAX_DIRECTIVE_CHARS);
         assert_eq!(
-            state.inject_chairman_directive(&long, Locale::Fa).unwrap_err(),
+            state
+                .inject_chairman_directive(&long, Locale::Fa)
+                .unwrap_err(),
             WarRoomError::DirectiveTooLong(MAX_DIRECTIVE_CHARS)
         );
     }
@@ -2114,7 +2277,10 @@ mod tests {
             .advance_single_tick()
             .expect("warm-up tick so the directive fires mid-scenario");
         let log = state
-            .inject_chairman_directive("[FA-PATCH-SLOT] Make the HUD video go viral on X", Locale::Fa)
+            .inject_chairman_directive(
+                "[FA-PATCH-SLOT] Make the HUD video go viral on X",
+                Locale::Fa,
+            )
             .expect("legal directive");
         assert_eq!(log.replies.len(), 3, "Elon, CZ and Jeff all respond");
         assert_eq!(log.replies[0].speaker, FounderPersona::ElonMusk);
@@ -2137,12 +2303,30 @@ mod tests {
     #[test]
     fn fa_directives_classify_all_six_chips() {
         let cases = [
-            ("🚀 [FA-PATCH-SLOT] Elon: make the Neural HUD video go viral on X", ChairmanIntent::ViralHudLaunch),
-            ("💰 [FA-PATCH-SLOT] CZ: activate the Base USDC and Telegram Stars rails", ChairmanIntent::PaymentRails),
-            ("🛒 [FA-PATCH-SLOT] Jeff: make the system so simple a 9-year-old gets it", ChairmanIntent::SimplifyForBeginners),
-            ("📊 [FA-PATCH-SLOT] Give the live wallet report and the next step", ChairmanIntent::StatusReport),
-            ("⚡ [FA-PATCH-SLOT] Run the Vibe-Trading quant strategy", ChairmanIntent::QuantTrading),
-            ("🧠 [FA-PATCH-SLOT] Explain the system from 0 to 100 in the simplest language", ChairmanIntent::ExplainSimple),
+            (
+                "🚀 [FA-PATCH-SLOT] Elon: make the Neural HUD video go viral on X",
+                ChairmanIntent::ViralHudLaunch,
+            ),
+            (
+                "💰 [FA-PATCH-SLOT] CZ: activate the Base USDC and Telegram Stars rails",
+                ChairmanIntent::PaymentRails,
+            ),
+            (
+                "🛒 [FA-PATCH-SLOT] Jeff: make the system so simple a 9-year-old gets it",
+                ChairmanIntent::SimplifyForBeginners,
+            ),
+            (
+                "📊 [FA-PATCH-SLOT] Give the live wallet report and the next step",
+                ChairmanIntent::StatusReport,
+            ),
+            (
+                "⚡ [FA-PATCH-SLOT] Run the Vibe-Trading quant strategy",
+                ChairmanIntent::QuantTrading,
+            ),
+            (
+                "🧠 [FA-PATCH-SLOT] Explain the system from 0 to 100 in the simplest language",
+                ChairmanIntent::ExplainSimple,
+            ),
         ];
         for (text, want) in cases {
             assert_eq!(ChairmanIntent::classify(text), want, "fa classify: {text}");
@@ -2201,8 +2385,9 @@ mod tests {
     fn social_posts_are_valid_json_objects() {
         for t in scenario() {
             if let Some(post) = &t.social_post_json {
-                let value: serde_json::Value = serde_json::from_str(post)
-                    .unwrap_or_else(|e| panic!("tick {} social post invalid JSON: {e}", t.tick_index));
+                let value: serde_json::Value = serde_json::from_str(post).unwrap_or_else(|e| {
+                    panic!("tick {} social post invalid JSON: {e}", t.tick_index)
+                });
                 assert!(value.is_object());
                 assert!(value.get("platform").is_some());
                 assert!(value.get("handle").is_some());
@@ -2210,7 +2395,13 @@ mod tests {
             }
         }
         // At least three social posts on day one — X and Telegram.
-        assert!(scenario().iter().filter(|t| t.social_post_json.is_some()).count() >= 3);
+        assert!(
+            scenario()
+                .iter()
+                .filter(|t| t.social_post_json.is_some())
+                .count()
+                >= 3
+        );
     }
 
     // ── 22. The 0-to-100 explainer ──
@@ -2219,8 +2410,14 @@ mod tests {
         let bundle = explain_zero_to_hundred_elif5(Locale::Fa);
         assert_eq!(bundle.steps.len(), 4);
         assert_eq!(bundle.steps[0], ZeroLiteracyPipelineStep::StepAUserIntent);
-        assert_eq!(bundle.steps[1], ZeroLiteracyPipelineStep::StepBAvatarFactory);
-        assert_eq!(bundle.steps[2], ZeroLiteracyPipelineStep::StepCStoreAndSocial);
+        assert_eq!(
+            bundle.steps[1],
+            ZeroLiteracyPipelineStep::StepBAvatarFactory
+        );
+        assert_eq!(
+            bundle.steps[2],
+            ZeroLiteracyPipelineStep::StepCStoreAndSocial
+        );
         assert_eq!(bundle.steps[3], ZeroLiteracyPipelineStep::StepDAutoSplit);
         for step in bundle.steps {
             assert_ne!(step.title_fa().trim(), "");
@@ -2238,7 +2435,10 @@ mod tests {
     fn eli5_step_d_states_the_80_20_charter() {
         let fa = ZeroLiteracyPipelineStep::StepDAutoSplit.body_fa();
         let en = ZeroLiteracyPipelineStep::StepDAutoSplit.body_en();
-        assert!(fa.contains("[FA-PATCH-SLOT]"), "fa must carry the patch-slot marker");
+        assert!(
+            fa.contains("[FA-PATCH-SLOT]"),
+            "fa must carry the patch-slot marker"
+        );
         assert!(fa.contains("80%"), "fa must say 80%");
         assert!(fa.contains("20%"), "fa must say 20%");
         assert!(en.contains("80%"));
@@ -2271,8 +2471,14 @@ mod tests {
             5_000_000
         );
         // Boost: 100% treasury. Settlement spread: 150 bps.
-        assert_eq!(featured_boost_split(2_000_000).treasury_delta_micros, 2_000_000);
-        assert_eq!(settlement_spread_split(10_000_000).treasury_delta_micros, 150_000);
+        assert_eq!(
+            featured_boost_split(2_000_000).treasury_delta_micros,
+            2_000_000
+        );
+        assert_eq!(
+            settlement_spread_split(10_000_000).treasury_delta_micros,
+            150_000
+        );
     }
 
     // ── 25. Human dollar formatting ──

@@ -88,20 +88,11 @@ impl CreatorDnaContract {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub enum DnaViolation {
     /// Proposing a card-gated/card-required path although a card-free alternative exists.
-    CardGatedApiAssumption {
-        snippet: String,
-        guidance: String,
-    },
+    CardGatedApiAssumption { snippet: String, guidance: String },
     /// A completion/health claim without run evidence — violates Aragon-4 zero flattery.
-    UnverifiedCompletionClaim {
-        snippet: String,
-        guidance: String,
-    },
+    UnverifiedCompletionClaim { snippet: String, guidance: String },
     /// A dead UI stub / marketing splash — violates the Astra first-frame rule.
-    UxFirstViolation {
-        snippet: String,
-        guidance: String,
-    },
+    UxFirstViolation { snippet: String, guidance: String },
 }
 
 impl DnaViolation {
@@ -272,7 +263,10 @@ mod tests {
             zero_card_zero_kyc_sovereignty: false,
             ..CreatorDnaContract::canonical()
         };
-        assert_eq!(bad.validate(), Err(DnaContractError::SovereigntyMustStayTrue));
+        assert_eq!(
+            bad.validate(),
+            Err(DnaContractError::SovereigntyMustStayTrue)
+        );
     }
 
     #[test]
@@ -281,7 +275,10 @@ mod tests {
             ux_priority_tier: 2,
             ..CreatorDnaContract::canonical()
         };
-        assert_eq!(bad.validate(), Err(DnaContractError::UxPriorityMustBeTierOne));
+        assert_eq!(
+            bad.validate(),
+            Err(DnaContractError::UxPriorityMustBeTierOne)
+        );
     }
 
     #[test]
@@ -334,7 +331,10 @@ mod tests {
         let clean = audit_against_creator_dna(
             "cargo test -p kian-ai → 12 green; clippy -D warnings → 0 warnings. RTL \u{635}\u{641}\u{62d}\u{647} \u{628}\u{627} dir=rtl \u{633}\u{62a} \u{634}\u{62f}.",
         );
-        assert!(clean.is_empty(), "clean verified text must not violate DNA: {clean:?}");
+        assert!(
+            clean.is_empty(),
+            "clean verified text must not violate DNA: {clean:?}"
+        );
     }
 
     #[test]

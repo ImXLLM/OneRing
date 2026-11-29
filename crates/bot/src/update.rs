@@ -64,7 +64,9 @@ impl BotUpdate {
         let username = from.get("username").and_then(Value::as_str);
         let text = msg.get("text").and_then(Value::as_str)?;
         let update_id = v.get("update_id").and_then(Value::as_i64).unwrap_or(0);
-        Some(Self::from_parts(update_id, chat_id, from_id, username, text))
+        Some(Self::from_parts(
+            update_id, chat_id, from_id, username, text,
+        ))
     }
 
     /// Command with a bot-name prefix (`/start@KiaBot`) → normalized to `start`.
@@ -141,7 +143,10 @@ mod tests {
     #[test]
     fn bot_suffix_is_normalized() {
         let u = BotUpdate::from_json(&update("/Balance@KiaBot")).expect("parses");
-        assert_eq!(u.normalized_command(Some("kiabot")).as_deref(), Some("balance"));
+        assert_eq!(
+            u.normalized_command(Some("kiabot")).as_deref(),
+            Some("balance")
+        );
         // host mismatch → addressed to another bot — None
         assert_eq!(u.normalized_command(Some("other")), None);
         // unknown bot name → the suffix is optimistically dropped
@@ -151,7 +156,9 @@ mod tests {
     #[test]
     fn non_message_and_hostile_shapes_fail_closed() {
         assert!(BotUpdate::from_json(&json!({ "update_id": 1 })).is_none());
-        assert!(BotUpdate::from_json(&json!({ "edited_message": { "chat": { "id": 1 } } })).is_none());
+        assert!(
+            BotUpdate::from_json(&json!({ "edited_message": { "chat": { "id": 1 } } })).is_none()
+        );
         // from without an id or a channel → reject
         let hostile = json!({
             "message": { "chat": { "id": 1 }, "from": { "id": -5 }, "text": "x" }
@@ -162,6 +169,9 @@ mod tests {
             "update_id": 3,
             "message": { "chat": { "id": 100 }, "from": { "id": 777 }, "photo": [{}] }
         });
-        assert!(BotUpdate::from_json(&photo).is_none(), "non-text must be ignored");
+        assert!(
+            BotUpdate::from_json(&photo).is_none(),
+            "non-text must be ignored"
+        );
     }
 }

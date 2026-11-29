@@ -68,7 +68,12 @@ pub struct HttpFailure {
 impl HttpFailure {
     /// The general constructor (crate-internal).
     pub(crate) fn new(status: u16, code: &str, message: impl Into<String>) -> Self {
-        Self { status, code: code.into(), message: message.into(), meta: None }
+        Self {
+            status,
+            code: code.into(),
+            message: message.into(),
+            meta: None,
+        }
     }
 
     /// Incomplete domain error — `Command completed without escrow state.`
@@ -86,13 +91,21 @@ impl HttpFailure {
     /// A REJECTED decision must not run settlement.
     #[must_use]
     pub fn internal_rejected_settlement() -> Self {
-        Self::new(500, "INTERNAL", "REJECTED decision must not execute a settlement.")
+        Self::new(
+            500,
+            "INTERNAL",
+            "REJECTED decision must not execute a settlement.",
+        )
     }
 
     /// The VACUUM INTO backup failed.
     #[must_use]
     pub fn backup_failed(detail: impl std::fmt::Display) -> Self {
-        Self::new(500, "BACKUP_FAILED", format!("VACUUM INTO failed — {detail}"))
+        Self::new(
+            500,
+            "BACKUP_FAILED",
+            format!("VACUUM INTO failed — {detail}"),
+        )
     }
 
     /// The reserved system prefix.
@@ -108,7 +121,11 @@ impl HttpFailure {
     /// Duplicate account (UNIQUE violation).
     #[must_use]
     pub fn duplicate_account(id: &str) -> Self {
-        Self::new(422, "DUPLICATE_ACCOUNT", format!("Account {id} already exists."))
+        Self::new(
+            422,
+            "DUPLICATE_ACCOUNT",
+            format!("Account {id} already exists."),
+        )
     }
 
     /// DB unavailable.
@@ -126,13 +143,21 @@ impl HttpFailure {
     /// Bot disabled — no `BOT_WEBHOOK_SECRET` (fail-closed Phase 5, like admin).
     #[must_use]
     pub fn bot_disabled() -> Self {
-        Self::new(503, "BOT_DISABLED", "Bot webhook is disabled — set BOT_WEBHOOK_SECRET.")
+        Self::new(
+            503,
+            "BOT_DISABLED",
+            "Bot webhook is disabled — set BOT_WEBHOOK_SECRET.",
+        )
     }
 
     /// The bot webhook secret token is wrong (`X-Telegram-Bot-Api-Secret-Token`).
     #[must_use]
     pub fn bot_unauthorized() -> Self {
-        Self::new(401, "BOT_UNAUTHORIZED", "Invalid X-Telegram-Bot-Api-Secret-Token.")
+        Self::new(
+            401,
+            "BOT_UNAUTHORIZED",
+            "Invalid X-Telegram-Bot-Api-Secret-Token.",
+        )
     }
 
     /// Server without `KIAN_BOT_TOKEN` — Telegram identity is fail-closed, never open (M3).
@@ -178,7 +203,11 @@ impl HttpFailure {
     /// Session token expired or unknown — re-authenticate via `/auth/telegram`.
     #[must_use]
     pub fn session_expired() -> Self {
-        Self::new(401, "SESSION_EXPIRED", "Session token is unknown or expired — re-authenticate.")
+        Self::new(
+            401,
+            "SESSION_EXPIRED",
+            "Session token is unknown or expired — re-authenticate.",
+        )
     }
 
     /// Escrow action only from the allowed side — the seller delivers, the buyer releases.
@@ -252,7 +281,10 @@ impl HttpFailure {
         Self::new(
             422,
             "CUSTODY_VIOLATION",
-            format!("Treasury custody policy refused the movement — {}.", detail.into()),
+            format!(
+                "Treasury custody policy refused the movement — {}.",
+                detail.into()
+            ),
         )
     }
 
@@ -279,7 +311,11 @@ impl HttpFailure {
     /// Backup only for file-backed SQLite.
     #[must_use]
     pub fn backup_unsupported() -> Self {
-        Self::new(503, "BACKUP_UNSUPPORTED", "Backups apply to file: (SQLite) databases only.")
+        Self::new(
+            503,
+            "BACKUP_UNSUPPORTED",
+            "Backups apply to file: (SQLite) databases only.",
+        )
     }
 
     /// Settings not implemented yet — an honest rejection beats a silent no-op.
@@ -295,7 +331,11 @@ impl HttpFailure {
     /// Staff role without a valid key.
     #[must_use]
     pub fn unauthorized_staff() -> Self {
-        Self::new(401, "UNAUTHORIZED", "Staff role requires a valid X-KIAN-Key.")
+        Self::new(
+            401,
+            "UNAUTHORIZED",
+            "Staff role requires a valid X-KIAN-Key.",
+        )
     }
 
     /// Public AI caller without initData.
@@ -331,7 +371,12 @@ impl HttpFailure {
     /// The LLM upstream failed — the upstream code is passed through verbatim.
     #[must_use]
     pub fn ai_upstream(code: impl Into<String>, message: impl Into<String>) -> Self {
-        Self { status: 502, code: code.into(), message: message.into(), meta: None }
+        Self {
+            status: 502,
+            code: code.into(),
+            message: message.into(),
+            meta: None,
+        }
     }
 
     /// The AI daily token cap is exhausted (Phase 6) — gated before every call.
@@ -472,7 +517,11 @@ impl HttpFailure {
     /// Missing X-KIAN-Key header.
     #[must_use]
     pub fn admin_key_required() -> Self {
-        Self::new(401, "ADMIN_KEY_REQUIRED", "Send the admin key in the X-KIAN-Key header.")
+        Self::new(
+            401,
+            "ADMIN_KEY_REQUIRED",
+            "Send the admin key in the X-KIAN-Key header.",
+        )
     }
 
     /// Wrong X-KIAN-Key header.
@@ -485,7 +534,10 @@ impl HttpFailure {
     #[must_use]
     pub fn invalid_request(issues: usize) -> Self {
         let mut meta = Meta::new();
-        meta.insert("issues".into(), MetaValue::Int(i64::try_from(issues).unwrap_or(i64::MAX)));
+        meta.insert(
+            "issues".into(),
+            MetaValue::Int(i64::try_from(issues).unwrap_or(i64::MAX)),
+        );
         Self {
             status: 400,
             code: "INVALID_REQUEST".into(),
@@ -497,7 +549,9 @@ impl HttpFailure {
     /// Convert to the wire body.
     #[must_use]
     pub fn to_envelope(&self) -> ErrorEnvelope {
-        ErrorEnvelope { error: self.to_api_error() }
+        ErrorEnvelope {
+            error: self.to_api_error(),
+        }
     }
 
     /// Convert to `ApiError`.
@@ -548,7 +602,11 @@ impl DomainFailure {
         let api = if meta.is_empty() {
             ApiError::new(self.error.code.to_string(), self.error.message.clone())
         } else {
-            ApiError::with_meta(self.error.code.to_string(), self.error.message.clone(), meta)
+            ApiError::with_meta(
+                self.error.code.to_string(),
+                self.error.message.clone(),
+                meta,
+            )
         };
         ErrorEnvelope { error: api }
     }

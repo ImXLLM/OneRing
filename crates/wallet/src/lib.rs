@@ -119,7 +119,9 @@ impl Chain {
             Self::Trx => "\u{62a}\u{631}\u{648}\u{646}",
             Self::Sol => "\u{633}\u{648}\u{644}\u{627}\u{646}\u{627}",
             Self::Ton => "\u{62a}\u{648}\u{646}",
-            Self::Bsc => "\u{628}\u{627}\u{6cc}\u{646}\u{646}\u{633} \u{627}\u{633}\u{645}\u{627}\u{631}\u{62a} \u{686}\u{6cc}\u{646}",
+            Self::Bsc => {
+                "\u{628}\u{627}\u{6cc}\u{646}\u{646}\u{633} \u{627}\u{633}\u{645}\u{627}\u{631}\u{62a} \u{686}\u{6cc}\u{646}"
+            }
         }
     }
 
@@ -635,7 +637,10 @@ mod tests {
             validate_sol("Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8Benw0YB").is_err(),
             "\u{6a9}\u{627}\u{631}\u{627}\u{6a9}\u{62a}\u{631} '0' \u{628}\u{6cc}\u{631}\u{648}\u{646} \u{627}\u{644}\u{641}\u{628}\u{627}"
         );
-        assert!(validate_sol("0OIl").is_err(), "\u{6a9}\u{627}\u{631}\u{627}\u{6a9}\u{62a}\u{631} \u{628}\u{6cc}\u{631}\u{648}\u{646} \u{627}\u{644}\u{641}\u{628}\u{627}");
+        assert!(
+            validate_sol("0OIl").is_err(),
+            "\u{6a9}\u{627}\u{631}\u{627}\u{6a9}\u{62a}\u{631} \u{628}\u{6cc}\u{631}\u{648}\u{646} \u{627}\u{644}\u{641}\u{628}\u{627}"
+        );
         // 45 characters → 33 bytes — not 32 (a leading '1' prefix brings a zero byte)
         let too_long = format!("1{USDT_SPL}");
         assert!(validate_sol(&too_long).is_err());
@@ -646,7 +651,10 @@ mod tests {
 
     #[test]
     fn bsc_rejects_bad_case_and_junk() {
-        assert!(validate_bsc(USDT_BEP20).is_ok(), "\u{641}\u{631}\u{645} \u{6a9}\u{627}\u{646}\u{648}\u{646}\u{6cc}\u{6a9} \u{628}\u{627}\u{6cc}\u{62f} \u{628}\u{62e}\u{648}\u{627}\u{646}\u{62f}");
+        assert!(
+            validate_bsc(USDT_BEP20).is_ok(),
+            "\u{641}\u{631}\u{645} \u{6a9}\u{627}\u{646}\u{648}\u{646}\u{6cc}\u{6a9} \u{628}\u{627}\u{6cc}\u{62f} \u{628}\u{62e}\u{648}\u{627}\u{646}\u{62f}"
+        );
         assert!(
             validate_bsc("55d398326f99059ff775485246999027b3197955").is_ok(),
             "\u{647}\u{645}\u{647}‌\u{6a9}\u{648}\u{686}\u{6a9} \u{628}\u{62f}\u{648}\u{646} 0x"
@@ -682,7 +690,10 @@ mod tests {
         assert_eq!(parse_usdt("1").unwrap(), 1_000_000);
         assert_eq!(parse_usdt("0.5").unwrap(), 500_000);
         assert_eq!(parse_usdt("1.234567").unwrap(), 1_234_567);
-        assert!(parse_usdt("0.1234567").is_err(), "\u{628}\u{6cc}\u{634} \u{627}\u{632} \u{6f6} \u{631}\u{642}\u{645} \u{627}\u{639}\u{634}\u{627}\u{631}");
+        assert!(
+            parse_usdt("0.1234567").is_err(),
+            "\u{628}\u{6cc}\u{634} \u{627}\u{632} \u{6f6} \u{631}\u{642}\u{645} \u{627}\u{639}\u{634}\u{627}\u{631}"
+        );
         assert!(parse_usdt("0").is_err());
         assert!(parse_usdt("-1").is_err());
         assert!(parse_usdt("").is_err());

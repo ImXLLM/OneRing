@@ -7,8 +7,8 @@
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use kian_db::V3Store;
-use kian_server::{build_router, AppState, ServerConfig};
-use serde_json::{json, Value};
+use kian_server::{AppState, ServerConfig, build_router};
+use serde_json::{Value, json};
 use tower::ServiceExt;
 
 const KEY: &str = "kian-admin-key-0123456789";
@@ -22,7 +22,10 @@ async fn router_with_key(admin_key: Option<&str>) -> axum::Router {
     config.admin_key = admin_key.map(str::to_owned);
     // M3 Telegram identity — disabled in the M2 tests; M4 AI slot off
     config.bot_token = None;
-    config.cors_origins = vec!["http://localhost:3000".into(), "http://127.0.0.1:3000".into()];
+    config.cors_origins = vec![
+        "http://localhost:3000".into(),
+        "http://127.0.0.1:3000".into(),
+    ];
     config.rate_limit = 120;
     config.backup_dir = "data/backups".into();
     config.keep_backups = 3;
@@ -49,9 +52,14 @@ async fn call(
         .await
         .unwrap();
     let status = response.status();
-    let bytes = axum::body::to_bytes(response.into_body(), 1_048_576).await.unwrap();
-    let json: Value =
-        if bytes.is_empty() { Value::Null } else { serde_json::from_slice(&bytes).unwrap_or(Value::Null) };
+    let bytes = axum::body::to_bytes(response.into_body(), 1_048_576)
+        .await
+        .unwrap();
+    let json: Value = if bytes.is_empty() {
+        Value::Null
+    } else {
+        serde_json::from_slice(&bytes).unwrap_or(Value::Null)
+    };
     (status, json)
 }
 
@@ -66,11 +74,19 @@ async fn call_empty(
         Some(k) => req.header("x-kian-key", k),
         None => req,
     };
-    let response = router.oneshot(req.body(Body::empty()).unwrap()).await.unwrap();
+    let response = router
+        .oneshot(req.body(Body::empty()).unwrap())
+        .await
+        .unwrap();
     let status = response.status();
-    let bytes = axum::body::to_bytes(response.into_body(), 1_048_576).await.unwrap();
-    let json: Value =
-        if bytes.is_empty() { Value::Null } else { serde_json::from_slice(&bytes).unwrap_or(Value::Null) };
+    let bytes = axum::body::to_bytes(response.into_body(), 1_048_576)
+        .await
+        .unwrap();
+    let json: Value = if bytes.is_empty() {
+        Value::Null
+    } else {
+        serde_json::from_slice(&bytes).unwrap_or(Value::Null)
+    };
     (status, json)
 }
 
@@ -79,8 +95,13 @@ async fn call_empty(
 #[tokio::test]
 async fn admin_guard_fail_closed_over_the_wire() {
     // server without a key → 503 always (never open)
-    let (status, body) =
-        call_empty(router_with_key(None).await, "POST", "/api/v1/wallet/mint", None).await;
+    let (status, body) = call_empty(
+        router_with_key(None).await,
+        "POST",
+        "/api/v1/wallet/mint",
+        None,
+    )
+    .await;
     assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
     assert_eq!(body["error"]["code"], "ADMIN_DISABLED");
 
@@ -90,8 +111,13 @@ async fn admin_guard_fail_closed_over_the_wire() {
     assert_eq!(status, StatusCode::UNAUTHORIZED);
     assert_eq!(body["error"]["code"], "ADMIN_KEY_REQUIRED");
     // wrong header → 401
-    let (status, body) =
-        call_empty(router.clone(), "POST", "/api/v1/wallet/mint", Some("wrong-key-0123456")).await;
+    let (status, body) = call_empty(
+        router.clone(),
+        "POST",
+        "/api/v1/wallet/mint",
+        Some("wrong-key-0123456"),
+    )
+    .await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
     assert_eq!(body["error"]["code"], "INVALID_ADMIN_KEY");
     // unknown path → 404 additive-only envelope
@@ -150,30 +176,67 @@ async fn full_escrow_lifecycle_with_charter_tax_split() {
     assert_eq!(escrow["escrow"]["status"], "CREATED");
 
     // fund → deliver → release
-    let (status, funded) = call_empty(router.clone(), "POST", "/api/v1/escrows/e1/fund", Some(KEY)).await;
+    let (status, funded) =
+        call_empty(router.clone(), "POST", "/api/v1/escrows/e1/fund", Some(KEY)).await;
     assert_eq!(status, StatusCode::OK, "fund body: {funded}");
     assert_eq!(funded["escrow"]["status"], "FUNDED");
-    let buyer_locked = call_empty(router.clone(), "GET", "/api/v1/accounts/user:kia/balance", Some(KEY)).await;
-    assert_eq!(buyer_locked.1["balance"], 600, "funding: 1000 − 400 locked in escrow");
+    let buyer_locked = call_empty(
+        router.clone(),
+        "GET",
+        "/api/v1/accounts/user:kia/balance",
+        Some(KEY),
+    )
+    .await;
+    assert_eq!(
+        buyer_locked.1["balance"], 600,
+        "funding: 1000 − 400 locked in escrow"
+    );
 
-    let (status, delivered) = call_empty(router.clone(), "POST", "/api/v1/escrows/e1/deliver", Some(KEY)).await;
+    let (status, delivered) = call_empty(
+        router.clone(),
+        "POST",
+        "/api/v1/escrows/e1/deliver",
+        Some(KEY),
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(delivered["escrow"]["status"], "DELIVERED");
 
-    let (status, released) = call_empty(router.clone(), "POST", "/api/v1/escrows/e1/release", Some(KEY)).await;
+    let (status, released) = call_empty(
+        router.clone(),
+        "POST",
+        "/api/v1/escrows/e1/release",
+        Some(KEY),
+    )
+    .await;
     assert_eq!(status, StatusCode::OK, "release body: {released}");
     assert_eq!(released["escrow"]["status"], "RELEASED");
 
     // Article 8 — settlement: seller net (90%) + treasury tax 10%
-    let (_, seller) = call_empty(router.clone(), "GET", "/api/v1/accounts/user:ada/balance", Some(KEY)).await;
+    let (_, seller) = call_empty(
+        router.clone(),
+        "GET",
+        "/api/v1/accounts/user:ada/balance",
+        Some(KEY),
+    )
+    .await;
     assert_eq!(seller["balance"], 360);
-    let (_, treasury) =
-        call_empty(router.clone(), "GET", "/api/v1/accounts/treasury:nation/balance", Some(KEY)).await;
+    let (_, treasury) = call_empty(
+        router.clone(),
+        "GET",
+        "/api/v1/accounts/treasury:nation/balance",
+        Some(KEY),
+    )
+    .await;
     assert_eq!(treasury["balance"], 40);
 
     // economy transparency — the trial balance must remain inviolate
     let (status, economy) = call_empty(router.clone(), "GET", "/api/v1/economy", None).await;
-    assert_eq!(status, StatusCode::OK, "economy is public and keyless (article 6)");
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "economy is public and keyless (article 6)"
+    );
     assert_eq!(economy["balanced"], true);
     assert_eq!(economy["circulatingSupply"], 1000);
 }
@@ -183,8 +246,22 @@ async fn full_escrow_lifecycle_with_charter_tax_split() {
 #[tokio::test]
 async fn invalid_transition_is_422() {
     let router = router_with_key(Some(KEY)).await;
-    call(router.clone(), "POST", "/api/v1/accounts", Some(KEY), json!({"id": "user:kia"})).await;
-    call(router.clone(), "POST", "/api/v1/accounts", Some(KEY), json!({"id": "user:ada"})).await;
+    call(
+        router.clone(),
+        "POST",
+        "/api/v1/accounts",
+        Some(KEY),
+        json!({"id": "user:kia"}),
+    )
+    .await;
+    call(
+        router.clone(),
+        "POST",
+        "/api/v1/accounts",
+        Some(KEY),
+        json!({"id": "user:ada"}),
+    )
+    .await;
     call(
         router.clone(),
         "POST",
@@ -203,7 +280,13 @@ async fn invalid_transition_is_422() {
     .await;
 
     // release before funding — a state machine violation
-    let (status, body) = call_empty(router.clone(), "POST", "/api/v1/escrows/e2/release", Some(KEY)).await;
+    let (status, body) = call_empty(
+        router.clone(),
+        "POST",
+        "/api/v1/escrows/e2/release",
+        Some(KEY),
+    )
+    .await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(body["error"]["code"], "INVALID_TRANSITION");
 }
@@ -213,8 +296,22 @@ async fn invalid_transition_is_422() {
 #[tokio::test]
 async fn idempotent_fund_replays_without_double_money() {
     let router = router_with_key(Some(KEY)).await;
-    call(router.clone(), "POST", "/api/v1/accounts", Some(KEY), json!({"id": "user:kia"})).await;
-    call(router.clone(), "POST", "/api/v1/accounts", Some(KEY), json!({"id": "user:ada"})).await;
+    call(
+        router.clone(),
+        "POST",
+        "/api/v1/accounts",
+        Some(KEY),
+        json!({"id": "user:kia"}),
+    )
+    .await;
+    call(
+        router.clone(),
+        "POST",
+        "/api/v1/accounts",
+        Some(KEY),
+        json!({"id": "user:ada"}),
+    )
+    .await;
     call(
         router.clone(),
         "POST",
@@ -253,7 +350,13 @@ async fn idempotent_fund_replays_without_double_money() {
     // same transaction — a replay returns exactly the same result
     assert_eq!(r1["txId"], r2["txId"]);
     assert_eq!(r2["replayed"], true);
-    let (_, buyer) = call_empty(router.clone(), "GET", "/api/v1/accounts/user:kia/balance", Some(KEY)).await;
+    let (_, buyer) = call_empty(
+        router.clone(),
+        "GET",
+        "/api/v1/accounts/user:kia/balance",
+        Some(KEY),
+    )
+    .await;
     assert_eq!(buyer["balance"], 40, "fund twice = one 60 deduction");
 }
 
@@ -262,8 +365,13 @@ async fn idempotent_fund_replays_without_double_money() {
 #[tokio::test]
 async fn injection_attempt_on_status_filter_is_400() {
     let router = router_with_key(Some(KEY)).await;
-    let (status, body) =
-        call_empty(router, "GET", "/api/v1/escrows?status=%27%20OR%201%3D1%20--", Some(KEY)).await;
+    let (status, body) = call_empty(
+        router,
+        "GET",
+        "/api/v1/escrows?status=%27%20OR%201%3D1%20--",
+        Some(KEY),
+    )
+    .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(body["error"]["code"], "INVALID_REQUEST");
 }
@@ -300,14 +408,23 @@ async fn cors_preflight_only_for_allowed_origins() {
             .uri("/api/v1/health")
             .header("origin", origin)
             .header("access-control-request-method", "POST")
-            .header("access-control-request-headers", "authorization,content-type")
+            .header(
+                "access-control-request-headers",
+                "authorization,content-type",
+            )
             .body(Body::empty())
             .unwrap();
         router.clone().oneshot(req)
     };
 
-    let res = preflight(router.clone(), "http://127.0.0.1:3000").await.unwrap();
-    assert_eq!(res.status(), StatusCode::OK, "allowed origin preflight must pass");
+    let res = preflight(router.clone(), "http://127.0.0.1:3000")
+        .await
+        .unwrap();
+    assert_eq!(
+        res.status(),
+        StatusCode::OK,
+        "allowed origin preflight must pass"
+    );
     let acao = res
         .headers()
         .get("access-control-allow-origin")
@@ -318,5 +435,8 @@ async fn cors_preflight_only_for_allowed_origins() {
 
     let res = preflight(router, "http://evil.example.com").await.unwrap();
     let acao = res.headers().get("access-control-allow-origin");
-    assert!(acao.is_none(), "unknown origin must not receive ACAO header");
+    assert!(
+        acao.is_none(),
+        "unknown origin must not receive ACAO header"
+    );
 }

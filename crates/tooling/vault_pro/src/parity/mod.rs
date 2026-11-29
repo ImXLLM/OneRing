@@ -17,16 +17,16 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use axum::body::Body;
-use axum::http::{header, Request, StatusCode};
 use axum::Router;
+use axum::body::Body;
+use axum::http::{Request, StatusCode, header};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tower::ServiceExt;
 
 use dropagentx_db::V3Store;
-use dropagentx_server::{build_router, AppState, ServerConfig};
+use dropagentx_server::{AppState, ServerConfig, build_router};
 
 /// Scenarios' admin key (>= 16 characters — the fail-closed rule).
 pub const PARITY_KEY: &str = "parity-admin-key-0123456789";
@@ -35,7 +35,7 @@ pub const PARITY_SECRET: &str = "parity-webhook-secret-0123456";
 
 pub mod scenarios;
 
-pub use scenarios::{scenarios, DbExpect, Scenario, Step};
+pub use scenarios::{DbExpect, Scenario, Step, scenarios};
 
 /// One database state read after a scenario — holder of raw SQL values.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -182,7 +182,10 @@ pub fn normalize_value(v: &Value) -> Value {
             Value::String("<TS>".into())
         }
         Value::String(s) if uuid_pattern().is_some_and(|re| re.is_match(s)) => {
-            let prefix = s.split(':').next().map_or(String::new(), |p| format!("{p}:"));
+            let prefix = s
+                .split(':')
+                .next()
+                .map_or(String::new(), |p| format!("{p}:"));
             Value::String(format!("{prefix}<UUID>"))
         }
         other => other.clone(),
@@ -220,7 +223,10 @@ pub struct BootCfg {
 
 impl Default for BootCfg {
     fn default() -> Self {
-        Self { bot_secret: false, rate_limit: 120 }
+        Self {
+            bot_secret: false,
+            rate_limit: 120,
+        }
     }
 }
 
@@ -234,7 +240,11 @@ pub async fn boot(cfg: &BootCfg, database_url: &str) -> anyhow::Result<(Router, 
         database_url: database_url.into(),
         static_dir: None,
         rate_limit: cfg.rate_limit,
-        bot_webhook_secret: if cfg.bot_secret { Some(PARITY_SECRET.into()) } else { None },
+        bot_webhook_secret: if cfg.bot_secret {
+            Some(PARITY_SECRET.into())
+        } else {
+            None
+        },
         bot_admin_ids: if cfg.bot_secret { vec![42] } else { Vec::new() },
         ..ServerConfig::default()
     };
@@ -255,7 +265,9 @@ pub async fn send_step(
 ) -> anyhow::Result<(StatusCode, String, Vec<u8>)> {
     // scenario paths are relative to /api/v1 — the same habit as Fastify's app.inject
     let full_path = format!("/api/v1{}", step.path);
-    let mut builder = Request::builder().method(step.method).uri(full_path.as_str());
+    let mut builder = Request::builder()
+        .method(step.method)
+        .uri(full_path.as_str());
     if step.admin {
         builder = builder.header("x-kia-key", PARITY_KEY);
     }
@@ -265,7 +277,10 @@ pub async fn send_step(
     if step.body.is_some() {
         builder = builder.header(header::CONTENT_TYPE, "application/json");
     }
-    let payload = step.body.as_ref().map_or_else(String::new, ToString::to_string);
+    let payload = step
+        .body
+        .as_ref()
+        .map_or_else(String::new, ToString::to_string);
     let req = builder.body(Body::from(payload))?;
     let res = router.clone().oneshot(req).await?;
     let status = res.status();
@@ -308,11 +323,15 @@ pub async fn db_snapshot(pool: &sqlx::SqlitePool, expect: &DbExpect) -> anyhow::
         actual.treasury = Some(row.get::<i64, _>("s"));
     }
     if expect.tx_count.is_some() {
-        let row = sqlx::query(r#"SELECT COUNT(*) AS n FROM "Tx""#).fetch_one(pool).await?;
+        let row = sqlx::query(r#"SELECT COUNT(*) AS n FROM "Tx""#)
+            .fetch_one(pool)
+            .await?;
         actual.tx_count = Some(row.get::<i64, _>("n"));
     }
     if expect.outbox_count.is_some() {
-        let row = sqlx::query(r#"SELECT COUNT(*) AS n FROM "OutboxEvent""#).fetch_one(pool).await?;
+        let row = sqlx::query(r#"SELECT COUNT(*) AS n FROM "OutboxEvent""#)
+            .fetch_one(pool)
+            .await?;
         actual.outbox_count = Some(row.get::<i64, _>("n"));
     }
     for id in expect.escrow_status.keys() {
@@ -321,7 +340,9 @@ pub async fn db_snapshot(pool: &sqlx::SqlitePool, expect: &DbExpect) -> anyhow::
             .fetch_optional(pool)
             .await?;
         if let Some(r) = row {
-            actual.escrow_status.insert(format!("escrow:{id}"), r.get::<String, _>("status"));
+            actual
+                .escrow_status
+                .insert(format!("escrow:{id}"), r.get::<String, _>("status"));
         }
     }
     Ok(actual)
@@ -363,7 +384,10 @@ pub fn compare(result: &ScenarioResult, golden: &Golden) -> ScenarioCheck {
         diffs.push(format!("status {} ≠ {}", result.status, golden.status));
     }
     if result.content_type != golden.content_type {
-        diffs.push(format!("content-type {:?} ≠ {:?}", result.content_type, golden.content_type));
+        diffs.push(format!(
+            "content-type {:?} ≠ {:?}",
+            result.content_type, golden.content_type
+        ));
     }
     if result.body != golden.body.as_bytes() {
         let first_diff = result
@@ -383,7 +407,11 @@ pub fn compare(result: &ScenarioResult, golden: &Golden) -> ScenarioCheck {
     if golden_db != actual_db {
         diffs.push(format!("db state {actual_db} ≠ {golden_db}"));
     }
-    ScenarioCheck { name: result.name.clone(), ok: diffs.is_empty(), diffs }
+    ScenarioCheck {
+        name: result.name.clone(),
+        ok: diffs.is_empty(),
+        diffs,
+    }
 }
 
 /// Default golden folder — `crates/tooling/tests/golden`.
@@ -465,7 +493,10 @@ pub async fn record_all(database_url_factory: impl Fn(usize) -> String) -> anyho
             body: String::from_utf8(result.body.clone())?,
             db: result.db.clone(),
         };
-        std::fs::write(golden_path(&dir, scenario.name), serde_json::to_vec_pretty(&golden)?)?;
+        std::fs::write(
+            golden_path(&dir, scenario.name),
+            serde_json::to_vec_pretty(&golden)?,
+        )?;
         count += 1;
     }
     Ok(count)

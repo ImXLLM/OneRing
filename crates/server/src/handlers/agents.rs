@@ -7,12 +7,12 @@
 //! Boot: [`seed_agents`] — 7 roles from `kian_agents::ROLES`; the seed writes only on first run
 //! and never overwrites admin status.
 
+use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::HeaderMap;
-use axum::Json;
 use std::sync::Arc;
 
-use kian_agents::mcp::{tool_def, validate_args, TOOLS};
+use kian_agents::mcp::{TOOLS, tool_def, validate_args};
 use kian_agents::roles::{role_of, seed_agents as role_seed};
 use kian_contracts::{
     A2aInboxResponse, A2aMessageView, A2aSendRequest, AgentCardProvider, AgentCardResponse,
@@ -63,7 +63,18 @@ pub async fn agent_card(State(state): State<Arc<AppState>>) -> ApiResult<Json<Ag
             tags: vec![s.kind],
         })
         .collect();
-    let base = format!("http://{}:{}/api/v1", state.config.host, state.config.port);
+    // Seal v5 — honor KIAN_PUBLIC_URL/PUBLIC_BASE_URL when set; the bind-host
+    // fallback never advertises 0.0.0.0 (unreachable) — it falls back to 127.0.0.1.
+    let base = if state.config.public_url.is_empty() {
+        let display_host = if state.config.host.is_empty() || state.config.host == "0.0.0.0" {
+            "127.0.0.1"
+        } else {
+            state.config.host.as_str()
+        };
+        format!("http://{display_host}:{}/api/v1", state.config.port)
+    } else {
+        format!("{}/api/v1", state.config.public_url.trim_end_matches('/'))
+    };
     Ok(Json(AgentCardResponse {
         name: "KIAN Kernel".into(),
         description: "Money kernel + Hermes brain — the KIAN ecosystem brain".into(),
@@ -71,7 +82,10 @@ pub async fn agent_card(State(state): State<Arc<AppState>>) -> ApiResult<Json<Ag
         version: crate::VERSION.to_owned(),
         // honest protocol version — Kian’s own implementation of the A2A concept
         protocol_version: kian_agents::card::PROTOCOL_VERSION.to_owned(),
-        provider: AgentCardProvider { organization: "KiaAgentX".into(), url: base },
+        provider: AgentCardProvider {
+            organization: "KiaAgentX".into(),
+            url: base,
+        },
         skills,
     }))
 }
@@ -146,7 +160,11 @@ pub async fn a2a_send(
         body: req.body,
         created_at: None,
     };
-    state.store.insert_a2a_message(&row).await.map_err(ApiFailure::from)?;
+    state
+        .store
+        .insert_a2a_message(&row)
+        .await
+        .map_err(ApiFailure::from)?;
     Ok(Json(A2aMessageView {
         id: safe_wire_id(row.id.clone(), "a2a"),
         from_agent: row.from_agent,
@@ -174,7 +192,11 @@ pub async fn a2a_inbox(
     if role_of(&agent_id).is_none() {
         return Err(HttpFailure::agent_not_found(&agent_id).into());
     }
-    let rows = state.store.list_a2a_inbox(&agent_id, 50).await.map_err(ApiFailure::from)?;
+    let rows = state
+        .store
+        .list_a2a_inbox(&agent_id, 50)
+        .await
+        .map_err(ApiFailure::from)?;
     Ok(Json(A2aInboxResponse {
         items: rows
             .into_iter()
@@ -196,15 +218,17 @@ pub async fn a2a_inbox(
 /// None — always 200 (code-fixed allowlist).
 pub async fn mcp_tools(State(state): State<Arc<AppState>>) -> ApiResult<Json<Vec<McpToolView>>> {
     let _ = &state;
-    Ok(Json(TOOLS
-        .iter()
-        .map(|t| McpToolView {
-            name: t.name.to_owned(),
-            description: t.description.to_owned(),
-            args: t.args.iter().map(|s| (*s).to_owned()).collect(),
-            admin_only: t.admin_only,
-        })
-        .collect()))
+    Ok(Json(
+        TOOLS
+            .iter()
+            .map(|t| McpToolView {
+                name: t.name.to_owned(),
+                description: t.description.to_owned(),
+                args: t.args.iter().map(|s| (*s).to_owned()).collect(),
+                admin_only: t.admin_only,
+            })
+            .collect(),
+    ))
 }
 
 /// `POST /mcp/invoke` — admin; allowlisted tools only, with full arguments.
@@ -218,23 +242,38 @@ pub async fn mcp_invoke(
 ) -> ApiResult<Json<McpInvokeResponse>> {
     require_admin(&headers, state.config.admin_key.as_deref())?;
     let req: McpInvokeRequest = crate::handlers::parse_body(&bytes)?;
-    let tool = tool_def(req.tool.get()).ok_or_else(|| HttpFailure::mcp_tool_not_found(req.tool.get()))?;
+    let tool =
+        tool_def(req.tool.get()).ok_or_else(|| HttpFailure::mcp_tool_not_found(req.tool.get()))?;
     if let Some(detail) = validate_args(tool, &req.arguments) {
         return Err(HttpFailure::mcp_invalid_args(tool.name, detail).into());
     }
-    let arg = |k: &str| req.arguments.get(k).and_then(|v| v.as_str()).map(str::to_owned);
+    let arg = |k: &str| {
+        req.arguments
+            .get(k)
+            .and_then(|v| v.as_str())
+            .map(str::to_owned)
+    };
     let limit_arg = |k: &str| {
         req.arguments
             .get(k)
             .and_then(serde_json::Value::as_i64)
-            .or_else(|| req.arguments.get(k).and_then(|v| v.as_str()).and_then(|s| s.parse().ok()))
+            .or_else(|| {
+                req.arguments
+                    .get(k)
+                    .and_then(|v| v.as_str())
+                    .and_then(|s| s.parse().ok())
+            })
             .unwrap_or(20)
             .clamp(1, 100)
     };
 
     let result = match tool.name {
         "kernel.economy" => {
-            let s = state.store.economy_summary().await.map_err(ApiFailure::from)?;
+            let s = state
+                .store
+                .economy_summary()
+                .await
+                .map_err(ApiFailure::from)?;
             serde_json::json!({
                 "circulatingSupply": s.circulating_supply,
                 "treasuryBalance": s.treasury_balance,
@@ -244,7 +283,11 @@ pub async fn mcp_invoke(
         }
         "kernel.health" => {
             // does the ledger answer? — the same deep liveness as health
-            state.store.economy_summary().await.map_err(ApiFailure::from)?;
+            state
+                .store
+                .economy_summary()
+                .await
+                .map_err(ApiFailure::from)?;
             serde_json::json!({ "status": "ok", "service": "kian-server" })
         }
         "market.products" => {
@@ -265,7 +308,11 @@ pub async fn mcp_invoke(
         }
         "escrow.get" => {
             let id = arg("id").unwrap_or_default();
-            let e = state.store.get_escrow(&id).await.map_err(ApiFailure::from)?;
+            let e = state
+                .store
+                .get_escrow(&id)
+                .await
+                .map_err(ApiFailure::from)?;
             match e {
                 Some(e) => serde_json::json!({
                     "id": e.id,
@@ -279,14 +326,22 @@ pub async fn mcp_invoke(
         }
         "kb.search" => {
             let q = arg("q").unwrap_or_default();
-            let rows = state.store.search_kb(&q, 5).await.map_err(ApiFailure::from)?;
+            let rows = state
+                .store
+                .search_kb(&q, 5)
+                .await
+                .map_err(ApiFailure::from)?;
             serde_json::json!(rows
                 .into_iter()
                 .map(|(id, title, body)| serde_json::json!({"id": id, "title": title, "body": body}))
                 .collect::<Vec<_>>())
         }
         "audit.tail" => {
-            let rows = state.store.list_audit(limit_arg("limit")).await.map_err(ApiFailure::from)?;
+            let rows = state
+                .store
+                .list_audit(limit_arg("limit"))
+                .await
+                .map_err(ApiFailure::from)?;
             serde_json::json!(rows
                 .into_iter()
                 .map(|r| serde_json::json!({"id": r.id, "actor": r.actor, "action": r.action, "at": r.at}))
@@ -294,7 +349,11 @@ pub async fn mcp_invoke(
         }
         "wallet.balance_of" => {
             let account = arg("account_id").unwrap_or_default();
-            let b = state.store.balance_of(&account).await.map_err(ApiFailure::from)?;
+            let b = state
+                .store
+                .balance_of(&account)
+                .await
+                .map_err(ApiFailure::from)?;
             serde_json::json!({ "account": account, "balanceDin": b.unwrap_or(0) })
         }
         "deposits.list" => {
@@ -311,7 +370,10 @@ pub async fn mcp_invoke(
         }
         other => return Err(HttpFailure::mcp_tool_not_found(other).into()),
     };
-    Ok(Json(McpInvokeResponse { tool: tool.name.to_owned(), result }))
+    Ok(Json(McpInvokeResponse {
+        tool: tool.name.to_owned(),
+        result,
+    }))
 }
 
 #[cfg(test)]
@@ -349,7 +411,12 @@ mod tests {
     async fn fleet_is_public_and_honest() {
         let app = app().await;
         let res = app
-            .oneshot(axum::http::Request::builder().uri("/api/v1/agents/fleet").body(Body::empty()).unwrap())
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/v1/agents/fleet")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
             .await
             .unwrap();
         assert_eq!(res.status(), 200);
@@ -359,16 +426,31 @@ mod tests {
         assert_eq!(body["mcpTools"].as_array().unwrap().len(), 8);
         // fleet 7/7 active (strategic-5repos treasury): brain + five specialists + the
         // verification handler — database ordering is alphabetical
-        let orch = agents.iter().find(|a| a["role"] == "orchestrator").expect("orchestrator");
+        let orch = agents
+            .iter()
+            .find(|a| a["role"] == "orchestrator")
+            .expect("orchestrator");
         assert_eq!(orch["status"], "active");
-        let merchant = agents.iter().find(|a| a["role"] == "merchant").expect("merchant");
+        let merchant = agents
+            .iter()
+            .find(|a| a["role"] == "merchant")
+            .expect("merchant");
         assert_eq!(merchant["status"], "active");
-        let guardian = agents.iter().find(|a| a["role"] == "guardian").expect("guardian");
-        assert_eq!(guardian["status"], "active", "guardian active with the security handler");
+        let guardian = agents
+            .iter()
+            .find(|a| a["role"] == "guardian")
+            .expect("guardian");
+        assert_eq!(
+            guardian["status"], "active",
+            "guardian active with the security handler"
+        );
         let active_count = agents.iter().filter(|a| a["status"] == "active").count();
         assert_eq!(active_count, 7, "fleet 7/7 active");
         let wire = body.to_string().to_lowercase();
-        assert!(!wire.contains("test-admin-key"), "fleet must never leak the admin key");
+        assert!(
+            !wire.contains("test-admin-key"),
+            "fleet must never leak the admin key"
+        );
     }
 
     /// A2A card at the standard well-known path — public, no key.
@@ -394,7 +476,8 @@ mod tests {
     #[tokio::test]
     async fn a2a_is_admin_only_with_agent_guard() {
         let app = app().await;
-        let payload = r#"{"from":"agent:orchestrator","to":"agent:support","kind":"handoff","body":"Hello"}"#;
+        let payload =
+            r#"{"from":"agent:orchestrator","to":"agent:support","kind":"handoff","body":"Hello"}"#;
 
         // without a key
         let res = app
@@ -505,7 +588,10 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(res.status(), 422);
-        assert_eq!(body_json(res).await["error"]["code"], "MCP_INVALID_ARGUMENTS");
+        assert_eq!(
+            body_json(res).await["error"]["code"],
+            "MCP_INVALID_ARGUMENTS"
+        );
 
         // public read with a key
         let res = app

@@ -70,8 +70,7 @@ impl ModelClient for HttpModelClient {
             // status code only — the upstream body may contain user content
             return Err(format!("upstream status {status}"));
         }
-        let json: serde_json::Value =
-            resp.json().await.map_err(|e| format!("body parse: {e}"))?;
+        let json: serde_json::Value = resp.json().await.map_err(|e| format!("body parse: {e}"))?;
         let content = json
             .pointer("/choices/0/message/content")
             .and_then(serde_json::Value::as_str)
@@ -91,7 +90,6 @@ impl ModelClient for HttpModelClient {
         })
     }
 }
-
 
 /// Always-rejecting client — when the HTTP client failed to boot; the gateway honestly reports Disabled.
 #[derive(Debug, Default)]
@@ -116,13 +114,19 @@ impl ScriptedClient {
     /// Build with the response queue in order.
     #[must_use]
     pub fn new(script: Vec<Result<CompletionPacket, String>>) -> Self {
-        Self { script: Mutex::new(script.into()), calls: Mutex::new(Vec::new()) }
+        Self {
+            script: Mutex::new(script.into()),
+            calls: Mutex::new(Vec::new()),
+        }
     }
 
     /// Slot names called so far — to prove the fallback order.
     #[must_use]
     pub fn called_slots(&self) -> Vec<String> {
-        self.calls.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
+        self.calls
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
     }
 }
 
@@ -179,7 +183,10 @@ mod tests {
                 head.contains("http-referer: https://kian.app"),
                 "HTTP-Referer must be sent: {head}"
             );
-            assert!(head.contains("x-title: kian studio"), "X-Title must be sent: {head}");
+            assert!(
+                head.contains("x-title: kian studio"),
+                "X-Title must be sent: {head}"
+            );
             assert!(
                 head.contains("authorization: bearer test-key"),
                 "Bearer key must be sent: {head}"
@@ -207,10 +214,16 @@ mod tests {
         };
         let packet = ChatPacket {
             model: "m".into(),
-            messages: vec![PacketMessage { role: "user".into(), content: "\u{633}\u{644}\u{627}\u{645}".into() }],
+            messages: vec![PacketMessage {
+                role: "user".into(),
+                content: "\u{633}\u{644}\u{627}\u{645}".into(),
+            }],
             max_tokens: None,
         };
-        let out = client.complete(&slot, &packet).await.expect("loopback must answer");
+        let out = client
+            .complete(&slot, &packet)
+            .await
+            .expect("loopback must answer");
         assert_eq!(out.content, "\u{633}\u{644}\u{627}\u{645}");
         assert_eq!((out.prompt_tokens, out.completion_tokens), (1, 2));
         server.await.expect("server task");
@@ -228,12 +241,21 @@ mod tests {
         };
         let packet = ChatPacket {
             model: "m".into(),
-            messages: vec![PacketMessage { role: "user".into(), content: "\u{633}\u{644}\u{627}\u{645}".into() }],
+            messages: vec![PacketMessage {
+                role: "user".into(),
+                content: "\u{633}\u{644}\u{627}\u{645}".into(),
+            }],
             max_tokens: None,
         };
         let err = client.complete(&slot, &packet).await.unwrap_err();
-        assert!(!err.contains("super-secret"), "key must never leak into detail: {err}");
-        assert!(!err.contains("\u{633}\u{644}\u{627}\u{645}"), "user content must never leak: {err}");
+        assert!(
+            !err.contains("super-secret"),
+            "key must never leak into detail: {err}"
+        );
+        assert!(
+            !err.contains("\u{633}\u{644}\u{627}\u{645}"),
+            "user content must never leak: {err}"
+        );
         assert!(err.len() < 200, "detail must stay short");
     }
 }

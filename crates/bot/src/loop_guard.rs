@@ -162,7 +162,10 @@ impl BotLoopGuard {
         }
 
         // ── check 4: duplicate load from the same sender within the window ──
-        if history.iter().any(|e| e.sender == sender_id && e.hash == hash) {
+        if history
+            .iter()
+            .any(|e| e.sender == sender_id && e.hash == hash)
+        {
             return LoopGuardDecision::Suppress(LoopReason::DuplicatePayload);
         }
 
@@ -172,11 +175,12 @@ impl BotLoopGuard {
         if history.len() >= HISTORY_CAP {
             history.remove(0);
         }
-        history.push(GuardEvent { sender: sender_id.to_owned(), hash, at: now_secs });
-        self.velocity
-            .entry(vel_key)
-            .or_default()
-            .push(now_secs);
+        history.push(GuardEvent {
+            sender: sender_id.to_owned(),
+            hash,
+            at: now_secs,
+        });
+        self.velocity.entry(vel_key).or_default().push(now_secs);
         LoopGuardDecision::Allow
     }
 
@@ -240,19 +244,40 @@ mod tests {
     #[test]
     fn consecutive_bot_turns_are_capped_and_human_resets() {
         let mut g = BotLoopGuard::new();
-        assert_eq!(g.observe("c", "bot-a", true, "alpha one", 1), LoopGuardDecision::Allow);
-        assert_eq!(g.observe("c", "bot-a", true, "alpha two", 2), LoopGuardDecision::Allow);
-        assert_eq!(g.observe("c", "bot-a", true, "alpha three", 3), LoopGuardDecision::Allow);
+        assert_eq!(
+            g.observe("c", "bot-a", true, "alpha one", 1),
+            LoopGuardDecision::Allow
+        );
+        assert_eq!(
+            g.observe("c", "bot-a", true, "alpha two", 2),
+            LoopGuardDecision::Allow
+        );
+        assert_eq!(
+            g.observe("c", "bot-a", true, "alpha three", 3),
+            LoopGuardDecision::Allow
+        );
         assert_eq!(
             g.observe("c", "bot-a", true, "alpha four", 4),
             LoopGuardDecision::Suppress(LoopReason::MaxConsecutiveBotTurns)
         );
         // a human breaks the chain — three hops allowed again
-        assert_eq!(g.observe("c", "human-1", false, "answer it yourself", 5), LoopGuardDecision::Allow);
+        assert_eq!(
+            g.observe("c", "human-1", false, "answer it yourself", 5),
+            LoopGuardDecision::Allow
+        );
         assert_eq!(g.consecutive_bot_turns("c"), 0);
-        assert_eq!(g.observe("c", "bot-b", true, "question one", 6), LoopGuardDecision::Allow);
-        assert_eq!(g.observe("c", "bot-b", true, "question two", 7), LoopGuardDecision::Allow);
-        assert_eq!(g.observe("c", "bot-b", true, "test text", 8), LoopGuardDecision::Allow);
+        assert_eq!(
+            g.observe("c", "bot-b", true, "question one", 6),
+            LoopGuardDecision::Allow
+        );
+        assert_eq!(
+            g.observe("c", "bot-b", true, "question two", 7),
+            LoopGuardDecision::Allow
+        );
+        assert_eq!(
+            g.observe("c", "bot-b", true, "test text", 8),
+            LoopGuardDecision::Allow
+        );
         assert_eq!(
             g.observe("c", "bot-b", true, "question four", 9),
             LoopGuardDecision::Suppress(LoopReason::MaxConsecutiveBotTurns)
@@ -263,7 +288,10 @@ mod tests {
     #[test]
     fn duplicate_payload_is_suppressed_within_window_then_allowed() {
         let mut g = BotLoopGuard::new();
-        assert_eq!(g.observe("c", "bot", true, "how is the status?", 10), LoopGuardDecision::Allow);
+        assert_eq!(
+            g.observe("c", "bot", true, "how is the status?", 10),
+            LoopGuardDecision::Allow
+        );
         // whitespace is normalized — the same text with different spacing is a duplicate
         assert_eq!(
             g.observe("c", "bot", true, "how is the   status?", 20),
@@ -274,7 +302,10 @@ mod tests {
             LoopGuardDecision::Suppress(LoopReason::DuplicatePayload)
         );
         // the 60-second window has passed — the same text is allowed again (a new round)
-        assert_eq!(g.observe("c", "bot", true, "how is the status?", 10 + 61 + 30), LoopGuardDecision::Allow);
+        assert_eq!(
+            g.observe("c", "bot", true, "how is the status?", 10 + 61 + 30),
+            LoopGuardDecision::Allow
+        );
     }
 
     /// A→B→A ping-pong with identical text is suppressed — the essence of the bot-to-bot storm.
@@ -290,7 +321,10 @@ mod tests {
             LoopGuardDecision::Suppress(LoopReason::PingPong)
         );
         // different text from the same A — neither duplicate nor ping-pong; the third hop is allowed
-        assert_eq!(g.observe("c", "a", true, "some other text", 4), LoopGuardDecision::Allow);
+        assert_eq!(
+            g.observe("c", "a", true, "some other text", 4),
+            LoopGuardDecision::Allow
+        );
         assert_eq!(g.consecutive_bot_turns("c"), 3);
         // the fourth hop — cap
         assert_eq!(
@@ -307,7 +341,10 @@ mod tests {
         // but the (chat, spam) pace accumulates within the window
         let mut t = 1u64;
         for i in 0..MAX_EVENTS_PER_WINDOW {
-            assert_eq!(g.observe("c", "human", false, "a fresh question", t), LoopGuardDecision::Allow);
+            assert_eq!(
+                g.observe("c", "human", false, "a fresh question", t),
+                LoopGuardDecision::Allow
+            );
             t += 1;
             assert_eq!(
                 g.observe("c", "spam", true, &format!("reply number {i}"), t),
@@ -321,9 +358,15 @@ mod tests {
             LoopGuardDecision::Suppress(LoopReason::RateLimit)
         );
         // another sender in the same conversation — not its flood, and the hops have reset
-        assert_eq!(g.observe("c", "other", true, "an independent message", t + 1), LoopGuardDecision::Allow);
+        assert_eq!(
+            g.observe("c", "other", true, "an independent message", t + 1),
+            LoopGuardDecision::Allow
+        );
         // a human resets; once the window passes, the first sender makes room again too
-        assert_eq!(g.observe("c", "human", false, "that is enough", t + 2), LoopGuardDecision::Allow);
+        assert_eq!(
+            g.observe("c", "human", false, "that is enough", t + 2),
+            LoopGuardDecision::Allow
+        );
         assert_eq!(
             g.observe("c", "spam", true, "a reply after the window", t + 200),
             LoopGuardDecision::Allow
@@ -334,8 +377,14 @@ mod tests {
     #[test]
     fn conversations_are_isolated() {
         let mut g = BotLoopGuard::new();
-        assert_eq!(g.observe("c1", "bot", true, "shared text", 1), LoopGuardDecision::Allow);
-        assert_eq!(g.observe("c2", "bot", true, "shared text", 2), LoopGuardDecision::Allow);
+        assert_eq!(
+            g.observe("c1", "bot", true, "shared text", 1),
+            LoopGuardDecision::Allow
+        );
+        assert_eq!(
+            g.observe("c2", "bot", true, "shared text", 2),
+            LoopGuardDecision::Allow
+        );
         assert_eq!(g.consecutive_bot_turns("c1"), 1);
         assert_eq!(g.consecutive_bot_turns("c2"), 1);
     }
@@ -345,13 +394,19 @@ mod tests {
     #[test]
     fn explicit_limits_shape_the_guard() {
         let mut g = BotLoopGuard::with_limits(10, 1);
-        assert_eq!(g.observe("c", "a", true, "first", 1), LoopGuardDecision::Allow);
+        assert_eq!(
+            g.observe("c", "a", true, "first", 1),
+            LoopGuardDecision::Allow
+        );
         assert_eq!(
             g.observe("c", "a", true, "second", 2),
             LoopGuardDecision::Suppress(LoopReason::MaxConsecutiveBotTurns)
         );
         // a silence gap beyond the window — the previous chain expired and the «first» text is allowed again
-        assert_eq!(g.observe("c", "a", true, "first", 1 + 11), LoopGuardDecision::Allow);
+        assert_eq!(
+            g.observe("c", "a", true, "first", 1 + 11),
+            LoopGuardDecision::Allow
+        );
     }
 
     /// A human is never suppressed — not even with duplicate text or a flood.
@@ -370,8 +425,14 @@ mod tests {
     /// Stable hash — consecutive spaces collapse and semantically equal texts hash equal.
     #[test]
     fn payload_hash_normalizes_whitespace() {
-        assert_eq!(payload_hash("how is the status?"), payload_hash("how   is the status?"));
-        assert_ne!(payload_hash("how is the status?"), payload_hash("how is the status??"));
+        assert_eq!(
+            payload_hash("how is the status?"),
+            payload_hash("how   is the status?")
+        );
+        assert_ne!(
+            payload_hash("how is the status?"),
+            payload_hash("how is the status??")
+        );
         assert_eq!(payload_hash(""), payload_hash("   \t\n  "));
     }
 }

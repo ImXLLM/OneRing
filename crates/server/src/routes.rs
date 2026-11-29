@@ -18,6 +18,7 @@
 //! shares one bucket); the admin/session guard lives inside each handler.
 
 use axum::Router;
+use axum::extract::DefaultBodyLimit;
 use axum::http::{HeaderValue, Method, StatusCode, header};
 use axum::middleware;
 use axum::response::{IntoResponse, Response};
@@ -28,7 +29,7 @@ use tower_http::trace::TraceLayer;
 
 use crate::handlers::{
     accounts, admin, agents, ai, arda, auth, bot, builder, chains, deposits, escrows, grok_lab,
-    hermes, market, nation, monopoly, quant, studio, system, wallet, war_room,
+    hermes, market, monopoly, nation, quant, studio, system, wallet, war_room,
 };
 use crate::middleware::rate_limit_middleware;
 use crate::state::AppState;
@@ -130,6 +131,7 @@ pub fn build_router(state: Arc<AppState>) -> Router {
     let api: Router<Arc<AppState>> = Router::new()
         // system / meta
         .route("/health", get(system::health))
+        .route("/healthz", get(system::health))
         .route("/economy", get(system::get_economy))
         .route("/system/backup", post(system::create_backup))
         // accounts — double-entry ledger (admin, or the account owner for details/balance)
@@ -158,10 +160,19 @@ pub fn build_router(state: Arc<AppState>) -> Router {
             "/wallet/withdrawals",
             post(wallet::create_withdrawal).get(wallet::list_my_withdrawals),
         )
-        .route("/wallet/withdrawals/{id}/confirm", post(wallet::confirm_withdrawal))
-        .route("/wallet/withdrawals/{id}/reject", post(wallet::reject_withdrawal))
+        .route(
+            "/wallet/withdrawals/{id}/confirm",
+            post(wallet::confirm_withdrawal),
+        )
+        .route(
+            "/wallet/withdrawals/{id}/reject",
+            post(wallet::reject_withdrawal),
+        )
         .route("/admin/withdrawals", get(wallet::admin_list_withdrawals))
-        .route("/admin/wallet/withdrawals", get(wallet::admin_list_withdrawals))
+        .route(
+            "/admin/wallet/withdrawals",
+            get(wallet::admin_list_withdrawals),
+        )
         // auth — M3: Telegram identity (official HMAC) + bearer session issuance; dev-login in dev mode only
         .route("/auth/telegram", post(auth::auth_telegram))
         .route("/auth/dev-login", post(auth::auth_dev_login))
@@ -178,12 +189,16 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/market/products/{id}", get(market::get_product_one))
         .route("/market/purchase", post(market::purchase))
         .route("/market/my", get(market::my_market))
+        .route("/marketplace/boost", post(market::marketplace_boost))
         .route("/market/escrows/{id}/delivery", get(market::delivery))
         .route("/market/escrows/{id}/deliver", post(market::deliver))
         .route("/market/escrows/{id}/release", post(market::release))
         .route("/market/escrows/{id}/dispute", post(market::dispute))
         // market — Wave 3: the two-key Mairon seal + citizens' Bayesian 5-star votes
-        .route("/market/products/{id}/mairon-confirm", post(market::mairon_confirm))
+        .route(
+            "/market/products/{id}/mairon-confirm",
+            post(market::mairon_confirm),
+        )
         .route(
             "/market/products/{id}/reviews",
             post(market::submit_review).get(market::list_reviews),
@@ -202,7 +217,10 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         // (body 1 alpha → body 2 command room with OpenBot subagents in the 3×9 pattern
         //  → body 3 Mairon IQ=150/EQ=145 with a self-heal loop up to the REA gate >= 85)
         .route("/builder/trinity/alpha", post(builder::trinity_alpha))
-        .route("/builder/trinity/orchestrate", post(builder::trinity_orchestrate))
+        .route(
+            "/builder/trinity/orchestrate",
+            post(builder::trinity_orchestrate),
+        )
         // Gate 3 (Commit #28) — direct Trinity aliases: both
         // `/builder/trinity/*` and `/trinity/*` sit on the same deterministic handlers.
         .route("/trinity/alpha", post(builder::trinity_alpha))
@@ -218,14 +236,26 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         // monopoly — Wave 7: pentamodel genome, Day One charter, Base 8453 treasury
         .route("/monopoly/genome-matrix", get(monopoly::genome_matrix))
         .route("/monopoly/route-model", post(monopoly::route_model))
-        .route("/monopoly/charter-and-base", get(monopoly::charter_and_base))
+        .route(
+            "/monopoly/charter-and-base",
+            get(monopoly::charter_and_base),
+        )
         .route("/monopoly/simulate-split", post(monopoly::simulate_split))
         // supremacy — Wave 8 (Commit #28): four pillars of competitive supremacy
         // (Bolt/Lovable live-diff · LangGraph time-travel · Dify/n8n DAG ·
         //  OpenHands SWE self-heal) + the MCP JSON-RPC 2.0 bridge
-        .route("/supremacy/surgical-patch", post(hermes::supremacy_surgical_patch))
-        .route("/supremacy/checkpoint/fork", post(hermes::supremacy_checkpoint_fork))
-        .route("/supremacy/workflow/execute", post(hermes::supremacy_workflow_execute))
+        .route(
+            "/supremacy/surgical-patch",
+            post(hermes::supremacy_surgical_patch),
+        )
+        .route(
+            "/supremacy/checkpoint/fork",
+            post(hermes::supremacy_checkpoint_fork),
+        )
+        .route(
+            "/supremacy/workflow/execute",
+            post(hermes::supremacy_workflow_execute),
+        )
         .route("/supremacy/mcp", post(hermes::supremacy_mcp))
         .route("/supremacy/swe-verify", post(hermes::supremacy_swe_verify))
         // hud — Wave 9 (Commit #29): neural HUD studio (public catalog;
@@ -252,6 +282,7 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         // (public day-zero state; causal steps and founder directives with a citizen session;
         //  idempotent reset back to day zero to re-drive step)
         .route("/war-room/state", get(war_room::war_room_state))
+        .route("/war-room/tick", post(war_room::war_room_step))
         .route("/war-room/step", post(war_room::war_room_step))
         .route("/war-room/directive", post(war_room::war_room_directive))
         .route("/war-room/reset", post(war_room::war_room_reset))
@@ -283,6 +314,7 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         // chains — M5: four-chain USDT wallet (metadata/treasury public; the rest session-gated)
         .route("/wallet/chains", get(chains::chains_list))
         .route("/wallet/treasury", get(chains::treasury))
+        .route("/treasury/base/boost", post(chains::treasury_base_boost))
         .route(
             "/wallet/addresses",
             post(chains::set_address).get(chains::my_addresses),
@@ -327,6 +359,7 @@ pub fn build_router(state: Arc<AppState>) -> Router {
             state.clone(),
             rate_limit_middleware,
         ))
+        .layer(DefaultBodyLimit::max(256 * 1024))
         .layer(cors_for(&state.config.cors_origins))
         .layer(TraceLayer::new_for_http());
 
@@ -389,7 +422,11 @@ mod tests {
             .body(Body::empty())
             .unwrap();
         let res = app.oneshot(req).await.unwrap();
-        assert_eq!(res.status(), 200, "preflight must succeed for allowlisted origin");
+        assert_eq!(
+            res.status(),
+            200,
+            "preflight must succeed for allowlisted origin"
+        );
         let allow = res
             .headers()
             .get("access-control-allow-methods")
@@ -397,7 +434,10 @@ mod tests {
             .unwrap_or_default()
             .to_owned();
         for method in ["DELETE", "PUT", "PATCH", "POST", "GET"] {
-            assert!(allow.contains(method), "preflight must advertise {method}, got: {allow}");
+            assert!(
+                allow.contains(method),
+                "preflight must advertise {method}, got: {allow}"
+            );
         }
     }
 
@@ -483,14 +523,21 @@ mod tests {
             .body(Body::empty())
             .unwrap();
         let res = app.oneshot(req).await.unwrap();
-        assert_eq!(res.status(), 200, "wildcard preflight must succeed without panicking");
+        assert_eq!(
+            res.status(),
+            200,
+            "wildcard preflight must succeed without panicking"
+        );
         let allow = res
             .headers()
             .get("access-control-allow-origin")
             .and_then(|v| v.to_str().ok())
             .unwrap_or_default()
             .to_owned();
-        assert_eq!(allow, "*", "wildcard allowlist must answer access-control-allow-origin: *");
+        assert_eq!(
+            allow, "*",
+            "wildcard allowlist must answer access-control-allow-origin: *"
+        );
     }
 
     /// Wave 10 — the standalone `/war-room` and `/neural-hud` dashboards are served
@@ -543,7 +590,11 @@ mod tests {
         assert_eq!(res.status().as_u16(), 200, "explain-simple is public");
         // write — session guard: 401, not 404.
         for (method, path, body) in [
-            ("POST", "/api/v1/war-room/step", r#"{"tickCursor":0,"speedMultiplier":1}"#),
+            (
+                "POST",
+                "/api/v1/war-room/step",
+                r#"{"tickCursor":0,"speedMultiplier":1}"#,
+            ),
             (
                 "POST",
                 "/api/v1/war-room/directive",
@@ -593,8 +644,8 @@ mod tests {
             let bytes = axum::body::to_bytes(res.into_body(), 1024 * 1024)
                 .await
                 .unwrap();
-            let json: serde_json::Value = serde_json::from_slice(&bytes)
-                .expect("{path} body must be valid JSON");
+            let json: serde_json::Value =
+                serde_json::from_slice(&bytes).expect("{path} body must be valid JSON");
             assert_eq!(
                 json.get("locale").and_then(|v| v.as_str()),
                 Some("fa"),
@@ -612,5 +663,4 @@ mod tests {
             );
         }
     }
-
 }

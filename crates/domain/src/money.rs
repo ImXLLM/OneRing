@@ -78,11 +78,7 @@ impl Din {
     /// The smaller of two values — equivalent to `minDin`.
     #[must_use]
     pub const fn min(self, other: Din) -> Din {
-        if self.0 <= other.0 {
-            self
-        } else {
-            other
-        }
+        if self.0 <= other.0 { self } else { other }
     }
 
     /// Multiply by basis points (1% = 100 bps), rounding down.
@@ -181,7 +177,10 @@ mod tests {
         let a = d(9_007_199_254_740_000);
         let b = d(1_000);
         assert!(a.checked_add(b).is_err());
-        assert_eq!(a.checked_add(b).unwrap_err().code, DomainErrorCode::AmountOutOfRange);
+        assert_eq!(
+            a.checked_add(b).unwrap_err().code,
+            DomainErrorCode::AmountOutOfRange
+        );
     }
 
     #[test]
@@ -194,8 +193,14 @@ mod tests {
 
     #[test]
     fn mul_bps_rejects_out_of_range_bps() {
-        assert_eq!(d(10).mul_bps(10_001).unwrap_err().code, DomainErrorCode::BpsOutOfRange);
-        assert_eq!(d(10).mul_bps(-1).unwrap_err().code, DomainErrorCode::BpsOutOfRange);
+        assert_eq!(
+            d(10).mul_bps(10_001).unwrap_err().code,
+            DomainErrorCode::BpsOutOfRange
+        );
+        assert_eq!(
+            d(10).mul_bps(-1).unwrap_err().code,
+            DomainErrorCode::BpsOutOfRange
+        );
     }
 
     #[test]
@@ -209,7 +214,10 @@ mod tests {
     fn formats_with_the_dinar_symbol() {
         assert_eq!(format_din(Din::new(187_672).unwrap()), "187,672 \u{110}");
         assert_eq!(format_din(Din::ZERO), "0 \u{110}");
-        assert_eq!(format_din(Din::new(1_234_567).unwrap()), "1,234,567 \u{110}");
+        assert_eq!(
+            format_din(Din::new(1_234_567).unwrap()),
+            "1,234,567 \u{110}"
+        );
         // Display prints the same
         assert_eq!(Din::new(187_672).unwrap().to_string(), "187,672 \u{110}");
     }

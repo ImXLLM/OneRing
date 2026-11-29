@@ -83,11 +83,7 @@ impl DesignDials {
     /// RTL font stack recommendation — line 9 of the Kian contract (`Vazirmatn` for Persian/Arabic).
     #[must_use]
     pub fn font_stack(&self, rtl: bool) -> &'static str {
-        if rtl {
-            RTL_FONT_STACK
-        } else {
-            LTR_FONT_STACK
-        }
+        if rtl { RTL_FONT_STACK } else { LTR_FONT_STACK }
     }
 }
 
@@ -213,12 +209,24 @@ impl AstraQualityGate {
     pub fn audit(&self, html: &str) -> AstraAudit {
         let lower = html.to_lowercase();
 
-        let has_surface = ["<canvas", "<input", "<button", "<textarea", "<select", "contenteditable"]
-            .iter()
-            .any(|m| lower.contains(m));
-        let splash_gate = ["id=\"splash", "id='splash", "class=\"splash", "class='splash"]
-            .iter()
-            .any(|m| lower.contains(m));
+        let has_surface = [
+            "<canvas",
+            "<input",
+            "<button",
+            "<textarea",
+            "<select",
+            "contenteditable",
+        ]
+        .iter()
+        .any(|m| lower.contains(m));
+        let splash_gate = [
+            "id=\"splash",
+            "id='splash",
+            "class=\"splash",
+            "class='splash",
+        ]
+        .iter()
+        .any(|m| lower.contains(m));
 
         let doctype = lower.starts_with("<!doctype html") || lower.starts_with("<!doctype html ");
         let closed = lower.contains("</html>");
@@ -365,9 +373,7 @@ pub fn build_verbatim_user_messages_block(messages: &[&str], window_chars: usize
 
     // Redistribute the leftover share of complete messages to truncated messages.
     let mut leftover = budget.saturating_sub(given.iter().sum::<usize>());
-    let hungry: Vec<usize> = (0..n)
-        .filter(|&i| given[i] < wants[i])
-        .collect();
+    let hungry: Vec<usize> = (0..n).filter(|&i| given[i] < wants[i]).collect();
     if !hungry.is_empty() {
         let extra = leftover / hungry.len();
         for &i in &hungry {
@@ -441,8 +447,12 @@ mod tests {
 
     #[test]
     fn persian_rtl_detection_boundaries() {
-        assert!(detect_persian_rtl("\u{633}\u{644}\u{627}\u{645} \u{62f}\u{646}\u{6cc}\u{627}"));
-        assert!(detect_persian_rtl("\u{645}\u{627}\u{634}\u{6cc}\u{646}‌\u{62d}\u{633}\u{627}\u{628} \u{631}\u{6cc}\u{633}\u{6a9} \u{62a}\u{631}\u{6cc}\u{62f} \u{628}\u{627} \u{62f}\u{627}\u{631}\u{6a9} \u{646}\u{626}\u{648}\u{646}"));
+        assert!(detect_persian_rtl(
+            "\u{633}\u{644}\u{627}\u{645} \u{62f}\u{646}\u{6cc}\u{627}"
+        ));
+        assert!(detect_persian_rtl(
+            "\u{645}\u{627}\u{634}\u{6cc}\u{646}‌\u{62d}\u{633}\u{627}\u{628} \u{631}\u{6cc}\u{633}\u{6a9} \u{62a}\u{631}\u{6cc}\u{62f} \u{628}\u{627} \u{62f}\u{627}\u{631}\u{6a9} \u{646}\u{626}\u{648}\u{646}"
+        ));
         assert!(!detect_persian_rtl("hello world dashboard"));
         assert!(!detect_persian_rtl(""));
         // Lower boundary of the U+0600 block (ARABIC NUMBER SIGN)
@@ -452,21 +462,28 @@ mod tests {
         // Outside the block — NFKC is not the criterion either, only this range
         assert!(!detect_persian_rtl("\u{0750}"));
         // Mixed: a single Persian character inside English is enough
-        assert!(detect_persian_rtl("dark neon dashboard \u{641}\u{627}\u{631}\u{633}\u{6cc}"));
+        assert!(detect_persian_rtl(
+            "dark neon dashboard \u{641}\u{627}\u{631}\u{633}\u{6cc}"
+        ));
     }
 
     #[test]
     fn enforce_rtl_injects_once_and_never_twice() {
-        let doc = "<html><head><title>x</title></head><body>\u{633}\u{644}\u{627}\u{645}</body></html>";
+        let doc =
+            "<html><head><title>x</title></head><body>\u{633}\u{644}\u{627}\u{645}</body></html>";
         let enforced = enforce_rtl(doc);
         assert!(enforced.starts_with("<html dir=\"rtl\" lang=\"fa\">"));
         assert_eq!(enforced.matches("dir=\"rtl\"").count(), 1);
 
         // Already RTL — left untouched.
-        let already = "<html dir=\"rtl\" lang=\"fa\"><body>\u{633}\u{644}\u{627}\u{645}</body></html>";
+        let already =
+            "<html dir=\"rtl\" lang=\"fa\"><body>\u{633}\u{644}\u{627}\u{645}</body></html>";
         assert_eq!(enforce_rtl(already), already);
         // Has no html tag — left untouched.
-        assert_eq!(enforce_rtl("<div>\u{633}\u{644}\u{627}\u{645}</div>"), "<div>\u{633}\u{644}\u{627}\u{645}</div>");
+        assert_eq!(
+            enforce_rtl("<div>\u{633}\u{644}\u{627}\u{645}</div>"),
+            "<div>\u{633}\u{644}\u{627}\u{645}</div>"
+        );
     }
 
     // ── Astra gate ──
@@ -481,13 +498,16 @@ mod tests {
     #[test]
     fn astra_gate_passes_good_document() {
         let a = AstraQualityGate::default().audit(PASSING_DOC);
-        assert_eq!(a, AstraAudit {
-            first_frame_interactive: true,
-            self_contained_single_file: true,
-            pauses_on_visibility_change: true,
-            mobile_viewport_meta: true,
-            mobile_zero_overflow_static: true,
-        });
+        assert_eq!(
+            a,
+            AstraAudit {
+                first_frame_interactive: true,
+                self_contained_single_file: true,
+                pauses_on_visibility_change: true,
+                mobile_viewport_meta: true,
+                mobile_zero_overflow_static: true,
+            }
+        );
         assert!(a.passed());
         assert_eq!(a.failures(), [] as [&str; 0]);
     }
@@ -498,7 +518,10 @@ mod tests {
 </head><body><div id=\"splash\" class=\"splash-screen\">\u{628}\u{647} \u{633}\u{627}\u{6cc}\u{62a} \u{645}\u{627} \u{62e}\u{648}\u{634} \u{622}\u{645}\u{62f}\u{6cc}\u{62f}…</div>\
 <script>document.addEventListener('visibilitychange',()=>{});</script></body></html>";
         let a = AstraQualityGate::default().audit(doc);
-        assert!(!a.first_frame_interactive, "splash gate must fail frame-1 rule");
+        assert!(
+            !a.first_frame_interactive,
+            "splash gate must fail frame-1 rule"
+        );
         assert_eq!(a.failures().len(), 1);
     }
 
@@ -509,8 +532,15 @@ mod tests {
         let a = AstraQualityGate::default().audit(&doc);
         assert!(!a.self_contained_single_file, "relative src= must fail");
         // https CDN is allowed — a "broken local import" is only relative.
-        let cdn = PASSING_DOC.replace("</head>", "<script src=\"https://cdn.example/x.js\"></script></head>");
-        assert!(AstraQualityGate::default().audit(&cdn).self_contained_single_file);
+        let cdn = PASSING_DOC.replace(
+            "</head>",
+            "<script src=\"https://cdn.example/x.js\"></script></head>",
+        );
+        assert!(
+            AstraQualityGate::default()
+                .audit(&cdn)
+                .self_contained_single_file
+        );
     }
 
     #[test]
@@ -521,18 +551,35 @@ mod tests {
 
         let wide = PASSING_DOC.replace("max-width:390px", "width:720px");
         let a = AstraQualityGate::default().audit(&wide);
-        assert!(!a.mobile_zero_overflow_static, "720px fixed width must fail 390 rule");
+        assert!(
+            !a.mobile_zero_overflow_static,
+            "720px fixed width must fail 390 rule"
+        );
 
         // The width="450" attribute is overflow too.
-        let attr_wide = PASSING_DOC.replace("<canvas id=\"app\"></canvas>", "<canvas id=\"app\" width=\"450\"></canvas>");
-        assert!(!AstraQualityGate::default().audit(&attr_wide).mobile_zero_overflow_static);
+        let attr_wide = PASSING_DOC.replace(
+            "<canvas id=\"app\"></canvas>",
+            "<canvas id=\"app\" width=\"450\"></canvas>",
+        );
+        assert!(
+            !AstraQualityGate::default()
+                .audit(&attr_wide)
+                .mobile_zero_overflow_static
+        );
         // But width:100% and vw ≤ 100 are fine.
-        assert!(AstraQualityGate::default().audit(PASSING_DOC).mobile_zero_overflow_static);
+        assert!(
+            AstraQualityGate::default()
+                .audit(PASSING_DOC)
+                .mobile_zero_overflow_static
+        );
     }
 
     #[test]
     fn astra_gate_flags_missing_viewport_meta() {
-        let no_vp = PASSING_DOC.replace("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">", "");
+        let no_vp = PASSING_DOC.replace(
+            "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
+            "",
+        );
         let a = AstraQualityGate::default().audit(&no_vp);
         assert!(!a.mobile_viewport_meta);
     }
@@ -541,15 +588,31 @@ mod tests {
 
     #[test]
     fn verbatim_budget_clamps_2000_to_24000() {
-        assert_eq!(verbatim_budget_chars(10_000), 2_000, "500 → \u{6a9}\u{641} \u{6f2}\u{66c}\u{6f0}\u{6f0}\u{6f0}");
-        assert_eq!(verbatim_budget_chars(100_000), 5_000, "\u{6f5}\u{66a} \u{62f}\u{642}\u{6cc}\u{642}");
-        assert_eq!(verbatim_budget_chars(1_000_000), 24_000, "\u{6f5}\u{6f0}\u{66c}\u{6f0}\u{6f0}\u{6f0} → \u{633}\u{642}\u{641} \u{6f2}\u{6f4}\u{66c}\u{6f0}\u{6f0}\u{6f0}");
+        assert_eq!(
+            verbatim_budget_chars(10_000),
+            2_000,
+            "500 → \u{6a9}\u{641} \u{6f2}\u{66c}\u{6f0}\u{6f0}\u{6f0}"
+        );
+        assert_eq!(
+            verbatim_budget_chars(100_000),
+            5_000,
+            "\u{6f5}\u{66a} \u{62f}\u{642}\u{6cc}\u{642}"
+        );
+        assert_eq!(
+            verbatim_budget_chars(1_000_000),
+            24_000,
+            "\u{6f5}\u{6f0}\u{66c}\u{6f0}\u{6f0}\u{6f0} → \u{633}\u{642}\u{641} \u{6f2}\u{6f4}\u{66c}\u{6f0}\u{6f0}\u{6f0}"
+        );
         assert_eq!(verbatim_budget_chars(0), 2_000);
     }
 
     #[test]
     fn verbatim_keeps_short_messages_whole() {
-        let msgs = ["\u{633}\u{644}\u{627}\u{645}", "\u{62f}\u{648}\u{645}\u{6cc} \u{647}\u{645} \u{6a9}\u{648}\u{62a}\u{627}\u{647} \u{627}\u{633}\u{62a}", "third is short"];
+        let msgs = [
+            "\u{633}\u{644}\u{627}\u{645}",
+            "\u{62f}\u{648}\u{645}\u{6cc} \u{647}\u{645} \u{6a9}\u{648}\u{62a}\u{627}\u{647} \u{627}\u{633}\u{62a}",
+            "third is short",
+        ];
         let block = build_verbatim_user_messages_block(&msgs, 400_000);
         assert!(block.starts_with(VERBATIM_OPEN));
         assert!(block.ends_with(VERBATIM_CLOSE));
@@ -569,7 +632,10 @@ mod tests {
             .lines()
             .filter(|l| !l.starts_with('[') && *l != VERBATIM_OPEN && *l != VERBATIM_CLOSE)
             .fold(0usize, |acc, l| acc + l.chars().count());
-        assert!(content <= budget, "content {content} must fit budget {budget}");
+        assert!(
+            content <= budget,
+            "content {content} must fit budget {budget}"
+        );
         assert!(block.contains(&format!("[+{} chars trimmed]", 50_000 - content)));
     }
 
@@ -593,12 +659,18 @@ mod tests {
             .expect("long message line")
             .chars()
             .count();
-        assert!(long_kept > budget / 2, "long message must exceed raw share: {long_kept}");
+        assert!(
+            long_kept > budget / 2,
+            "long message must exceed raw share: {long_kept}"
+        );
         let total = block
             .lines()
             .filter(|l| !l.starts_with('[') && *l != VERBATIM_OPEN && *l != VERBATIM_CLOSE)
             .fold(0usize, |acc, l| acc + l.chars().count());
-        assert!(total <= budget, "water-fill must respect budget: {total} > {budget}");
+        assert!(
+            total <= budget,
+            "water-fill must respect budget: {total} > {budget}"
+        );
     }
 
     #[test]

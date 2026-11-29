@@ -18,15 +18,15 @@ pub mod approvals;
 pub mod arda_fishkal_engine;
 pub mod builder;
 pub mod competitive_supremacy_engine;
-pub mod grok_ux_and_lab_engine;
-pub mod neural_hud_studio_engine;
 pub mod creator_dna_contract;
 pub mod discipline_gates;
 pub mod engine;
 pub mod faq;
 pub mod fuzzy_patch;
+pub mod grok_ux_and_lab_engine;
 pub mod identity;
 pub mod memory;
+pub mod neural_hud_studio_engine;
 pub mod prompt;
 pub mod security;
 pub mod shield;
@@ -47,125 +47,122 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 pub use ag_ui::{AgUiEvent, AgUiEventType};
 pub use approvals::{
-    deterministic_subagent_thread_id, simulate_approval_policy, ApprovalCategory, ApprovalContext,
-    ApprovalOutcome, FireDecision, PolicyVerdict, RoutineFatigueGuard,
+    ApprovalCategory, ApprovalContext, ApprovalOutcome, FireDecision, PolicyVerdict,
+    RoutineFatigueGuard, deterministic_subagent_thread_id, simulate_approval_policy,
 };
 pub use builder::{
-    build_preview_html, build_system_prompt, extract_html_and_metadata,
-    sanitize_and_wrap_user_message, BuilderEngine, BuilderTurnOutcome, ExtractedArtifact,
     BUILDER_ESTIMATE_TOKENS, BUILDER_HISTORY_WINDOW, BUILDER_MAX_HTML_BYTES,
-    BUILDER_MAX_PREVIEW_BYTES, BUILDER_WELCOME_MESSAGE,
-};
-pub use war_room_simulation_engine::{
-    canonical_day0_scenario, charter_split, explain_zero_to_hundred_elif5, featured_boost_split,
-    format_usd_cents, format_usd_micros, settlement_spread_split, ChairmanChatEngine,
-    ChairmanDirectiveLog, ChairmanIntent, CharterSplit, FounderPersona, FounderReply, Locale,
-    OrganizationWalletLedger, PipelineStage, RevenueStream, SimulationTickEvent,
-    WarRoomError, WarRoomState, ZeroLiteracyPipelineStep, ZeroToHundredExplainer,
-    BASE_CHAIN_ID, BASE_USDC_CONTRACT, CASH_SEED_CENTS, CRYPTO_SEED_MICROS, DAY1_TOTAL_EARNED_MICROS,
-    GITHUB_COMMIT_SHORT, GITHUB_REPO, MAX_TICK_DELTA_SECONDS, PAPER_RESERVE_LOCKED_CENTS,
-    PLATFORM_TAKE_BPS_UNREFERRED, TELEGRAM_STARS_CURRENCY, WAR_ROOM_SIGNATURE,
+    BUILDER_MAX_PREVIEW_BYTES, BUILDER_WELCOME_MESSAGE, BuilderEngine, BuilderTurnOutcome,
+    ExtractedArtifact, build_preview_html, build_system_prompt, extract_html_and_metadata,
+    sanitize_and_wrap_user_message,
 };
 pub use competitive_supremacy_engine::{
-    apply_search_replace_blocks, build_live_sandbox_inspector_bundle, build_mcp_tools_list_response,
-    build_repair_prompt, execute_mcp_tool_call, mcp_tool_descriptors, run_swe_verify_repair_loop,
-    DynamicWorkflowDagEngine, DagError, DagNodeResult, DagRunOutcome, LiveSandboxBundle,
-    MaironVerifiedSeal, McpJsonRpcRequest, McpJsonRpcResponse, McpRpcError, McpToolDescriptor,
-    PatchMatchMode, SweLanguage, SweVerifyCheck, SweVerifyOutcome, TimeTravelError,
-    TimeTravelCheckpointer, TimeTravelLedger, AgentStateCheckpoint, SurgicalPatchOutcome,
-    WorkflowDagSpec, WorkflowNode,
-    WorkflowNodeKind, COMPETITIVE_SUPREMACY_SIGNATURE, DOM_INSPECT_MESSAGE_TYPE, DOM_NODE_ATTR,
-    MAIRON_SEAL_MIN_REA,
+    AgentStateCheckpoint, COMPETITIVE_SUPREMACY_SIGNATURE, DOM_INSPECT_MESSAGE_TYPE, DOM_NODE_ATTR,
+    DagError, DagNodeResult, DagRunOutcome, DynamicWorkflowDagEngine, LiveSandboxBundle,
+    MAIRON_SEAL_MIN_REA, MaironVerifiedSeal, McpJsonRpcRequest, McpJsonRpcResponse, McpRpcError,
+    McpToolDescriptor, PatchMatchMode, SurgicalPatchOutcome, SweLanguage, SweVerifyCheck,
+    SweVerifyOutcome, TimeTravelCheckpointer, TimeTravelError, TimeTravelLedger, WorkflowDagSpec,
+    WorkflowNode, WorkflowNodeKind, apply_search_replace_blocks,
+    build_live_sandbox_inspector_bundle, build_mcp_tools_list_response, build_repair_prompt,
+    execute_mcp_tool_call, mcp_tool_descriptors, run_swe_verify_repair_loop,
+};
+pub use creator_dna_contract::{
+    CREATOR_HANDLE, CreatorDnaContract, DNA_SCHEMA_VERSION, DnaContractError, DnaViolation,
+    PERSIAN_FONT_STACK, REASONING_PERSONA, audit_against_creator_dna,
+    build_creator_dna_system_anchor,
+};
+pub use discipline_gates::{
+    AtomicInstinct, INSTINCT_MAX_CONFIDENCE, INSTINCT_MIN_CONFIDENCE, ReviewStage,
+    STRATEGIC_COMPACT_TOKEN_THRESHOLD, STRATEGIC_COMPACT_TOOL_CALL_INTERVAL,
+    STRATEGIC_COMPACT_TOOL_CALL_THRESHOLD, SYSTEM_PROMPT_DYNAMIC_BOUNDARY, TwoStageReview,
+    audit_frontend_slop, should_suggest_strategic_compact, verify_completion_claim,
+};
+pub use engine::{HermesEngine, HermesError, HermesExit, RunOutcome, auto_route, identity_score};
+pub use faq::{FAQ_TOPICS, FaqTopic, match_instant_faq, match_instant_faq_key};
+pub use fuzzy_patch::{
+    ExecDecision, PatchError, apply_surgical_patch, evaluate_exec_policy, miss_hint,
 };
 pub use grok_ux_and_lab_engine::{
+    AdminLabDashboard, CohortHealth, DeepSearchCitation, DeepSearchCitationBar, DnaCohortSummary,
+    EcosystemI18nMatrix, EcosystemLocale, GROK_COSMIC_CSS_SIGNATURE, GROK_LAB_SIGNATURE,
+    GROK_QUICK_CHIPS, GrokChatTurnOutcome, GrokChatTurnSpec, GrokPersonaMode,
+    GrokSignatureUxEngine, GrokThinkAccordion, GrokUiBundle, I18nError, LAB_SIMULATION_ANCHOR_DATE,
+    LabSimulation24hReport, LabUxTier, LocaleActivationState, LocalePatchEntry, LocalePatchOutcome,
+    PANEL_MODULES, PATCH_READY_LOCALES, TrainingDatasetExport, UserLabTelemetryEntry,
     apply_locale_translation_patch, build_admin_telemetry_dashboard,
     build_day1_ecosystem_i18n_matrix, build_grok_signature_ui_bundle,
     export_rlhf_training_dataset_jsonl, locale_direction, run_24h_ten_dna_ux_lab_simulation,
-    AdminLabDashboard, CohortHealth, DeepSearchCitation, DeepSearchCitationBar,
-    DnaCohortSummary, EcosystemI18nMatrix, EcosystemLocale, GrokChatTurnOutcome,
-    GrokChatTurnSpec, GrokSignatureUxEngine, GrokThinkAccordion, GrokUiBundle,
-    GrokPersonaMode, I18nError, LabSimulation24hReport, LabUxTier,
-    LocaleActivationState, LocalePatchEntry, LocalePatchOutcome,
-    TrainingDatasetExport, UserLabTelemetryEntry, GROK_COSMIC_CSS_SIGNATURE,
-    GROK_LAB_SIGNATURE, GROK_QUICK_CHIPS, LAB_SIMULATION_ANCHOR_DATE,
-    PATCH_READY_LOCALES, PANEL_MODULES,
 };
-pub use neural_hud_studio_engine::{
-    build_ffmpeg_hud_audio_command, build_ffmpeg_mjpeg_pipe_command,
-    build_neural_hud_html_bundle, fibonacci_shell, find_hud_preset, hud_mesh_edges,
-    hud_mesh_nodes, hud_preset_catalog, hud_timeline_phases, json_for_script,
-    synthesize_custom_repo_hud_preset, HudAspect, HudAudioCommand, HudEdgeGeometry,
-    HudError, HudFps, HudNodeGeometry, HudPhase, HudPreset, HudPresetSource,
-    HudRenderSpec, HudResolution, NeuralHudHtmlBundle, CAMERA_Z, DEFAULT_DURATION_SEC,
-    FADE_IN_SEC, FADE_OUT_SEC, FOV, HUD_CALLOUTS, INNER_SHELL_RADIUS_SCALE,
-    MASTER_LIMITER, MAX_DURATION_SEC, NEURAL_HUD_SIGNATURE, PHASE_TITLES,
-    RADAR_PING_HZ, ROT_X_AMPLITUDE, ROT_X_RATE, ROT_Y_RATE, SHELL_NODE_COUNT,
-    SPHERE_RADIUS, SUB_BASS_HZ, UPSTREAM_DEFECTS_CURED,
-};
-pub use creator_dna_contract::{
-    audit_against_creator_dna, build_creator_dna_system_anchor, CreatorDnaContract, DnaContractError,
-    DnaViolation, CREATOR_HANDLE, DNA_SCHEMA_VERSION, PERSIAN_FONT_STACK, REASONING_PERSONA,
-};
-pub use discipline_gates::{
-    audit_frontend_slop, should_suggest_strategic_compact, verify_completion_claim,
-    AtomicInstinct, ReviewStage, TwoStageReview, INSTINCT_MAX_CONFIDENCE, INSTINCT_MIN_CONFIDENCE,
-    STRATEGIC_COMPACT_TOKEN_THRESHOLD, STRATEGIC_COMPACT_TOOL_CALL_INTERVAL,
-    STRATEGIC_COMPACT_TOOL_CALL_THRESHOLD, SYSTEM_PROMPT_DYNAMIC_BOUNDARY,
-};
-pub use fuzzy_patch::{apply_surgical_patch, evaluate_exec_policy, miss_hint, ExecDecision, PatchError};
-pub use engine::{auto_route, identity_score, HermesEngine, HermesError, HermesExit, RunOutcome};
-pub use faq::{match_instant_faq, match_instant_faq_key, FaqTopic, FAQ_TOPICS};
-pub use identity::{classify, confidence, hash_state, UserArchetype, UserFeatures};
+pub use identity::{UserArchetype, UserFeatures, classify, confidence, hash_state};
 pub use memory::MemoryLayer;
+pub use neural_hud_studio_engine::{
+    CAMERA_Z, DEFAULT_DURATION_SEC, FADE_IN_SEC, FADE_OUT_SEC, FOV, HUD_CALLOUTS, HudAspect,
+    HudAudioCommand, HudEdgeGeometry, HudError, HudFps, HudNodeGeometry, HudPhase, HudPreset,
+    HudPresetSource, HudRenderSpec, HudResolution, INNER_SHELL_RADIUS_SCALE, MASTER_LIMITER,
+    MAX_DURATION_SEC, NEURAL_HUD_SIGNATURE, NeuralHudHtmlBundle, PHASE_TITLES, RADAR_PING_HZ,
+    ROT_X_AMPLITUDE, ROT_X_RATE, ROT_Y_RATE, SHELL_NODE_COUNT, SPHERE_RADIUS, SUB_BASS_HZ,
+    UPSTREAM_DEFECTS_CURED, build_ffmpeg_hud_audio_command, build_ffmpeg_mjpeg_pipe_command,
+    build_neural_hud_html_bundle, fibonacci_shell, find_hud_preset, hud_mesh_edges, hud_mesh_nodes,
+    hud_preset_catalog, hud_timeline_phases, json_for_script, synthesize_custom_repo_hud_preset,
+};
 pub use prompt::{
+    RTL_RULE_FA, SKILL_PROMPT_DESC_LIMIT, SKILLS_GUIDANCE, SkillIndexEntry, ThreeLayerSystemPrompt,
     apply_rtl_rule, clip_skill_description, ends_on_bare_latin, validate_declarative_memory,
-    SkillIndexEntry, SKILLS_GUIDANCE, SKILL_PROMPT_DESC_LIMIT, ThreeLayerSystemPrompt, RTL_RULE_FA,
 };
 pub use security::{
-    contains_hidden_variation_selectors, is_safe_public_ip, redact_with_learned_propagation,
-    sandbox_profile_by_id, socket_restricted_bwrap_argv, strip_shell_comments_preserving_quotes,
-    validate_egress_url_and_ips, SandboxEngine, SandboxProfile, StreamingModerationCursor,
-    StuckCallGate, SANDBOX_PROFILES, MODERATION_FLAGGED,
+    MODERATION_FLAGGED, SANDBOX_PROFILES, SandboxEngine, SandboxProfile, StreamingModerationCursor,
+    StuckCallGate, contains_hidden_variation_selectors, is_safe_public_ip,
+    redact_with_learned_propagation, sandbox_profile_by_id, socket_restricted_bwrap_argv,
+    strip_shell_comments_preserving_quotes, validate_egress_url_and_ips,
+};
+pub use shield::{ShieldReport, ShieldVerdict, screen_input, screen_output};
+pub use skills::{SKILLS, SkillDef, SkillKind, find_skill};
+pub use sovereign_monopoly_engine::{
+    CANONICAL_GENOME_FILES, DistilledClonePrompt, GenomeRouterError, GenomeVerification,
+    ProductHuntCmcLaunchKit, QUAD_GENOME_FILE_COUNT, QUAD_MODEL_COUNT, QuadModelGenome,
+    QuadModelGenomeRouter, QuadTaskDomain, SOVEREIGN_MONOPOLY_SIGNATURE,
+    SovereignMonopolyOrchestrator, TrinityAvatar,
 };
 pub use studio_design_contract::{
-    build_verbatim_user_messages_block, detect_persian_rtl, enforce_rtl, verbatim_budget_chars,
     AstraAudit, AstraQualityGate, DesignDials, LTR_FONT_STACK, RTL_FONT_STACK, RTL_HTML_ATTRS,
-    VERBATIM_CLOSE, VERBATIM_OPEN,
+    VERBATIM_CLOSE, VERBATIM_OPEN, build_verbatim_user_messages_block, detect_persian_rtl,
+    enforce_rtl, verbatim_budget_chars,
 };
 pub use super_studio_engine::{
-    build_toyspark_instant_creation, bundle_content_sha256, cognitive_tier_profiles,
-    command_palette_config, derive_pricing, derive_rea_score, derive_title, emit_command_palette_js,
-    emit_dual_cosmos_fishkal_bundle, html_escape, infer_or_override_tier,
-    is_blocked_source_path, js_syntax_sanity_check, modality_body, modality_script, prompt_seed,
-    portfolio_dark_glass_css, portfolio_safety_report, promote_featured_top2,
-    sanitize_source_tree, seed_storefront_catalog, studio_modality_specs, studio_shell,
-    uses_technical_tokens, verify_portfolio_safety_fixes, CognitiveTelemetry, CognitiveTier,
-    CognitiveTierProfile, CommandPaletteConfig, DualCosmosFishkalBundle, OmniModalStudioEngine,
-    PortfolioFix, PortfolioFixReport, StorefrontProjectCard, StudioArtifact, StudioModality,
-    StudioModalitySpec, ToySparkCreation,
-    DUAL_BUNDLE_SIGNATURE, PORTFOLIO_CATALOG_ENV, PORTFOLIO_ROOT_RESOLUTION,
-    PORTFOLIO_STOREFRONT_SIGNATURE, STUDIO_MODALITY_COUNT, TOYSPARK_ACTIONS,
-    TOYSPARK_DEFAULT_UKIAN, TOYSPARK_DEFAULT_USDC_MICROS, TOYSPARK_DEFAULT_XTR_STARS,
-    TOYSPARK_MAX_ACTIONS_PER_SCREEN, TOYSPARK_MAX_WORDS_PER_LABEL, TOYSPARK_MIN_TAP_TARGET_PX,
-};
-pub use shield::{screen_input, screen_output, ShieldReport, ShieldVerdict};
-pub use skills::{find_skill, SkillDef, SkillKind, SKILLS};
-pub use sovereign_monopoly_engine::{
-    DistilledClonePrompt, GenomeRouterError, GenomeVerification, ProductHuntCmcLaunchKit,
-    QuadModelGenome, QuadModelGenomeRouter, QuadTaskDomain, SovereignMonopolyOrchestrator,
-    TrinityAvatar, CANONICAL_GENOME_FILES, QUAD_GENOME_FILE_COUNT, QUAD_MODEL_COUNT,
-    SOVEREIGN_MONOPOLY_SIGNATURE,
+    CognitiveTelemetry, CognitiveTier, CognitiveTierProfile, CommandPaletteConfig,
+    DUAL_BUNDLE_SIGNATURE, DualCosmosFishkalBundle, OmniModalStudioEngine, PORTFOLIO_CATALOG_ENV,
+    PORTFOLIO_ROOT_RESOLUTION, PORTFOLIO_STOREFRONT_SIGNATURE, PortfolioFix, PortfolioFixReport,
+    STUDIO_MODALITY_COUNT, StorefrontProjectCard, StudioArtifact, StudioModality,
+    StudioModalitySpec, TOYSPARK_ACTIONS, TOYSPARK_DEFAULT_UKIAN, TOYSPARK_DEFAULT_USDC_MICROS,
+    TOYSPARK_DEFAULT_XTR_STARS, TOYSPARK_MAX_ACTIONS_PER_SCREEN, TOYSPARK_MAX_WORDS_PER_LABEL,
+    TOYSPARK_MIN_TAP_TARGET_PX, ToySparkCreation, build_toyspark_instant_creation,
+    bundle_content_sha256, cognitive_tier_profiles, command_palette_config, derive_pricing,
+    derive_rea_score, derive_title, emit_command_palette_js, emit_dual_cosmos_fishkal_bundle,
+    html_escape, infer_or_override_tier, is_blocked_source_path, js_syntax_sanity_check,
+    modality_body, modality_script, portfolio_dark_glass_css, portfolio_safety_report,
+    promote_featured_top2, prompt_seed, sanitize_source_tree, seed_storefront_catalog,
+    studio_modality_specs, studio_shell, uses_technical_tokens, verify_portfolio_safety_fixes,
 };
 pub use token_saver::compress_tool_output_preserving_secrets;
 pub use trinity_pipeline::{
     AlphaDiscoverySlots, AlphaIgnitionPersona, AlphaIntakeOutcome, AlphaIntakeRequest,
     AlphaSlotKind, AssembledArtifact, BlueprintModule, CavemanIntensity, CommandCenterOrchestrator,
-    MaironRepairDirective, MaironSovereignJudge, MaironStrategicAdvisory, MaironSovereignVerdict,
-    NineFoldSubAgentGenome, OpenBotSubAgentSpawner, ProjectBlueprint, RepairRound, SanitizerReport,
-    SpawnedSubAgent, SubAgentAlleles, SubAgentSpecialty, SubagentStallWatchdog,
-    ThreeLayerSubAgentPrompt, TrinityForgeOutcome, WatchdogVerdict, LAYER1_STABLE_CORE,
-    MAIRON_AMBITION_GAIN, MAIRON_LOOKAHEAD_HORIZON, MAIRON_OVERCLOCK_EQ, MAIRON_OVERCLOCK_IQ,
-    MAIRON_TOM_ORDER, MAX_OPENBOT_REPAIR_ATTEMPTS,
+    LAYER1_STABLE_CORE, MAIRON_AMBITION_GAIN, MAIRON_LOOKAHEAD_HORIZON, MAIRON_OVERCLOCK_EQ,
+    MAIRON_OVERCLOCK_IQ, MAIRON_TOM_ORDER, MAX_OPENBOT_REPAIR_ATTEMPTS, MaironRepairDirective,
+    MaironSovereignJudge, MaironSovereignVerdict, MaironStrategicAdvisory, NineFoldSubAgentGenome,
+    OpenBotSubAgentSpawner, ProjectBlueprint, RepairRound, SanitizerReport, SpawnedSubAgent,
+    SubAgentAlleles, SubAgentSpecialty, SubagentStallWatchdog, ThreeLayerSubAgentPrompt,
+    TrinityForgeOutcome, WatchdogVerdict,
+};
+pub use war_room_simulation_engine::{
+    BASE_CHAIN_ID, BASE_USDC_CONTRACT, CASH_SEED_CENTS, CRYPTO_SEED_MICROS, ChairmanChatEngine,
+    ChairmanDirectiveLog, ChairmanIntent, CharterSplit, DAY1_TOTAL_EARNED_MICROS, FounderPersona,
+    FounderReply, GITHUB_COMMIT_SHORT, GITHUB_REPO, Locale, MAX_TICK_DELTA_SECONDS,
+    OrganizationWalletLedger, PAPER_RESERVE_LOCKED_CENTS, PLATFORM_TAKE_BPS_UNREFERRED,
+    PipelineStage, RevenueStream, SimulationTickEvent, TELEGRAM_STARS_CURRENCY, WAR_ROOM_SIGNATURE,
+    WarRoomError, WarRoomState, ZeroLiteracyPipelineStep, ZeroToHundredExplainer,
+    canonical_day0_scenario, charter_split, explain_zero_to_hundred_elif5, featured_boost_split,
+    format_usd_cents, format_usd_micros, settlement_spread_split,
 };
 
 #[cfg(test)]
@@ -242,7 +239,11 @@ mod tests {
         .expect("kernel run");
         assert_eq!(out.skill_id, "wallet.balance");
         assert_eq!(out.shield_verdict, ShieldVerdict::Allow);
-        assert!(out.output.contains("your balance"), "output: {}", out.output);
+        assert!(
+            out.output.contains("your balance"),
+            "output: {}",
+            out.output
+        );
         assert_eq!(out.total_tokens, 0, "kernel skill costs zero tokens");
         assert_eq!(out.identity_score, 52, "one ok run: 50 + 2");
         let runs = s.list_hermes_runs("user:tg:900", 5).await.expect("runs");
@@ -295,7 +296,9 @@ mod tests {
         assert_eq!(out.skill_id, "ai.chat");
         assert_eq!(out.provider.as_deref(), Some("primary"));
         assert_eq!(out.total_tokens, 59);
-        assert!(out.output.contains("\u{67e}\u{627}\u{633}\u{62e} \u{645}\u{63a}\u{632} \u{6a9}\u{6cc}\u{627}\u{646}"));
+        assert!(out.output.contains(
+            "\u{67e}\u{627}\u{633}\u{62e} \u{645}\u{63a}\u{632} \u{6a9}\u{6cc}\u{627}\u{646}"
+        ));
         let runs = s.list_hermes_runs("user:tg:902", 5).await.expect("runs");
         assert_eq!(runs[0].total_tokens, 59);
     }
@@ -306,13 +309,32 @@ mod tests {
         let s = store().await;
         let gw = gateway_ok();
         let budget = BudgetEnvelope::new(0).unwrap();
-        let err = HermesEngine::run(&s, &gw, &budget, "user:tg:903", "user:tg:903", Some("nope.skill"), "x")
-            .await
-            .expect_err("unknown skill");
+        let err = HermesEngine::run(
+            &s,
+            &gw,
+            &budget,
+            "user:tg:903",
+            "user:tg:903",
+            Some("nope.skill"),
+            "x",
+        )
+        .await
+        .expect_err("unknown skill");
         assert!(matches!(err, HermesError::SkillNotFound(_)));
-        let err = HermesEngine::run(&s, &gw, &budget, "user:tg:903", "user:tg:903", Some("ai.chat"), "\u{633}\u{644}\u{627}\u{645}")
-            .await
-            .expect_err("zero cap");
-        assert!(matches!(err, HermesError::BudgetExhausted { used: 0, cap: 0 }));
+        let err = HermesEngine::run(
+            &s,
+            &gw,
+            &budget,
+            "user:tg:903",
+            "user:tg:903",
+            Some("ai.chat"),
+            "\u{633}\u{644}\u{627}\u{645}",
+        )
+        .await
+        .expect_err("zero cap");
+        assert!(matches!(
+            err,
+            HermesError::BudgetExhausted { used: 0, cap: 0 }
+        ));
     }
 }

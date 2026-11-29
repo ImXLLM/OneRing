@@ -274,14 +274,18 @@ pub fn inject_cold_start(
         .collect();
     // priority-descending; ties resolve deterministically to the smaller id so sorting stays reproducible.
     eligible.sort_by(|a, b| {
-        b.1.total_cmp(&a.1).then_with(|| a.0.product_id.cmp(&b.0.product_id))
+        b.1.total_cmp(&a.1)
+            .then_with(|| a.0.product_id.cmp(&b.0.product_id))
     });
 
     let slot_count = policy.slot_max.saturating_sub(policy.slot_min) + 1;
     let picked: Vec<RankedProduct> = eligible
         .into_iter()
         .take(slot_count)
-        .map(|(c, priority)| RankedProduct { product_id: c.product_id, score: priority })
+        .map(|(c, priority)| RankedProduct {
+            product_id: c.product_id,
+            score: priority,
+        })
         .collect();
 
     let mut out = ranked;
@@ -332,8 +336,14 @@ mod tests {
     /// Copy-link dominance: +20.0, about 28x favorite=0.708.
     #[test]
     fn copy_link_dominance_is_28x_over_favorite() {
-        let copy_sig = ProductSignals { share_via_copy_link: 1.0, ..ProductSignals::default() };
-        let fav_sig = ProductSignals { favorite: 1.0, ..ProductSignals::default() };
+        let copy_sig = ProductSignals {
+            share_via_copy_link: 1.0,
+            ..ProductSignals::default()
+        };
+        let fav_sig = ProductSignals {
+            favorite: 1.0,
+            ..ProductSignals::default()
+        };
 
         let copy = score_with_defaults(&copy_sig);
         let fav = score_with_defaults(&fav_sig);
@@ -345,7 +355,11 @@ mod tests {
             "copy-link must be ~28x favorite, got {ratio}"
         );
         // bidirectional reply (20.0) matches copy-link and beats every other single signal.
-        let mutual = ProductSignals { reply: 1.0, bidirectional_reply: true, ..ProductSignals::default() };
+        let mutual = ProductSignals {
+            reply: 1.0,
+            bidirectional_reply: true,
+            ..ProductSignals::default()
+        };
         assert_eq!(score_with_defaults(&mutual), 20.0);
     }
 
@@ -355,14 +369,20 @@ mod tests {
     fn negative_penalty_suppresses_reported_product() {
         let reported = ProductSignals {
             share_via_copy_link: 0.4, // +8.0
-            favorite: 0.5, // +0.354
-            report: 0.05, // -11.7
+            favorite: 0.5,            // +0.354
+            report: 0.05,             // -11.7
             ..ProductSignals::default()
         };
         let s_reported = score_with_defaults(&reported);
-        assert!(s_reported < 0.0, "report must drag below zero: {s_reported}");
+        assert!(
+            s_reported < 0.0,
+            "report must drag below zero: {s_reported}"
+        );
 
-        let clean = ProductSignals { favorite: 0.1, ..ProductSignals::default() }; // +0.0708
+        let clean = ProductSignals {
+            favorite: 0.1,
+            ..ProductSignals::default()
+        }; // +0.0708
         let s_clean = score_with_defaults(&clean);
         assert!(s_clean > 0.0);
         assert!(
@@ -372,11 +392,26 @@ mod tests {
 
         // penalty severity order: report(-234) > mute(-58.8) > not_interested(-53.07)
         // > block(-31.2) > not_dwelled(-0.02)
-        let r = score_with_defaults(&ProductSignals { report: 1.0, ..ProductSignals::default() });
-        let m = score_with_defaults(&ProductSignals { mute_creator: 1.0, ..ProductSignals::default() });
-        let ni = score_with_defaults(&ProductSignals { not_interested: 1.0, ..ProductSignals::default() });
-        let b = score_with_defaults(&ProductSignals { block_creator: 1.0, ..ProductSignals::default() });
-        let nd = score_with_defaults(&ProductSignals { not_dwelled: 1.0, ..ProductSignals::default() });
+        let r = score_with_defaults(&ProductSignals {
+            report: 1.0,
+            ..ProductSignals::default()
+        });
+        let m = score_with_defaults(&ProductSignals {
+            mute_creator: 1.0,
+            ..ProductSignals::default()
+        });
+        let ni = score_with_defaults(&ProductSignals {
+            not_interested: 1.0,
+            ..ProductSignals::default()
+        });
+        let b = score_with_defaults(&ProductSignals {
+            block_creator: 1.0,
+            ..ProductSignals::default()
+        });
+        let nd = score_with_defaults(&ProductSignals {
+            not_dwelled: 1.0,
+            ..ProductSignals::default()
+        });
         assert!(r < m && m < ni && ni < b && b < nd);
     }
 
@@ -392,11 +427,20 @@ mod tests {
         };
         assert!(policy.is_eligible(&ok));
 
-        let too_famous = ColdStartCandidate { creator_followers: 50_000, ..ok };
+        let too_famous = ColdStartCandidate {
+            creator_followers: 50_000,
+            ..ok
+        };
         assert!(!policy.is_eligible(&too_famous));
-        let too_old = ColdStartCandidate { product_age_secs: 7_201, ..ok };
+        let too_old = ColdStartCandidate {
+            product_age_secs: 7_201,
+            ..ok
+        };
         assert!(!policy.is_eligible(&too_old));
-        let too_seen = ColdStartCandidate { impressions: 200, ..ok };
+        let too_seen = ColdStartCandidate {
+            impressions: 200,
+            ..ok
+        };
         assert!(!policy.is_eligible(&too_seen));
     }
 
@@ -424,7 +468,10 @@ mod tests {
         // two distinct products — the exploration jitter separates them (almost always).
         let mut distinct = 0;
         for id in 1..64u64 {
-            let other = ColdStartCandidate { product_id: id, ..c };
+            let other = ColdStartCandidate {
+                product_id: id,
+                ..c
+            };
             if (policy.priority_score(&other) - s1).abs() > f64::EPSILON {
                 distinct += 1;
             }
@@ -452,10 +499,23 @@ mod tests {
             impressions: 0,
         };
         let candidates = [
-            ColdStartCandidate { product_id: 500, ..base },
-            ColdStartCandidate { product_id: 700, ..base },
-            ColdStartCandidate { product_id: 900, ..base }, // only 2 slots exist
-            ColdStartCandidate { product_id: 999, creator_followers: 500_000, ..base }, // famous
+            ColdStartCandidate {
+                product_id: 500,
+                ..base
+            },
+            ColdStartCandidate {
+                product_id: 700,
+                ..base
+            },
+            ColdStartCandidate {
+                product_id: 900,
+                ..base
+            }, // only 2 slots exist
+            ColdStartCandidate {
+                product_id: 999,
+                creator_followers: 500_000,
+                ..base
+            }, // famous
         ];
 
         // expectation = the two eligible candidates with the highest deterministic priority
@@ -463,19 +523,27 @@ mod tests {
         let mut priorities: Vec<(f64, u64)> = [500u64, 700, 900]
             .map(|id| {
                 (
-                    policy.priority_score(&ColdStartCandidate { product_id: id, ..base }),
+                    policy.priority_score(&ColdStartCandidate {
+                        product_id: id,
+                        ..base
+                    }),
                     id,
                 )
             })
             .to_vec();
-        priorities
-            .sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+        priorities.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
 
         let out = inject_cold_start(&policy, ranked, &candidates);
         assert_eq!(out.len(), 32, "30 ranked + 2 injected (only 2 slots)");
-        assert_eq!(out[15].product_id, priorities[0].1, "top cold-start at slot 15");
+        assert_eq!(
+            out[15].product_id, priorities[0].1,
+            "top cold-start at slot 15"
+        );
         assert_eq!(out[15].score, priorities[0].0);
-        assert_eq!(out[16].product_id, priorities[1].1, "second cold-start at slot 16");
+        assert_eq!(
+            out[16].product_id, priorities[1].1,
+            "second cold-start at slot 16"
+        );
         assert_eq!(out[16].score, priorities[1].0);
         assert!(
             out.iter().all(|p| p.product_id != 999),
@@ -495,7 +563,10 @@ mod tests {
     #[test]
     fn injection_handles_short_lists() {
         let policy = ColdStartPolicy::default();
-        let ranked = vec![RankedProduct { product_id: 1, score: 5.0 }];
+        let ranked = vec![RankedProduct {
+            product_id: 1,
+            score: 5.0,
+        }];
         let candidates = [ColdStartCandidate {
             product_id: 2,
             creator_followers: 0,
@@ -520,7 +591,10 @@ mod tests {
         };
         let score = policy.priority_score(&c);
         let bonus = score - policy.beta_prior_mean();
-        assert!(bonus > 0.0, "bonus must be strictly positive for a nonzero id");
+        assert!(
+            bonus > 0.0,
+            "bonus must be strictly positive for a nonzero id"
+        );
         assert!(bonus < policy.exploration_bonus);
     }
 }

@@ -140,7 +140,10 @@ pub fn event_rewards(event: &str) -> &'static [(UserArchetype, f64)] {
             (UserArchetype::HighValue, 5.0),
             (UserArchetype::ReturningBuyer, 1.0),
         ],
-        "task_done" => &[(UserArchetype::TaskEarner, 4.0), (UserArchetype::NewUser, 0.5)],
+        "task_done" => &[
+            (UserArchetype::TaskEarner, 4.0),
+            (UserArchetype::NewUser, 0.5),
+        ],
         "visit" => &[
             (UserArchetype::ReturningBuyer, 1.0),
             (UserArchetype::Supporter, 0.5),
@@ -246,7 +249,8 @@ mod tests {
     /// State hash — stable, deterministic, collision-free over the test space.
     #[test]
     fn hash_state_is_stable_and_collides_rarely() {
-        let s = "visits:0|purchases:0|tasks:0|withdraws:0|chat_level:0|session_bucket:0|freshness:0";
+        let s =
+            "visits:0|purchases:0|tasks:0|withdraws:0|chat_level:0|session_bucket:0|freshness:0";
         assert_eq!(hash_state(s), hash_state(s));
         let empty = hash_state("");
         let base = hash_state(s);
@@ -292,7 +296,10 @@ mod tests {
         assert!((confidence(&events) - confidence(&events)).abs() < f64::EPSILON);
         assert!(confidence(&["purchase"]) > confidence(&[]));
         // A purchase + withdrawal combination → HighValue (the argmax winner)
-        assert_eq!(classify(&["purchase", "withdraw"]), UserArchetype::HighValue);
+        assert_eq!(
+            classify(&["purchase", "withdraw"]),
+            UserArchetype::HighValue
+        );
     }
 
     /// Labels and strings — wire compatibility with Python.

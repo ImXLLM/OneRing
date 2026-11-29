@@ -79,13 +79,19 @@ impl Precise {
     /// The canonical zero.
     #[must_use]
     pub const fn zero() -> Self {
-        Self { coeff: 0, decimals: 0 }
+        Self {
+            coeff: 0,
+            decimals: 0,
+        }
     }
 
     /// A scaled integer from `i128`.
     #[must_use]
     pub const fn from_i128(v: i128) -> Self {
-        Self { coeff: v, decimals: 0 }
+        Self {
+            coeff: v,
+            decimals: 0,
+        }
     }
 
     /// Parses any decimal/scientific string — `"0.00012300"`, `"-42.5"`, `"1e-6"`.
@@ -124,10 +130,14 @@ impl Precise {
             Some(_) => return Err(PreciseError::Parse("multiple decimal points".into())),
             None => (mantissa, ""),
         };
-        let all_digits =
-            |x: &str| x.chars().all(|c| c.is_ascii_digit());
-        if !all_digits(int_part) || !all_digits(frac_part) || (int_part.is_empty() && frac_part.is_empty()) {
-            return Err(PreciseError::Parse(format!("malformed mantissa {mantissa:?}")));
+        let all_digits = |x: &str| x.chars().all(|c| c.is_ascii_digit());
+        if !all_digits(int_part)
+            || !all_digits(frac_part)
+            || (int_part.is_empty() && frac_part.is_empty())
+        {
+            return Err(PreciseError::Parse(format!(
+                "malformed mantissa {mantissa:?}"
+            )));
         }
         let digits = format!("{int_part}{frac_part}");
         let trimmed = digits.trim_start_matches('0');
@@ -136,9 +146,7 @@ impl Precise {
         if trimmed.is_empty() {
             return Ok(Self::zero());
         }
-        let mut coeff: i128 = trimmed
-            .parse()
-            .map_err(|_| PreciseError::Overflow)?;
+        let mut coeff: i128 = trimmed.parse().map_err(|_| PreciseError::Overflow)?;
         // large negative exponent → no coefficient; decimals above 37 → fail-closed
         if decimals > 37 {
             return Err(PreciseError::Overflow);
@@ -189,13 +197,19 @@ impl Precise {
     /// Absolute value.
     #[must_use]
     pub fn abs(&self) -> Self {
-        Self { coeff: self.coeff.abs(), decimals: self.decimals }
+        Self {
+            coeff: self.coeff.abs(),
+            decimals: self.decimals,
+        }
     }
 
     /// Sign violation.
     #[must_use]
     pub const fn neg(&self) -> Self {
-        Self { coeff: -self.coeff, decimals: self.decimals }
+        Self {
+            coeff: -self.coeff,
+            decimals: self.decimals,
+        }
     }
 
     /// Rescales two numbers to a shared maximum decimal count.
@@ -235,7 +249,10 @@ impl Precise {
     /// [`PreciseError::Overflow`].
     pub fn add(&self, other: &Self) -> PreciseResult<Self> {
         let (a, b, d) = self.align(other)?;
-        let mut out = Self { coeff: a.checked_add(b).ok_or(PreciseError::Overflow)?, decimals: d };
+        let mut out = Self {
+            coeff: a.checked_add(b).ok_or(PreciseError::Overflow)?,
+            decimals: d,
+        };
         out.reduce();
         Ok(out)
     }
@@ -253,7 +270,10 @@ impl Precise {
     /// # Errors
     /// [`PreciseError::Overflow`].
     pub fn mul(&self, other: &Self) -> PreciseResult<Self> {
-        let coeff = self.coeff.checked_mul(other.coeff).ok_or(PreciseError::Overflow)?;
+        let coeff = self
+            .coeff
+            .checked_mul(other.coeff)
+            .ok_or(PreciseError::Overflow)?;
         let decimals = self
             .decimals
             .checked_add(other.decimals)
@@ -277,9 +297,7 @@ impl Precise {
         let n = self.coeff.unsigned_abs();
         let dd = other.coeff.unsigned_abs();
         // q = round_half_away(n × 10^(d + b.dec − a.dec) / dd)
-        let shift = i64::from(d)
-            + i64::from(other.decimals)
-            - i64::from(self.decimals);
+        let shift = i64::from(d) + i64::from(other.decimals) - i64::from(self.decimals);
         let (num, den): (u128, u128) = if shift >= 0 {
             let p = pow10_checked(i32::try_from(shift).map_err(|_| PreciseError::Overflow)?)?;
             (
@@ -301,7 +319,10 @@ impl Precise {
         if rem >= den.saturating_sub(rem) {
             q += 1;
         }
-        let mut out = Self { coeff: sign * q, decimals: d };
+        let mut out = Self {
+            coeff: sign * q,
+            decimals: d,
+        };
         out.reduce();
         Ok(out)
     }
@@ -317,7 +338,10 @@ impl Precise {
         let (a, b, d) = self.align(other)?;
         let q = a / b; // rust: truncate toward zero — same as JS %
         let rem = a - q * b;
-        let mut out = Self { coeff: rem, decimals: d };
+        let mut out = Self {
+            coeff: rem,
+            decimals: d,
+        };
         out.reduce();
         Ok(out)
     }
@@ -402,10 +426,14 @@ impl Precise {
     fn rounded_at(&self, target_decimals: i32, mode: RoundingMode) -> PreciseResult<Self> {
         let drop_digits = i64::from(self.decimals) - i64::from(target_decimals);
         let coeff = if drop_digits <= 0 {
-            let scale = pow10_checked(i32::try_from(-drop_digits).map_err(|_| PreciseError::Overflow)?)?;
-            self.coeff.checked_mul(scale).ok_or(PreciseError::Overflow)?
+            let scale =
+                pow10_checked(i32::try_from(-drop_digits).map_err(|_| PreciseError::Overflow)?)?;
+            self.coeff
+                .checked_mul(scale)
+                .ok_or(PreciseError::Overflow)?
         } else {
-            let scale = pow10_checked(i32::try_from(drop_digits).map_err(|_| PreciseError::Overflow)?)?;
+            let scale =
+                pow10_checked(i32::try_from(drop_digits).map_err(|_| PreciseError::Overflow)?)?;
             let quotient = self.coeff / scale;
             match mode {
                 // half-away-from-zero: |rem| ≥ scale − |rem| (overflow-free — |rem| < scale)
@@ -420,7 +448,10 @@ impl Precise {
                 RoundingMode::Truncate => quotient,
             }
         };
-        let mut out = Self { coeff, decimals: target_decimals };
+        let mut out = Self {
+            coeff,
+            decimals: target_decimals,
+        };
         out.reduce();
         Ok(out)
     }
@@ -547,7 +578,9 @@ pub fn decimal_to_precision(
         CountingMode::DecimalPlaces => v.rounded_at(precision, rounding)?,
         CountingMode::SignificantDigits => {
             if precision < 1 {
-                return Err(PreciseError::Parse("significant digits must be >= 1".into()));
+                return Err(PreciseError::Parse(
+                    "significant digits must be >= 1".into(),
+                ));
             }
             if v.is_zero() {
                 return Ok("0".to_owned());
@@ -567,9 +600,15 @@ pub fn decimal_to_precision(
             }
             let idx = ap as usize; // widening — lossless
             let tick = if precision >= 0 {
-                Precise { coeff: 1, decimals: precision }
+                Precise {
+                    coeff: 1,
+                    decimals: precision,
+                }
             } else {
-                Precise { coeff: POW10[idx], decimals: 0 }
+                Precise {
+                    coeff: POW10[idx],
+                    decimals: 0,
+                }
             };
             tick_round(&v, &tick, rounding)?
         }
@@ -584,7 +623,9 @@ pub fn decimal_to_precision(
                 let have = i64::from(p.digit_count());
                 let want = i64::from(precision);
                 if have < want {
-                    let p10 = pow10_checked(i32::try_from(want - have).map_err(|_| PreciseError::Overflow)?)?;
+                    let p10 = pow10_checked(
+                        i32::try_from(want - have).map_err(|_| PreciseError::Overflow)?,
+                    )?;
                     p.coeff = p.coeff.checked_mul(p10).ok_or(PreciseError::Overflow)?;
                     p.decimals += i32::try_from(want - have).map_err(|_| PreciseError::Overflow)?;
                 }
@@ -638,7 +679,10 @@ fn tick_round(val: &Precise, tick: &Precise, rounding: RoundingMode) -> PreciseR
         RoundingMode::Truncate => quot,
     };
     let coeff = quot.checked_mul(tick.coeff).ok_or(PreciseError::Overflow)?;
-    let mut out = Precise { coeff, decimals: tick.decimals };
+    let mut out = Precise {
+        coeff,
+        decimals: tick.decimals,
+    };
     out.reduce();
     Ok(out)
 }
@@ -661,9 +705,13 @@ pub struct TickSelftestRow {
 #[must_use]
 pub fn precise_tick_selftest_rows() -> Vec<TickSelftestRow> {
     let case = |input: &'static str, tick: &'static str| -> TickSelftestRow {
-        let output =
-            to_precision_tick_size(input, tick, RoundingMode::Round).unwrap_or_else(|_| "ERR".into());
-        TickSelftestRow { input, tick, output }
+        let output = to_precision_tick_size(input, tick, RoundingMode::Round)
+            .unwrap_or_else(|_| "ERR".into());
+        TickSelftestRow {
+            input,
+            tick,
+            output,
+        }
     };
     vec![
         case("0.2857", "0.0001"),
@@ -770,9 +818,17 @@ impl CcxtThrottler {
     /// The delay required before a `cost` request at `now_ms` — and reserves it.
     /// An output of `0` means immediately allowed.
     #[must_use]
-    #[allow(clippy::cast_precision_loss, clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    #[allow(
+        clippy::cast_precision_loss,
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss
+    )]
     pub fn wait_ms(&mut self, now_ms: u64, cost: f64) -> u64 {
-        let cost = if cost >= 0.0 { cost } else { self.default_cost.max(0.0) };
+        let cost = if cost >= 0.0 {
+            cost
+        } else {
+            self.default_cost.max(0.0)
+        };
         match self.policy {
             LimiterPolicy::LeakyBucket => {
                 let elapsed = now_ms.saturating_sub(self.last_refill_ms) as f64;
@@ -781,7 +837,9 @@ impl CcxtThrottler {
                 let wait = if self.current_tokens >= cost {
                     0.0
                 } else if self.refill_rate_per_ms > 0.0 {
-                    ((cost - self.current_tokens) / self.refill_rate_per_ms).ceil().max(0.0)
+                    ((cost - self.current_tokens) / self.refill_rate_per_ms)
+                        .ceil()
+                        .max(0.0)
                 } else {
                     f64::INFINITY
                 };
@@ -866,7 +924,11 @@ impl OrderBookSide {
     /// A fresh side — optional `depth_cap`.
     #[must_use]
     pub fn new(kind: SideKind, depth_cap: Option<usize>) -> Self {
-        Self { kind, levels: Vec::new(), depth_cap }
+        Self {
+            kind,
+            levels: Vec::new(),
+            depth_cap,
+        }
     }
 
     /// Insert/find index — equivalent to `bisect_left` with a signed key:
@@ -883,7 +945,10 @@ impl OrderBookSide {
     /// otherwise binary-index insertion + depth-cap enforcement.
     pub fn store(&mut self, price_micros: i64, size_micros: i64) {
         let idx = self.bisect(price_micros);
-        let exists = self.levels.get(idx).is_some_and(|&(p, _)| p == price_micros);
+        let exists = self
+            .levels
+            .get(idx)
+            .is_some_and(|&(p, _)| p == price_micros);
         if size_micros == 0 {
             if exists {
                 self.levels.remove(idx);
@@ -1042,7 +1107,9 @@ impl OrderBook {
             self.asks.store(p, s);
         }
         self.nonce = incoming_nonce;
-        OrderBookSyncOutcome::Applied { nonce: incoming_nonce }
+        OrderBookSyncOutcome::Applied {
+            nonce: incoming_nonce,
+        }
     }
 
     /// Resets from a REST snapshot — after `SequenceGapDetected`.
@@ -1265,9 +1332,24 @@ pub fn keyless_public_market_matrix() -> Vec<KeylessMarketVenue> {
             auth: "none",
             note: "\u{627}\u{633}\u{67e}\u{627}\u{62a} \u{6a9}\u{644}\u{627}\u{633}\u{6cc}\u{6a9} — \u{639}\u{645}\u{6cc}\u{642}‌\u{62a}\u{631}\u{6cc}\u{646} \u{646}\u{642}\u{62f}\u{634}\u{648}\u{646}\u{62f}\u{6af}\u{6cc}\u{650} \u{62c}\u{647}\u{627}\u{646}\u{6cc}",
             endpoints: vec![
-                MarketEndpoint { purpose: "ticker24h", method: "GET", path: "/api/v3/ticker/24hr", weight: 0 },
-                MarketEndpoint { purpose: "depth", method: "GET", path: "/api/v3/depth", weight: 0 },
-                MarketEndpoint { purpose: "klines", method: "GET", path: "/api/v3/klines", weight: 0 },
+                MarketEndpoint {
+                    purpose: "ticker24h",
+                    method: "GET",
+                    path: "/api/v3/ticker/24hr",
+                    weight: 0,
+                },
+                MarketEndpoint {
+                    purpose: "depth",
+                    method: "GET",
+                    path: "/api/v3/depth",
+                    weight: 0,
+                },
+                MarketEndpoint {
+                    purpose: "klines",
+                    method: "GET",
+                    path: "/api/v3/klines",
+                    weight: 0,
+                },
             ],
         },
         KeylessMarketVenue {
@@ -1278,9 +1360,24 @@ pub fn keyless_public_market_matrix() -> Vec<KeylessMarketVenue> {
             auth: "none",
             note: "\u{622}\u{6cc}\u{646}\u{62f}\u{647}‌\u{647}\u{627}\u{6cc} \u{62e}\u{637}\u{6cc}\u{650} USDT-M — funding/OI \u{639}\u{645}\u{648}\u{645}\u{6cc}",
             endpoints: vec![
-                MarketEndpoint { purpose: "premiumIndex", method: "GET", path: "/fapi/v1/premiumIndex", weight: 0 },
-                MarketEndpoint { purpose: "fundingRate", method: "GET", path: "/fapi/v1/fundingRate", weight: 0 },
-                MarketEndpoint { purpose: "openInterest", method: "GET", path: "/fapi/v1/openInterest", weight: 0 },
+                MarketEndpoint {
+                    purpose: "premiumIndex",
+                    method: "GET",
+                    path: "/fapi/v1/premiumIndex",
+                    weight: 0,
+                },
+                MarketEndpoint {
+                    purpose: "fundingRate",
+                    method: "GET",
+                    path: "/fapi/v1/fundingRate",
+                    weight: 0,
+                },
+                MarketEndpoint {
+                    purpose: "openInterest",
+                    method: "GET",
+                    path: "/fapi/v1/openInterest",
+                    weight: 0,
+                },
             ],
         },
         KeylessMarketVenue {
@@ -1291,10 +1388,30 @@ pub fn keyless_public_market_matrix() -> Vec<KeylessMarketVenue> {
             auth: "none",
             note: "v5 \u{639}\u{645}\u{648}\u{645}\u{6cc} — \u{62a}\u{6cc}\u{6a9}\u{631}/\u{6a9}\u{62a}\u{627}\u{628}/\u{6a9}\u{646}\u{62f}\u{644}/\u{62a}\u{627}\u{631}\u{6cc}\u{62e}\u{686}\u{647}\u{654} funding",
             endpoints: vec![
-                MarketEndpoint { purpose: "tickers", method: "GET", path: "/v5/market/tickers", weight: 0 },
-                MarketEndpoint { purpose: "orderbook", method: "GET", path: "/v5/market/orderbook", weight: 0 },
-                MarketEndpoint { purpose: "kline", method: "GET", path: "/v5/market/kline", weight: 0 },
-                MarketEndpoint { purpose: "funding-history", method: "GET", path: "/v5/market/funding/history", weight: 0 },
+                MarketEndpoint {
+                    purpose: "tickers",
+                    method: "GET",
+                    path: "/v5/market/tickers",
+                    weight: 0,
+                },
+                MarketEndpoint {
+                    purpose: "orderbook",
+                    method: "GET",
+                    path: "/v5/market/orderbook",
+                    weight: 0,
+                },
+                MarketEndpoint {
+                    purpose: "kline",
+                    method: "GET",
+                    path: "/v5/market/kline",
+                    weight: 0,
+                },
+                MarketEndpoint {
+                    purpose: "funding-history",
+                    method: "GET",
+                    path: "/v5/market/funding/history",
+                    weight: 0,
+                },
             ],
         },
         KeylessMarketVenue {
@@ -1305,10 +1422,30 @@ pub fn keyless_public_market_matrix() -> Vec<KeylessMarketVenue> {
             auth: "none",
             note: "v5 \u{639}\u{645}\u{648}\u{645}\u{6cc} — \u{62a}\u{6cc}\u{6a9}\u{631}/\u{6a9}\u{62a}\u{627}\u{628}/\u{6a9}\u{646}\u{62f}\u{644}/funding",
             endpoints: vec![
-                MarketEndpoint { purpose: "tickers", method: "GET", path: "/api/v5/market/tickers", weight: 0 },
-                MarketEndpoint { purpose: "books", method: "GET", path: "/api/v5/market/books", weight: 0 },
-                MarketEndpoint { purpose: "candles", method: "GET", path: "/api/v5/market/candles", weight: 0 },
-                MarketEndpoint { purpose: "funding-rate", method: "GET", path: "/api/v5/public/funding-rate", weight: 0 },
+                MarketEndpoint {
+                    purpose: "tickers",
+                    method: "GET",
+                    path: "/api/v5/market/tickers",
+                    weight: 0,
+                },
+                MarketEndpoint {
+                    purpose: "books",
+                    method: "GET",
+                    path: "/api/v5/market/books",
+                    weight: 0,
+                },
+                MarketEndpoint {
+                    purpose: "candles",
+                    method: "GET",
+                    path: "/api/v5/market/candles",
+                    weight: 0,
+                },
+                MarketEndpoint {
+                    purpose: "funding-rate",
+                    method: "GET",
+                    path: "/api/v5/public/funding-rate",
+                    weight: 0,
+                },
             ],
         },
         KeylessMarketVenue {
@@ -1319,9 +1456,24 @@ pub fn keyless_public_market_matrix() -> Vec<KeylessMarketVenue> {
             auth: "none",
             note: "REST \u{639}\u{645}\u{648}\u{645}\u{6cc}\u{650} \u{6a9}\u{644}\u{627}\u{633}\u{6cc}\u{6a9} — Ticker/Depth/OHLC",
             endpoints: vec![
-                MarketEndpoint { purpose: "ticker", method: "GET", path: "/0/public/Ticker", weight: 0 },
-                MarketEndpoint { purpose: "depth", method: "GET", path: "/0/public/Depth", weight: 0 },
-                MarketEndpoint { purpose: "ohlc", method: "GET", path: "/0/public/OHLC", weight: 0 },
+                MarketEndpoint {
+                    purpose: "ticker",
+                    method: "GET",
+                    path: "/0/public/Ticker",
+                    weight: 0,
+                },
+                MarketEndpoint {
+                    purpose: "depth",
+                    method: "GET",
+                    path: "/0/public/Depth",
+                    weight: 0,
+                },
+                MarketEndpoint {
+                    purpose: "ohlc",
+                    method: "GET",
+                    path: "/0/public/OHLC",
+                    weight: 0,
+                },
             ],
         },
         KeylessMarketVenue {
@@ -1332,9 +1484,24 @@ pub fn keyless_public_market_matrix() -> Vec<KeylessMarketVenue> {
             auth: "none",
             note: "\u{67e}\u{627}\u{631}\u{627}\u{645}\u{62a}\u{631}\u{650} {id} \u{62f}\u{631} \u{645}\u{633}\u{6cc}\u{631} — \u{646}\u{645}\u{627}\u{62f}\u{650} \u{645}\u{62d}\u{635}\u{648}\u{644}",
             endpoints: vec![
-                MarketEndpoint { purpose: "ticker", method: "GET", path: "/products/{id}/ticker", weight: 0 },
-                MarketEndpoint { purpose: "book-l2", method: "GET", path: "/products/{id}/book?level=2", weight: 0 },
-                MarketEndpoint { purpose: "candles", method: "GET", path: "/products/{id}/candles", weight: 0 },
+                MarketEndpoint {
+                    purpose: "ticker",
+                    method: "GET",
+                    path: "/products/{id}/ticker",
+                    weight: 0,
+                },
+                MarketEndpoint {
+                    purpose: "book-l2",
+                    method: "GET",
+                    path: "/products/{id}/book?level=2",
+                    weight: 0,
+                },
+                MarketEndpoint {
+                    purpose: "candles",
+                    method: "GET",
+                    path: "/products/{id}/candles",
+                    weight: 0,
+                },
             ],
         },
         KeylessMarketVenue {
@@ -1345,10 +1512,30 @@ pub fn keyless_public_market_matrix() -> Vec<KeylessMarketVenue> {
             auth: "none",
             note: "POST /info \u{628}\u{627} \u{628}\u{62f}\u{646}\u{647}\u{654} \u{62a}\u{627}\u{6cc}\u{67e}‌\u{62f}\u{627}\u{631} — \u{648}\u{632}\u{646}‌\u{647}\u{627}\u{6cc}\u{650} \u{627}\u{639}\u{644}\u{627}\u{645}\u{6cc}\u{650} 2/2/4",
             endpoints: vec![
-                MarketEndpoint { purpose: "allMids", method: "POST", path: "/info {\"type\":\"allMids\"}", weight: 2 },
-                MarketEndpoint { purpose: "l2Book", method: "POST", path: "/info {\"type\":\"l2Book\",\"coin\":…}", weight: 2 },
-                MarketEndpoint { purpose: "candleSnapshot", method: "POST", path: "/info {\"type\":\"candleSnapshot\",…}", weight: 4 },
-                MarketEndpoint { purpose: "metaAndAssetCtxs", method: "POST", path: "/info {\"type\":\"metaAndAssetCtxs\"} (funding/OI)", weight: 0 },
+                MarketEndpoint {
+                    purpose: "allMids",
+                    method: "POST",
+                    path: "/info {\"type\":\"allMids\"}",
+                    weight: 2,
+                },
+                MarketEndpoint {
+                    purpose: "l2Book",
+                    method: "POST",
+                    path: "/info {\"type\":\"l2Book\",\"coin\":…}",
+                    weight: 2,
+                },
+                MarketEndpoint {
+                    purpose: "candleSnapshot",
+                    method: "POST",
+                    path: "/info {\"type\":\"candleSnapshot\",…}",
+                    weight: 4,
+                },
+                MarketEndpoint {
+                    purpose: "metaAndAssetCtxs",
+                    method: "POST",
+                    path: "/info {\"type\":\"metaAndAssetCtxs\"} (funding/OI)",
+                    weight: 0,
+                },
             ],
         },
         KeylessMarketVenue {
@@ -1359,8 +1546,18 @@ pub fn keyless_public_market_matrix() -> Vec<KeylessMarketVenue> {
             auth: "none",
             note: "Ethereum Base — Chain ID 8453 — RPC \u{6a9}\u{644}\u{6cc}\u{62f}-\u{6a9}\u{645}\u{62a}\u{631} + \u{6a9}\u{648}\u{62a}\u{6cc}\u{634}\u{646}\u{650} \u{627}\u{633}\u{62a}\u{62e}\u{631}",
             endpoints: vec![
-                MarketEndpoint { purpose: "rpc-chainid", method: "POST", path: "/ (eth_chainId → 0x2105 = 8453)", weight: 0 },
-                MarketEndpoint { purpose: "pool-quote", method: "POST", path: "/ (eth_call \u{631}\u{648}\u{6cc} \u{642}\u{631}\u{627}\u{631}\u{62f}\u{627}\u{62f}\u{650} \u{627}\u{633}\u{62a}\u{62e}\u{631}\u{650} V2/V3)", weight: 0 },
+                MarketEndpoint {
+                    purpose: "rpc-chainid",
+                    method: "POST",
+                    path: "/ (eth_chainId → 0x2105 = 8453)",
+                    weight: 0,
+                },
+                MarketEndpoint {
+                    purpose: "pool-quote",
+                    method: "POST",
+                    path: "/ (eth_call \u{631}\u{648}\u{6cc} \u{642}\u{631}\u{627}\u{631}\u{62f}\u{627}\u{62f}\u{650} \u{627}\u{633}\u{62a}\u{62e}\u{631}\u{650} V2/V3)",
+                    weight: 0,
+                },
             ],
         },
     ]
@@ -1383,7 +1580,10 @@ mod tests {
     fn pow10_table_is_exact() {
         assert_eq!(POW10[0], 1);
         assert_eq!(POW10[18], 1_000_000_000_000_000_000);
-        assert_eq!(POW10[37], 10_000_000_000_000_000_000_000_000_000_000_000_000);
+        assert_eq!(
+            POW10[37],
+            10_000_000_000_000_000_000_000_000_000_000_000_000
+        );
         assert!(pow10_checked(38).is_err());
         assert!(pow10_checked(-1).is_err());
     }
@@ -1403,7 +1603,10 @@ mod tests {
         assert!(Precise::parse("abc").is_err());
         assert!(Precise::parse("").is_err());
         assert!(Precise::parse("1e").is_err());
-        assert!(Precise::parse("1e-40").is_err(), "\u{627}\u{639}\u{634}\u{627}\u{631}\u{650} > \u{6f3}\u{6f7} fail-closed");
+        assert!(
+            Precise::parse("1e-40").is_err(),
+            "\u{627}\u{639}\u{634}\u{627}\u{631}\u{650} > \u{6f3}\u{6f7} fail-closed"
+        );
     }
 
     #[test]
@@ -1415,7 +1618,10 @@ mod tests {
         assert_eq!(p("-42.5").abs().to_string(), "42.5");
         assert_eq!(p("7").neg().to_string(), "-7");
         // division at 18-digit precision + half-away-from-zero rounding
-        assert_eq!(p("1").div(&p("3"), 18).unwrap().to_string(), "0.333333333333333333");
+        assert_eq!(
+            p("1").div(&p("3"), 18).unwrap().to_string(),
+            "0.333333333333333333"
+        );
         assert_eq!(p("2").div(&p("3"), 6).unwrap().to_string(), "0.666667");
         assert_eq!(p("-2").div(&p("3"), 6).unwrap().to_string(), "-0.666667");
         assert_eq!(p("10").div(&p("4"), 18).unwrap().to_string(), "2.5");
@@ -1467,12 +1673,27 @@ mod tests {
         use RoundingMode::{Round, Truncate};
         // the upstream `f64 %` fallback drifts on 0.0001; here the exactly-computed correct
         // results are:
-        assert_eq!(to_precision_tick_size("0.2857", "0.0001", Round).unwrap(), "0.2857");
-        assert_eq!(to_precision_tick_size("123.456", "0.0001", Round).unwrap(), "123.456");
+        assert_eq!(
+            to_precision_tick_size("0.2857", "0.0001", Round).unwrap(),
+            "0.2857"
+        );
+        assert_eq!(
+            to_precision_tick_size("123.456", "0.0001", Round).unwrap(),
+            "123.456"
+        );
         // half-roundings
-        assert_eq!(to_precision_tick_size("0.125", "0.05", Round).unwrap(), "0.15");
-        assert_eq!(to_precision_tick_size("0.125", "0.05", Truncate).unwrap(), "0.1");
-        assert_eq!(to_precision_tick_size("1.0049", "0.05", Round).unwrap(), "1");
+        assert_eq!(
+            to_precision_tick_size("0.125", "0.05", Round).unwrap(),
+            "0.15"
+        );
+        assert_eq!(
+            to_precision_tick_size("0.125", "0.05", Truncate).unwrap(),
+            "0.1"
+        );
+        assert_eq!(
+            to_precision_tick_size("1.0049", "0.05", Round).unwrap(),
+            "1"
+        );
         // negative/zero tick forbidden
         assert!(to_precision_tick_size("1", "0", Round).is_err());
         assert!(to_precision_tick_size("1", "-0.01", Round).is_err());
@@ -1488,29 +1709,52 @@ mod tests {
         assert_eq!(rows[3].output, "1");
         assert_eq!(rows[4].output, "123.456");
         let again = precise_tick_selftest_rows();
-        assert_eq!(rows, again, "\u{62e}\u{648}\u{62f}\u{622}\u{632}\u{645}\u{648}\u{646} \u{628}\u{627}\u{6cc}\u{62f} \u{62f}\u{62a}\u{631}\u{645}\u{6cc}\u{646}\u{6cc}\u{633}\u{62a}\u{6cc}\u{6a9} \u{628}\u{627}\u{634}\u{62f}");
+        assert_eq!(
+            rows, again,
+            "\u{62e}\u{648}\u{62f}\u{622}\u{632}\u{645}\u{648}\u{646} \u{628}\u{627}\u{6cc}\u{62f} \u{62f}\u{62a}\u{631}\u{645}\u{6cc}\u{646}\u{6cc}\u{633}\u{62a}\u{6cc}\u{6a9} \u{628}\u{627}\u{634}\u{62f}"
+        );
     }
 
     #[test]
     fn leaky_bucket_delays_are_exact() {
         let mut t = CcxtThrottler::new_leaky_bucket(10.0, 1.0, 6.0);
-        assert_eq!(t.wait_ms(0, 6.0), 0, "\u{638}\u{631}\u{641}\u{6cc}\u{62a}\u{650} \u{6a9}\u{627}\u{645}\u{644} — \u{628}\u{644}\u{627}\u{641}\u{627}\u{635}\u{644}\u{647}");
-        assert_eq!(t.wait_ms(0, 6.0), 2, "\u{6f4} \u{62a}\u{648}\u{6a9}\u{646} \u{645}\u{627}\u{646}\u{62f}\u{647} → ceil(2/1)=\u{6f2}ms");
-        assert_eq!(t.wait_ms(1_000, 1.0), 0, "\u{6f1} \u{62b}\u{627}\u{646}\u{6cc}\u{647} \u{628}\u{639}\u{62f} — \u{67e}\u{631} \u{634}\u{62f}\u{647}");
+        assert_eq!(
+            t.wait_ms(0, 6.0),
+            0,
+            "\u{638}\u{631}\u{641}\u{6cc}\u{62a}\u{650} \u{6a9}\u{627}\u{645}\u{644} — \u{628}\u{644}\u{627}\u{641}\u{627}\u{635}\u{644}\u{647}"
+        );
+        assert_eq!(
+            t.wait_ms(0, 6.0),
+            2,
+            "\u{6f4} \u{62a}\u{648}\u{6a9}\u{646} \u{645}\u{627}\u{646}\u{62f}\u{647} → ceil(2/1)=\u{6f2}ms"
+        );
+        assert_eq!(
+            t.wait_ms(1_000, 1.0),
+            0,
+            "\u{6f1} \u{62b}\u{627}\u{646}\u{6cc}\u{647} \u{628}\u{639}\u{62f} — \u{67e}\u{631} \u{634}\u{62f}\u{647}"
+        );
     }
 
     #[test]
     fn rolling_window_is_o1_weighted() {
         let mut t = CcxtThrottler::new_rolling_window(60_000, 100);
         assert_eq!(t.wait_ms(0, 60.0), 0);
-        assert_eq!(t.wait_ms(1, 60.0), 59_999, "\u{62a}\u{627} \u{62e}\u{631}\u{648}\u{62c}\u{650} \u{627}\u{648}\u{644}\u{6cc} \u{627}\u{632} \u{67e}\u{646}\u{62c}\u{631}\u{647} \u{635}\u{628}\u{631} \u{645}\u{6cc}‌\u{6a9}\u{646}\u{62f}");
+        assert_eq!(
+            t.wait_ms(1, 60.0),
+            59_999,
+            "\u{62a}\u{627} \u{62e}\u{631}\u{648}\u{62c}\u{650} \u{627}\u{648}\u{644}\u{6cc} \u{627}\u{632} \u{67e}\u{646}\u{62c}\u{631}\u{647} \u{635}\u{628}\u{631} \u{645}\u{6cc}‌\u{6a9}\u{646}\u{62f}"
+        );
         // the second request is scheduled at the first's exact expiry — i.e. the first has slid out
         // and only the fresh one remains: entries=1, weight=60 (not 120).
         assert_eq!(t.rolling_entries(), 1);
         assert_eq!(t.rolling_total(), 60);
         // full window purge at a future time
         assert_eq!(t.wait_ms(70_000, 1.0), 0);
-        assert_eq!(t.rolling_entries(), 2, "\u{642}\u{62f}\u{6cc}\u{645}\u{6cc} \u{647}\u{646}\u{648}\u{632} \u{62a}\u{627} \u{6f1}\u{6f2}\u{6f0}\u{66c}\u{6f0}\u{6f0}\u{6f0} \u{632}\u{646}\u{62f}\u{647} \u{627}\u{633}\u{62a} + \u{62a}\u{627}\u{632}\u{647}");
+        assert_eq!(
+            t.rolling_entries(),
+            2,
+            "\u{642}\u{62f}\u{6cc}\u{645}\u{6cc} \u{647}\u{646}\u{648}\u{632} \u{62a}\u{627} \u{6f1}\u{6f2}\u{6f0}\u{66c}\u{6f0}\u{6f0}\u{6f0} \u{632}\u{646}\u{62f}\u{647} \u{627}\u{633}\u{62a} + \u{62a}\u{627}\u{632}\u{647}"
+        );
     }
 
     #[test]
@@ -1519,10 +1763,18 @@ mod tests {
         bids.store(100_000, 5);
         bids.store(101_000, 7);
         bids.store(99_000, 2);
-        assert_eq!(bids.best_level(), Some((101_000, 7)), "\u{628}\u{627}\u{644}\u{627}\u{62a}\u{631}\u{6cc}\u{646} bid \u{633}\u{631}\u{650} \u{635}\u{641}");
+        assert_eq!(
+            bids.best_level(),
+            Some((101_000, 7)),
+            "\u{628}\u{627}\u{644}\u{627}\u{62a}\u{631}\u{6cc}\u{646} bid \u{633}\u{631}\u{650} \u{635}\u{641}"
+        );
         assert_eq!(bids.top_n(2).len(), 2);
         bids.store(101_000, 0);
-        assert_eq!(bids.best_level(), Some((100_000, 5)), "size=0 \u{62d}\u{630}\u{641} \u{645}\u{6cc}‌\u{6a9}\u{646}\u{62f}");
+        assert_eq!(
+            bids.best_level(),
+            Some((100_000, 5)),
+            "size=0 \u{62d}\u{630}\u{641} \u{645}\u{6cc}‌\u{6a9}\u{646}\u{62f}"
+        );
         // an $O(1)$ overwrite at the same price
         bids.store(100_000, 9);
         assert_eq!(bids.best_level(), Some((100_000, 9)));
@@ -1530,8 +1782,15 @@ mod tests {
         let mut asks = OrderBookSide::new(SideKind::Asks, None);
         asks.store(103_000, 4);
         asks.store(102_000, 3);
-        assert_eq!(asks.best_level(), Some((102_000, 3)), "\u{67e}\u{627}\u{6cc}\u{6cc}\u{646}‌\u{62a}\u{631}\u{6cc}\u{646} ask \u{633}\u{631}\u{650} \u{635}\u{641}");
-        assert!(bids.spread_bps(&asks).unwrap() > 0.0, "\u{627}\u{633}\u{67e}\u{631}\u{62f}\u{650} \u{645}\u{62b}\u{628}\u{62a}");
+        assert_eq!(
+            asks.best_level(),
+            Some((102_000, 3)),
+            "\u{67e}\u{627}\u{6cc}\u{6cc}\u{646}‌\u{62a}\u{631}\u{6cc}\u{646} ask \u{633}\u{631}\u{650} \u{635}\u{641}"
+        );
+        assert!(
+            bids.spread_bps(&asks).unwrap() > 0.0,
+            "\u{627}\u{633}\u{67e}\u{631}\u{62f}\u{650} \u{645}\u{62b}\u{628}\u{62a}"
+        );
         assert_eq!(bids.mid_price_micros(&asks), Some(101_000));
     }
 
@@ -1541,7 +1800,11 @@ mod tests {
         asks.store(100, 1);
         asks.store(101, 1);
         asks.store(102, 1);
-        assert_eq!(asks.len(), 2, "\u{633}\u{642}\u{641}\u{650} \u{639}\u{645}\u{642}\u{650} \u{6f2}");
+        assert_eq!(
+            asks.len(),
+            2,
+            "\u{633}\u{642}\u{641}\u{650} \u{639}\u{645}\u{642}\u{650} \u{6f2}"
+        );
         assert_eq!(asks.best_level(), Some((100, 1)));
         assert_eq!(asks.top_n(5).len(), 2);
 
@@ -1552,7 +1815,10 @@ mod tests {
         // vwap = 39300/400 = 98.25
         let vwap = bids.vwap_for_notional(20_000).unwrap();
         assert!((vwap - 98.25).abs() < 1e-9);
-        assert!(bids.vwap_for_notional(10_000_000).is_none(), "\u{639}\u{645}\u{642} \u{646}\u{627}\u{6a9}\u{627}\u{641}\u{6cc}");
+        assert!(
+            bids.vwap_for_notional(10_000_000).is_none(),
+            "\u{639}\u{645}\u{642} \u{646}\u{627}\u{6a9}\u{627}\u{641}\u{6cc}"
+        );
         assert!(bids.vwap_for_notional(0).is_none());
     }
 
@@ -1563,16 +1829,28 @@ mod tests {
         let out = book.apply_delta(7, &[(100_000, 5_000)], &[(101_000, 4_000)]);
         assert_eq!(out, OrderBookSyncOutcome::Applied { nonce: 7 });
         // stale — ignored
-        assert_eq!(book.apply_delta(5, &[], &[]), OrderBookSyncOutcome::IgnoredStale);
+        assert_eq!(
+            book.apply_delta(5, &[], &[]),
+            OrderBookSyncOutcome::IgnoredStale
+        );
         assert_eq!(book.nonce, 7);
         // gap — no level jump
         let gap = book.apply_delta(9, &[(102_000, 9_999)], &[]);
         assert_eq!(
             gap,
-            OrderBookSyncOutcome::SequenceGapDetected { expected: 8, received: 9 }
+            OrderBookSyncOutcome::SequenceGapDetected {
+                expected: 8,
+                received: 9
+            }
         );
-        assert_eq!(book.nonce, 7, "nonce \u{62b}\u{627}\u{628}\u{62a} \u{645}\u{627}\u{646}\u{62f}");
-        assert!(book.asks.top_n(9).iter().all(|&(p, _)| p != 102_000), "\u{644}\u{650}\u{6cc}\u{648}\u{644}\u{650} \u{6af}\u{67e}‌\u{62f}\u{627}\u{631} \u{647}\u{631}\u{6af}\u{632} \u{648}\u{627}\u{631}\u{62f} \u{646}\u{634}\u{62f}");
+        assert_eq!(
+            book.nonce, 7,
+            "nonce \u{62b}\u{627}\u{628}\u{62a} \u{645}\u{627}\u{646}\u{62f}"
+        );
+        assert!(
+            book.asks.top_n(9).iter().all(|&(p, _)| p != 102_000),
+            "\u{644}\u{650}\u{6cc}\u{648}\u{644}\u{650} \u{6af}\u{67e}‌\u{62f}\u{627}\u{631} \u{647}\u{631}\u{6af}\u{632} \u{648}\u{627}\u{631}\u{62f} \u{646}\u{634}\u{62f}"
+        );
         // contiguous after the gap — still rejected until resync
         assert_eq!(
             book.apply_delta(8, &[], &[]),
@@ -1581,13 +1859,21 @@ mod tests {
         // resync with snapshot
         book.reset(20, &[(100_000, 1)], &[(101_000, 1)]);
         assert_eq!(book.nonce, 20);
-        assert_eq!(book.apply_delta(23, &[], &[]).clone(),
-            OrderBookSyncOutcome::SequenceGapDetected { expected: 21, received: 23 });
+        assert_eq!(
+            book.apply_delta(23, &[], &[]).clone(),
+            OrderBookSyncOutcome::SequenceGapDetected {
+                expected: 21,
+                received: 23
+            }
+        );
     }
 
     #[test]
     fn gap_guard_probe_labels_are_stable() {
-        assert_eq!(orderbook_gap_guard_probe(), ["Applied", "IgnoredStale", "SequenceGapDetected"]);
+        assert_eq!(
+            orderbook_gap_guard_probe(),
+            ["Applied", "IgnoredStale", "SequenceGapDetected"]
+        );
     }
 
     #[test]
@@ -1596,9 +1882,15 @@ mod tests {
             "info": { "lastPrice": "0.000123", "size": "42", "active": true },
             "last": 1234.5
         });
-        assert_eq!(v.safe_string(&["info", "lastPrice"]).as_deref(), Some("0.000123"));
+        assert_eq!(
+            v.safe_string(&["info", "lastPrice"]).as_deref(),
+            Some("0.000123")
+        );
         assert_eq!(v.safe_string(&["missing", "x"]), None);
-        assert_eq!(v.safe_precise(&["info", "lastPrice"]).unwrap().to_string(), "0.000123");
+        assert_eq!(
+            v.safe_precise(&["info", "lastPrice"]).unwrap().to_string(),
+            "0.000123"
+        );
         assert_eq!(v.safe_i64(&["info", "size"]), Some(42));
         assert_eq!(v.safe_i64(&["nope"]), None);
         assert_eq!(v.safe_bool(&["info", "active"]), Some(true));
@@ -1611,15 +1903,19 @@ mod tests {
         assert_eq!(omit_zero("0"), None);
         assert_eq!(omit_zero("0.0"), None);
         assert_eq!(omit_zero("-0"), None);
-        assert_eq!(omit_zero(" 0 "), None, "\u{62d}\u{627}\u{634}\u{6cc}\u{647}\u{654} \u{633}\u{641}\u{6cc}\u{62f} \u{647}\u{645} \u{635}\u{641}\u{631} \u{627}\u{633}\u{62a}");
+        assert_eq!(
+            omit_zero(" 0 "),
+            None,
+            "\u{62d}\u{627}\u{634}\u{6cc}\u{647}\u{654} \u{633}\u{641}\u{6cc}\u{62f} \u{647}\u{645} \u{635}\u{641}\u{631} \u{627}\u{633}\u{62a}"
+        );
         assert_eq!(omit_zero("0.0001"), Some("0.0001"));
         assert_eq!(omit_zero("12.5"), Some("12.5"));
     }
 
     #[test]
     fn error_taxonomy_retryability_and_backoff() {
-        use NetworkErrorKind as N;
         use ExchangeErrorKind as E;
+        use NetworkErrorKind as N;
         let retryable = [
             CcxtErrorKind::NetworkError(N::RateLimitExceeded),
             CcxtErrorKind::NetworkError(N::DdosProtection),
@@ -1644,9 +1940,18 @@ mod tests {
             assert_eq!(e.recommended_backoff_ms(0), 0);
         }
         // exponential with a 60-second cap
-        assert_eq!(CcxtErrorKind::NetworkError(N::RequestTimeout).recommended_backoff_ms(0), 500);
-        assert_eq!(CcxtErrorKind::NetworkError(N::RequestTimeout).recommended_backoff_ms(1), 1_000);
-        assert_eq!(CcxtErrorKind::NetworkError(N::RateLimitExceeded).recommended_backoff_ms(10), 60_000);
+        assert_eq!(
+            CcxtErrorKind::NetworkError(N::RequestTimeout).recommended_backoff_ms(0),
+            500
+        );
+        assert_eq!(
+            CcxtErrorKind::NetworkError(N::RequestTimeout).recommended_backoff_ms(1),
+            1_000
+        );
+        assert_eq!(
+            CcxtErrorKind::NetworkError(N::RateLimitExceeded).recommended_backoff_ms(10),
+            60_000
+        );
     }
 
     #[test]
@@ -1654,19 +1959,28 @@ mod tests {
         let m = keyless_public_market_matrix();
         assert_eq!(m.len(), KEYLESS_VENUE_COUNT);
         let ids: Vec<&str> = m.iter().map(|v| v.id).collect();
-        assert_eq!(ids, [
-            "binance-spot",
-            "binance-linear-usdtm",
-            "bybit-v5",
-            "okx-v5",
-            "kraken-spot",
-            "coinbase-exchange",
-            "hyperliquid-dex",
-            "base-mainnet-dex",
-        ]);
+        assert_eq!(
+            ids,
+            [
+                "binance-spot",
+                "binance-linear-usdtm",
+                "bybit-v5",
+                "okx-v5",
+                "kraken-spot",
+                "coinbase-exchange",
+                "hyperliquid-dex",
+                "base-mainnet-dex",
+            ]
+        );
         for v in &m {
-            assert_eq!(v.auth, "none", "\u{647}\u{645}\u{647}\u{654} \u{645}\u{6a9}\u{627}\u{646}‌\u{647}\u{627} \u{628}\u{6cc}‌\u{6a9}\u{644}\u{6cc}\u{62f}");
-            assert!(!v.endpoints.is_empty(), "\u{647}\u{631} \u{645}\u{6a9}\u{627}\u{646} \u{628}\u{627}\u{6cc}\u{62f} \u{646}\u{642}\u{637}\u{647}\u{654} \u{67e}\u{627}\u{6cc}\u{627}\u{646}\u{6cc} \u{62f}\u{627}\u{634}\u{62a}\u{647} \u{628}\u{627}\u{634}\u{62f}");
+            assert_eq!(
+                v.auth, "none",
+                "\u{647}\u{645}\u{647}\u{654} \u{645}\u{6a9}\u{627}\u{646}‌\u{647}\u{627} \u{628}\u{6cc}‌\u{6a9}\u{644}\u{6cc}\u{62f}"
+            );
+            assert!(
+                !v.endpoints.is_empty(),
+                "\u{647}\u{631} \u{645}\u{6a9}\u{627}\u{646} \u{628}\u{627}\u{6cc}\u{62f} \u{646}\u{642}\u{637}\u{647}\u{654} \u{67e}\u{627}\u{6cc}\u{627}\u{646}\u{6cc} \u{62f}\u{627}\u{634}\u{62a}\u{647} \u{628}\u{627}\u{634}\u{62f}"
+            );
         }
         let hl = m.iter().find(|v| v.id == "hyperliquid-dex").unwrap();
         assert_eq!(hl.endpoints[0].weight, 2);

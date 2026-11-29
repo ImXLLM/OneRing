@@ -6,29 +6,32 @@
 //! releases (the Article 7 HITL threshold is protected in the domain).
 //! the delivery content (`deliveryPayload`) never goes over the public wire.
 
+use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode};
-use axum::Json;
 use std::sync::Arc;
 
 use kian_contracts::{
     CreateProductRequest, DeliverEscrowRequest, DisputeEscrowRequest, EscrowActionResponse,
-    EscrowDeliveryView, MaironConfirmResponse, MAX_DELIVERY_PAYLOAD_BYTES, MAX_PREVIEW_HTML_BYTES,
-    MyMarketResponse, ProductListResponse, ProductRatingSummaryResponse, ProductReviewSubmitRequest,
-    ProductReviewView, ProductSkillPackageResponse, ProductView, PurchaseRequest, PurchaseResponse,
-    ReleaseEscrowRequest,
+    EscrowDeliveryView, MAX_DELIVERY_PAYLOAD_BYTES, MAX_PREVIEW_HTML_BYTES, MaironConfirmResponse,
+    MyMarketResponse, ProductListResponse, ProductRatingSummaryResponse,
+    ProductReviewSubmitRequest, ProductReviewView, ProductSkillPackageResponse, ProductView,
+    PurchaseRequest, PurchaseResponse, ReleaseEscrowRequest,
 };
-use kian_db::{now_iso, ApplyOptions, CommandOutcome, HitlRow, ProductFilter, ProductReviewRow, ProductRow};
-use kian_domain::{
-    confirm_and_publish_product, evaluate_user_product_with_mairon, submit_product_review,
-    summarize_product_ratings, MaironReaPillarScores, ProductReview,
+use kian_db::{
+    ApplyOptions, CommandOutcome, HitlRow, ProductFilter, ProductReviewRow, ProductRow, now_iso,
 };
 use kian_domain::mairon_rea_and_reviews::MARKETPLACE_APPROVAL_THRESHOLD;
 use kian_domain::{
-    create_escrow_with_affiliate, deliver_escrow, dispute_escrow, fund_escrow, release_escrow,
-    AccountKind, CreateEscrowCommand, DeliverEscrowCommand, DisputeEscrowCommand, DomainError,
-    DomainErrorCode, DomainEvent, DomainResult, EscrowRefCommand, EscrowRegistry, EscrowStatus,
-    LedgerState, ReleaseEscrowCommand, DEFAULT_AFFILIATE_BPS, MAX_AFFILIATE_BPS,
+    AccountKind, CreateEscrowCommand, DEFAULT_AFFILIATE_BPS, DeliverEscrowCommand,
+    DisputeEscrowCommand, DomainError, DomainErrorCode, DomainEvent, DomainResult,
+    EscrowRefCommand, EscrowRegistry, EscrowStatus, LedgerState, MAX_AFFILIATE_BPS,
+    ReleaseEscrowCommand, create_escrow_with_affiliate, deliver_escrow, dispute_escrow,
+    fund_escrow, release_escrow,
+};
+use kian_domain::{
+    MaironReaPillarScores, ProductReview, confirm_and_publish_product,
+    evaluate_user_product_with_mairon, submit_product_review, summarize_product_ratings,
 };
 
 use crate::error::{ApiFailure, ApiResult};
@@ -110,9 +113,18 @@ pub async fn create_product(
         || !(1..=2000).contains(&desc_len)
         || req.price_din.get() < 1
         || !kind_ok
-        || req.category.as_ref().is_some_and(|c| c.chars().count() > 40)
-        || req.preview_html.as_ref().is_some_and(|p| p.len() > MAX_PREVIEW_HTML_BYTES)
-        || req.delivery_payload.as_ref().is_some_and(|d| d.len() > MAX_DELIVERY_PAYLOAD_BYTES)
+        || req
+            .category
+            .as_ref()
+            .is_some_and(|c| c.chars().count() > 40)
+        || req
+            .preview_html
+            .as_ref()
+            .is_some_and(|p| p.len() > MAX_PREVIEW_HTML_BYTES)
+        || req
+            .delivery_payload
+            .as_ref()
+            .is_some_and(|d| d.len() > MAX_DELIVERY_PAYLOAD_BYTES)
     {
         return Err(kian_contracts::HttpFailure::invalid_request(1).into());
     }
@@ -149,7 +161,11 @@ pub async fn create_product(
         skill_json: None,
         arda_last_localized_at: None,
     };
-    state.store.insert_product(&row).await.map_err(ApiFailure::from)?;
+    state
+        .store
+        .insert_product(&row)
+        .await
+        .map_err(ApiFailure::from)?;
     Ok((StatusCode::CREATED, Json(product_view(&row))))
 }
 
@@ -160,7 +176,12 @@ pub async fn create_product(
 pub async fn list_products(
     State(state): State<Arc<AppState>>,
 ) -> ApiResult<Json<ProductListResponse>> {
-    let filter = ProductFilter { active_only: true, limit: 50, offset: 0, q: None };
+    let filter = ProductFilter {
+        active_only: true,
+        limit: 50,
+        offset: 0,
+        q: None,
+    };
     let items = state
         .store
         .list_products(&filter)
@@ -251,8 +272,11 @@ pub async fn purchase(
         expires_at: Some(expires_at),
         at: Some(now_iso()),
     };
-    let fund_cmd =
-        EscrowRefCommand { escrow_id: escrow_id.clone(), idempotency_key: None, at: Some(now_iso()) };
+    let fund_cmd = EscrowRefCommand {
+        escrow_id: escrow_id.clone(),
+        idempotency_key: None,
+        at: Some(now_iso()),
+    };
     let key = req.idempotency_key.as_ref().map(|k| k.get().to_owned());
     let referrer_candidate = normalize_referrer_account(req.referrer.as_deref());
     let product_affiliate_bps = product.affiliate_bps;
@@ -277,8 +301,11 @@ pub async fn purchase(
                         .filter(|a| a.kind == AccountKind::User)
                         .map(|_| r.clone())
                 });
-                let affiliate_bps =
-                    if effective_referrer.is_some() { product_affiliate_bps } else { 0 };
+                let affiliate_bps = if effective_referrer.is_some() {
+                    product_affiliate_bps
+                } else {
+                    0
+                };
                 // one atomic command: CREATED + FUNDED — both or neither
                 let created = create_escrow_with_affiliate(
                     ledger,
@@ -333,7 +360,12 @@ pub async fn my_market(
 
     let products = state
         .store
-        .list_products(&ProductFilter { active_only: false, limit: 100, offset: 0, q: None })
+        .list_products(&ProductFilter {
+            active_only: false,
+            limit: 100,
+            offset: 0,
+            q: None,
+        })
         .await
         .map_err(ApiFailure::from)?
         .iter()
@@ -341,17 +373,36 @@ pub async fn my_market(
         .map(product_view)
         .collect();
 
+    // Seal v5 scalability fix — SQL-side account filter (buyer OR seller),
+    // newest first; the handler no longer scans the whole escrow table.
     let orders = state
         .store
-        .list_escrows(None)
+        .list_escrows_for_user(account, 200)
         .await
         .map_err(ApiFailure::from)?
         .iter()
-        .filter(|e| e.buyer_id == *account || e.seller_id == *account)
         .map(escrow_view)
         .collect();
 
     Ok(Json(MyMarketResponse { products, orders }))
+}
+
+// ── Instant boost quoting (Seal v5) ─────────────────────────────────────────
+
+/// `POST /marketplace/boost` — sessioned decimal-aware instant-boost quote for
+/// the Base-8453 marketplace settlement layer (same charter table as
+/// `/treasury/base/boost`).
+///
+/// # Errors
+/// 401 session; 400 malformed body or unknown tier/asset.
+pub async fn marketplace_boost(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> ApiResult<Json<super::chains::BoostQuoteResponse>> {
+    let user = require_session(&state, &headers).await?;
+    let quote = super::chains::boost_quote_response(&state, &user.account_id, &body).await?;
+    Ok(Json(quote))
 }
 
 /// The escrow action's authorized side — only the owner of that side may transition.
@@ -393,7 +444,9 @@ where
         EscrowSide::Buyer => escrow.buyer_id == user.account_id,
     };
     if !role_ok {
-        return Err(ApiFailure::Http(kian_contracts::HttpFailure::forbidden_escrow_role()));
+        return Err(ApiFailure::Http(
+            kian_contracts::HttpFailure::forbidden_escrow_role(),
+        ));
     }
     let result = state
         .store
@@ -492,7 +545,9 @@ pub async fn delivery(
             .into()
         })?;
     if escrow.buyer_id != user.account_id && escrow.seller_id != user.account_id {
-        return Err(ApiFailure::Http(kian_contracts::HttpFailure::forbidden_escrow_role()));
+        return Err(ApiFailure::Http(
+            kian_contracts::HttpFailure::forbidden_escrow_role(),
+        ));
     }
     if !matches!(
         escrow.status,
@@ -500,17 +555,23 @@ pub async fn delivery(
     ) {
         return Err(DomainError::new(
             DomainErrorCode::InvalidTransition,
-            format!("Delivery is not available for escrow in status {}", escrow.status),
+            format!(
+                "Delivery is not available for escrow in status {}",
+                escrow.status
+            ),
         )
         .into());
     }
-    let product_id = escrow.product_ref.as_deref().ok_or_else::<ApiFailure, _>(|| {
-        DomainError::new(
-            DomainErrorCode::ProductNotFound,
-            format!("Escrow {id} has no associated product"),
-        )
-        .into()
-    })?;
+    let product_id = escrow
+        .product_ref
+        .as_deref()
+        .ok_or_else::<ApiFailure, _>(|| {
+            DomainError::new(
+                DomainErrorCode::ProductNotFound,
+                format!("Escrow {id} has no associated product"),
+            )
+            .into()
+        })?;
     let product = state
         .store
         .get_product_with_delivery(product_id)
@@ -550,7 +611,12 @@ pub async fn release(
 ) -> ApiResult<Json<EscrowActionResponse>> {
     let req: ReleaseEscrowRequest = parse_body(&body)?;
     // check for instant-delivery content on the linked product (only for the FUNDED→DELIVERED→RELEASED transitions)
-    let instant_delivery = match state.store.get_escrow(&id).await.map_err(ApiFailure::from)? {
+    let instant_delivery = match state
+        .store
+        .get_escrow(&id)
+        .await
+        .map_err(ApiFailure::from)?
+    {
         Some(e) if e.status == EscrowStatus::Funded => match e.product_ref.as_deref() {
             Some(pid) => state
                 .store
@@ -593,7 +659,11 @@ pub async fn release(
                         delivery_ref: Some("instant:payload".into()),
                     },
                 )?;
-                let evs = d.events.into_iter().map(DomainEvent::Escrow).collect::<Vec<_>>();
+                let evs = d
+                    .events
+                    .into_iter()
+                    .map(DomainEvent::Escrow)
+                    .collect::<Vec<_>>();
                 (d.ledger, d.registry, evs)
             } else {
                 (ledger.clone(), registry.clone(), Vec::new())
@@ -622,30 +692,31 @@ pub async fn release(
     // if the escrow amount exceeds the Article 7 HITL threshold, enqueue a human-approval request on HitlRequest
     if let Err(ApiFailure::Domain(ref err)) = result
         && err.error.code == DomainErrorCode::RequiresHumanApproval
-            && let Ok(Some(escrow)) = state.store.get_escrow(&id).await {
-                let now_dt = chrono::Utc::now();
-                let exp_dt = now_dt + chrono::Duration::hours(PURCHASE_TTL_HOURS);
-                let hitl = HitlRow {
-                    // D2 — the escrow ID is up to 128 characters; the raw "hitl:{id}" would break the
-                    // wire cap and panic the admin — a safe deterministic conversion:
-                    id: safe_prefixed_wire_id("hitl", &id),
-                    kind: "ESCROW_RELEASE".to_owned(),
-                    escrow_id: id.clone(),
-                    amount: escrow.amount.as_i64(),
-                    requester_id: escrow.buyer_id.clone(),
-                    note: Some(format!(
-                        "Auto-enqueued buyer release exceeding HITL threshold ({} Đ)",
-                        escrow.amount.as_i64()
-                    )),
-                    status: "PENDING".to_owned(),
-                    created_at: now_dt.to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
-                    expires_at: exp_dt.to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
-                    decided_by: None,
-                    decided_at: None,
-                    decision_note: None,
-                };
-                let _ = state.store.enqueue_hitl(hitl, &id).await;
-            }
+        && let Ok(Some(escrow)) = state.store.get_escrow(&id).await
+    {
+        let now_dt = chrono::Utc::now();
+        let exp_dt = now_dt + chrono::Duration::hours(PURCHASE_TTL_HOURS);
+        let hitl = HitlRow {
+            // D2 — the escrow ID is up to 128 characters; the raw "hitl:{id}" would break the
+            // wire cap and panic the admin — a safe deterministic conversion:
+            id: safe_prefixed_wire_id("hitl", &id),
+            kind: "ESCROW_RELEASE".to_owned(),
+            escrow_id: id.clone(),
+            amount: escrow.amount.as_i64(),
+            requester_id: escrow.buyer_id.clone(),
+            note: Some(format!(
+                "Auto-enqueued buyer release exceeding HITL threshold ({} Đ)",
+                escrow.amount.as_i64()
+            )),
+            status: "PENDING".to_owned(),
+            created_at: now_dt.to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
+            expires_at: exp_dt.to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
+            decided_by: None,
+            decided_at: None,
+            decision_note: None,
+        };
+        let _ = state.store.enqueue_hitl(hitl, &id).await;
+    }
     result
 }
 
@@ -700,7 +771,6 @@ pub async fn dispute(
     .await
 }
 
-
 // ── Mairon seal and the citizens' 5-star vote (Wave 3 — Trinity marketplace gate) ──
 
 /// `POST /market/products/{id}/mairon-confirm` — the two-key publication gate.
@@ -735,14 +805,18 @@ pub async fn mairon_confirm(
     if product.seller_id != user.account_id {
         return Err(kian_contracts::HttpFailure::forbidden_escrow_role().into());
     }
-    let verdict = kian_hermes::MaironSovereignJudge::judge_market_product(&product_id, &product.preview_html);
+    let verdict =
+        kian_hermes::MaironSovereignJudge::judge_market_product(&product_id, &product.preview_html);
     // key 2 — creator confirmation via the session route: `creator_confirmed = true`
-    let listing = confirm_and_publish_product(&verdict, true).map_err(|msg| {
-        DomainError::new(DomainErrorCode::InvalidTransition, msg.to_owned())
-    })?;
+    let listing = confirm_and_publish_product(&verdict, true)
+        .map_err(|msg| DomainError::new(DomainErrorCode::InvalidTransition, msg.to_owned()))?;
     state
         .store
-        .stamp_product_mairon(&product_id, listing.mairon_rea_score, &listing.mairon_visible_badge)
+        .stamp_product_mairon(
+            &product_id,
+            listing.mairon_rea_score,
+            &listing.mairon_visible_badge,
+        )
         .await
         .map_err(ApiFailure::from)?;
     Ok(Json(MaironConfirmResponse {
@@ -779,7 +853,7 @@ pub async fn product_skill(
                 DomainErrorCode::ProductNotFound,
                 format!("Product {product_id} does not exist"),
             )
-                .into()
+            .into()
         })?;
     // source language and flag ribbon — the sealed provenance or deterministic script detection.
     let origin = if kian_hermes::arda_fishkal_engine::is_planetary_locale(&product.origin_locale) {
@@ -790,9 +864,8 @@ pub async fn product_skill(
     let translated: Vec<String> =
         crate::handlers::arda::parse_supported_locales(&product.supported_locales_json);
     let strip_codes: Vec<&str> = translated.iter().map(String::as_str).collect();
-    let strip =
-        kian_hermes::arda_fishkal_engine::render_product_flag_strip(&origin, &strip_codes)
-            .unwrap_or_default();
+    let strip = kian_hermes::arda_fishkal_engine::render_product_flag_strip(&origin, &strip_codes)
+        .unwrap_or_default();
 
     // sealed bundle — direct delivery (deterministic, no re-arbitration).
     if let (Some(md), Some(js)) = (&product.skill_md, &product.skill_json) {
@@ -811,7 +884,8 @@ pub async fn product_skill(
 
     // on-the-fly forge — Mairon's live arbitration over the current content (absolute order: no
     // stale state is valid; the content itself is arbitrated).
-    let verdict = kian_hermes::MaironSovereignJudge::judge_market_product(&product_id, &product.preview_html);
+    let verdict =
+        kian_hermes::MaironSovereignJudge::judge_market_product(&product_id, &product.preview_html);
     if verdict.total_score < MARKETPLACE_APPROVAL_THRESHOLD {
         return Err(DomainError::new(
             DomainErrorCode::InvalidTransition,
@@ -822,9 +896,8 @@ pub async fn product_skill(
         )
             .into());
     }
-    let listing = confirm_and_publish_product(&verdict, true).map_err(|msg| {
-        DomainError::new(DomainErrorCode::InvalidTransition, msg.to_owned())
-    })?;
+    let listing = confirm_and_publish_product(&verdict, true)
+        .map_err(|msg| DomainError::new(DomainErrorCode::InvalidTransition, msg.to_owned()))?;
     let forge_req = kian_hermes::arda_fishkal_engine::SkillForgeRequest {
         product_id: product_id.clone(),
         product_title: product.title.clone(),
@@ -832,8 +905,9 @@ pub async fn product_skill(
         origin_locale: origin.clone(),
         translated_locales: translated.clone(),
     };
-    let pkg = kian_hermes::arda_fishkal_engine::MaironSkillForge::forge_skill_package(&forge_req)
-        .map_err(|msg| DomainError::new(DomainErrorCode::InvalidTransition, msg.to_string()))?;
+    let pkg =
+        kian_hermes::arda_fishkal_engine::MaironSkillForge::forge_skill_package(&forge_req)
+            .map_err(|msg| DomainError::new(DomainErrorCode::InvalidTransition, msg.to_string()))?;
     state
         .store
         .stamp_product_arda(
@@ -950,16 +1024,19 @@ pub async fn submit_review(
         .insert_product_review(&row)
         .await
         .map_err(ApiFailure::from)?;
-    Ok((StatusCode::CREATED, Json(ProductReviewView {
-        review_id: row.id,
-        product_id: row.product_id,
-        reviewer_id: row.reviewer_id,
-        stars: row.stars,
-        comment: row.comment,
-        verified_purchase: row.verified_purchase,
-        mairon_score_at_review: row.mairon_score_at_review,
-        created_at: row.created_at,
-    })))
+    Ok((
+        StatusCode::CREATED,
+        Json(ProductReviewView {
+            review_id: row.id,
+            product_id: row.product_id,
+            reviewer_id: row.reviewer_id,
+            stars: row.stars,
+            comment: row.comment,
+            verified_purchase: row.verified_purchase,
+            mairon_score_at_review: row.mairon_score_at_review,
+            created_at: row.created_at,
+        }),
+    ))
 }
 
 /// `GET /market/products/{id}/reviews` — the Bayesian 5-star summary + histogram +
@@ -1004,7 +1081,10 @@ pub async fn list_reviews(
     let (score, badge) = if product.mairon_score > 0 {
         (product.mairon_score, product.mairon_badge.clone())
     } else {
-        let v = kian_hermes::MaironSovereignJudge::judge_market_product(&product_id, &product.preview_html);
+        let v = kian_hermes::MaironSovereignJudge::judge_market_product(
+            &product_id,
+            &product.preview_html,
+        );
         (v.total_score, v.visible_badge)
     };
     let verdict = evaluate_user_product_with_mairon(
@@ -1020,17 +1100,18 @@ pub async fn list_reviews(
     );
     // Mairon's official score in the summary comes from the seal/fresh arbitration — with an
     // equal-score verdict reconstruction, the domain's Bayesian engine is consumed without copying the formula.
-    let verdict_with_score = evaluate_user_product_with_mairon(
-        &product_id,
-        pillar_scores_for_total(score),
-        Vec::new(),
-    );
+    let verdict_with_score =
+        evaluate_user_product_with_mairon(&product_id, pillar_scores_for_total(score), Vec::new());
     let _ = &verdict;
     let summary = summarize_product_ratings(&product_id, &verdict_with_score, &reviews);
     Ok(Json(ProductRatingSummaryResponse {
         product_id: summary.product_id,
         mairon_rea_score: score,
-        mairon_visible_badge: if badge.is_empty() { verdict_with_score.visible_badge.clone() } else { badge },
+        mairon_visible_badge: if badge.is_empty() {
+            verdict_with_score.visible_badge.clone()
+        } else {
+            badge
+        },
         total_reviews: summary.total_reviews,
         verified_reviews: summary.verified_reviews,
         average_stars: summary.average_stars,
@@ -1063,7 +1144,12 @@ fn pillar_scores_for_total(target: u8) -> MaironReaPillarScores {
     let rest2 = rest - s;
     let u = rest2.min(25);
     let v = rest2 - u;
-    MaironReaPillarScores { architecture: a, security_hardening: s, ux_and_anti_slop: u, verification_proof: v }
+    MaironReaPillarScores {
+        architecture: a,
+        security_hardening: s,
+        ux_and_anti_slop: u,
+        verification_proof: v,
+    }
 }
 
 #[cfg(test)]
@@ -1124,7 +1210,9 @@ mod tests {
                     .method("POST")
                     .uri("/api/v1/wallet/mint")
                     .header("x-kian-key", ADMIN)
-                    .body(Body::from(json!({ "accountId": account, "amount": amount }).to_string()))
+                    .body(Body::from(
+                        json!({ "accountId": account, "amount": amount }).to_string(),
+                    ))
                     .unwrap(),
             )
             .await
@@ -1271,7 +1359,9 @@ mod tests {
                     .method("POST")
                     .uri(format!("/api/v1/market/escrows/{escrow_id}/deliver"))
                     .header("authorization", format!("Bearer {seller}"))
-                    .body(Body::from(json!({ "deliveryRef": "file:lesson-1" }).to_string()))
+                    .body(Body::from(
+                        json!({ "deliveryRef": "file:lesson-1" }).to_string(),
+                    ))
                     .unwrap(),
             )
             .await
@@ -1597,7 +1687,10 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(res.status(), 201);
-        let escrow_id = json_body(res).await["escrow"]["id"].as_str().unwrap().to_owned();
+        let escrow_id = json_body(res).await["escrow"]["id"]
+            .as_str()
+            .unwrap()
+            .to_owned();
 
         // the seller cannot dispute via the buyer route → 403
         let res = app
@@ -1607,7 +1700,9 @@ mod tests {
                     .method("POST")
                     .uri(format!("/api/v1/market/escrows/{escrow_id}/dispute"))
                     .header("authorization", format!("Bearer {seller}"))
-                    .body(Body::from(json!({ "reason": "forbidden attempt" }).to_string()))
+                    .body(Body::from(
+                        json!({ "reason": "forbidden attempt" }).to_string(),
+                    ))
                     .unwrap(),
             )
             .await
@@ -1632,7 +1727,10 @@ mod tests {
         assert_eq!(res.status(), 200);
         let disputed = json_body(res).await;
         assert_eq!(disputed["escrow"]["status"], "DISPUTED");
-        assert_eq!(disputed["escrow"]["disputeReason"], "the HTML file does not run");
+        assert_eq!(
+            disputed["escrow"]["disputeReason"],
+            "the HTML file does not run"
+        );
 
         // in DISPUTED state, the delivery fetch is rejected → 422
         let res = app
@@ -1701,7 +1799,10 @@ mod tests {
         assert_eq!(res.status(), 200);
         let body = json_body(res).await;
         assert_eq!(body["totalReviews"], 0);
-        assert!(body["maironReaScore"].as_u64().unwrap() >= 85, "body: {body}");
+        assert!(
+            body["maironReaScore"].as_u64().unwrap() >= 85,
+            "body: {body}"
+        );
 
         // anyone but the creator → 403 (the second key cannot be stolen)
         let res = app
@@ -1709,7 +1810,9 @@ mod tests {
             .oneshot(
                 axum::http::Request::builder()
                     .method("POST")
-                    .uri(format!("/api/v1/market/products/{product_id}/mairon-confirm"))
+                    .uri(format!(
+                        "/api/v1/market/products/{product_id}/mairon-confirm"
+                    ))
                     .header("authorization", format!("Bearer {buyer}"))
                     .body(Body::from("{}".to_owned()))
                     .unwrap(),
@@ -1724,7 +1827,9 @@ mod tests {
             .oneshot(
                 axum::http::Request::builder()
                     .method("POST")
-                    .uri(format!("/api/v1/market/products/{product_id}/mairon-confirm"))
+                    .uri(format!(
+                        "/api/v1/market/products/{product_id}/mairon-confirm"
+                    ))
                     .header("authorization", format!("Bearer {seller}"))
                     .body(Body::from("{}".to_owned()))
                     .unwrap(),
@@ -1737,7 +1842,12 @@ mod tests {
         assert_eq!(body["published"], true);
         let score = body["maironReaScore"].as_u64().unwrap();
         assert!(score >= 85, "score: {score}");
-        assert!(body["maironVisibleBadge"].as_str().unwrap().contains("Forge-Grade"));
+        assert!(
+            body["maironVisibleBadge"]
+                .as_str()
+                .unwrap()
+                .contains("Forge-Grade")
+        );
 
         // the public product view now carries the seal (additive wire)
         let res = app
@@ -1752,7 +1862,12 @@ mod tests {
             .unwrap();
         let body = json_body(res).await;
         assert_eq!(body["maironScore"], score);
-        assert!(body["maironBadge"].as_str().unwrap().contains("Forge-Grade"));
+        assert!(
+            body["maironBadge"]
+                .as_str()
+                .unwrap()
+                .contains("Forge-Grade")
+        );
 
         // buyer vote — 5 stars; no verified purchase → weight 0.25 (anti-shill)
         let res = app
@@ -1763,7 +1878,8 @@ mod tests {
                     .uri(format!("/api/v1/market/products/{product_id}/reviews"))
                     .header("authorization", format!("Bearer {buyer}"))
                     .body(Body::from(
-                        json!({"stars": 5, "comment": "the forge is really clean — no slop"}).to_string(),
+                        json!({"stars": 5, "comment": "the forge is really clean — no slop"})
+                            .to_string(),
                     ))
                     .unwrap(),
             )
@@ -1827,11 +1943,22 @@ mod tests {
         assert_eq!(body["starHistogram"], json!([0, 0, 0, 0, 1]));
         assert_eq!(body["averageStars"], 5.0);
         let bayes = body["bayesianStars"].as_f64().unwrap();
-        assert!(bayes > 4.2 && bayes < 5.0, "prior 4.20 pulls the lone 5-star down: {bayes}");
+        assert!(
+            bayes > 4.2 && bayes < 5.0,
+            "prior 4.20 pulls the lone 5-star down: {bayes}"
+        );
         let combined = body["combinedRankScore"].as_f64().unwrap();
         let expected = 0.60 * (bayes * 20.0) + 0.40 * f64::from(u32::try_from(score).unwrap());
-        assert!((combined - expected).abs() < 1e-9, "combined: {combined} vs {expected}");
-        assert!(body["fiveStarDisplay"].as_str().unwrap().contains("⚒️ MAIRON REA score"));
+        assert!(
+            (combined - expected).abs() < 1e-9,
+            "combined: {combined} vs {expected}"
+        );
+        assert!(
+            body["fiveStarDisplay"]
+                .as_str()
+                .unwrap()
+                .contains("⚒️ MAIRON REA score")
+        );
     }
 
     /// The raw product — Mairon's gate honestly rejects it (422) and no seal lands.
@@ -1866,19 +1993,27 @@ mod tests {
             .oneshot(
                 axum::http::Request::builder()
                     .method("POST")
-                    .uri(format!("/api/v1/market/products/{product_id}/mairon-confirm"))
+                    .uri(format!(
+                        "/api/v1/market/products/{product_id}/mairon-confirm"
+                    ))
                     .header("authorization", format!("Bearer {seller}"))
                     .body(Body::from("{}".to_owned()))
                     .unwrap(),
             )
             .await
             .unwrap();
-        assert_eq!(res.status(), 422, "unforged artifact must not pass the gate");
+        assert_eq!(
+            res.status(),
+            422,
+            "unforged artifact must not pass the gate"
+        );
         let body = json_body(res).await;
-        assert!(body["error"]["message"]
-            .as_str()
-            .unwrap()
-            .contains("not approved"));
+        assert!(
+            body["error"]["message"]
+                .as_str()
+                .unwrap()
+                .contains("not approved")
+        );
         // a vote on the unsealed product — the fresh arbitration score snapshot is recorded
         let buyer = auth(&app, "332", "candid-buyer").await;
         let res = app
@@ -2029,10 +2164,12 @@ mod tests {
             .unwrap();
         assert_eq!(res.status(), 422);
         let err = json_body(res).await;
-        assert!(err["error"]["message"]
-            .as_str()
-            .unwrap()
-            .contains("below the forge bar"));
+        assert!(
+            err["error"]["message"]
+                .as_str()
+                .unwrap()
+                .contains("below the forge bar")
+        );
     }
 
     #[tokio::test]

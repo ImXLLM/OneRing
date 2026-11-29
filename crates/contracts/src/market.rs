@@ -227,7 +227,8 @@ mod tests {
             id: "prod:1".into(),
             seller_id: "citizen:1".into(),
             title: "\u{62f}\u{633}\u{62a}\u{648}\u{631} \u{67e}\u{62e}\u{62a}".into(),
-            description: "\u{631}\u{627}\u{62c}\u{639} \u{628}\u{647} \u{686}\u{6cc}\u{632}\u{6cc}".into(),
+            description: "\u{631}\u{627}\u{62c}\u{639} \u{628}\u{647} \u{686}\u{6cc}\u{632}\u{6cc}"
+                .into(),
             price_din: Din::new(500).unwrap(),
             category: None,
             preview_html: "<h1>\u{62f}\u{645}\u{648}</h1>".into(),
@@ -240,9 +241,18 @@ mod tests {
         };
         let json = to_string(&p).unwrap();
         assert!(json.contains("\"category\":null"), "explicit null — {json}");
-        assert!(json.contains("\"affiliateBps\":1000"), "affiliateBps — {json}");
-        assert!(json.contains("\"artifactKind\":\"html\""), "artifactKind — {json}");
-        assert!(json.contains("\"previewHtml\":\"<h1>\u{62f}\u{645}\u{648}</h1>\""), "previewHtml — {json}");
+        assert!(
+            json.contains("\"affiliateBps\":1000"),
+            "affiliateBps — {json}"
+        );
+        assert!(
+            json.contains("\"artifactKind\":\"html\""),
+            "artifactKind — {json}"
+        );
+        assert!(
+            json.contains("\"previewHtml\":\"<h1>\u{62f}\u{645}\u{648}</h1>\""),
+            "previewHtml — {json}"
+        );
     }
 
     #[test]

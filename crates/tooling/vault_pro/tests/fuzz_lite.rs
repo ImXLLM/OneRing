@@ -11,12 +11,12 @@
 // fuzz — unwrap/expect allowed in tests
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
+use axum::Router;
 use axum::body::Body;
 use axum::http::Request;
-use axum::Router;
 use dropagentx_contracts::{AiChatRequest, CreateEscrowRequest, MintRequest};
 use dropagentx_db::V3Store;
-use dropagentx_server::{build_router, AppState, ServerConfig};
+use dropagentx_server::{AppState, ServerConfig, build_router};
 use tower::ServiceExt;
 
 const SECRET: &str = "fuzz-webhook-secret-012345";

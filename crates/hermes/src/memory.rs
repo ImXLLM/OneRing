@@ -57,6 +57,9 @@ mod tests {
         assert_eq!(all.len(), 7);
         let mut strings: Vec<&str> = all.iter().map(|l| l.as_str()).collect();
         strings.sort_unstable();
-        assert!(strings.windows(2).all(|w| w[0] != w[1]), "layer strings must be unique");
+        assert!(
+            strings.windows(2).all(|w| w[0] != w[1]),
+            "layer strings must be unique"
+        );
     }
 }

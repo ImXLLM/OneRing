@@ -1,13 +1,11 @@
 //! Account handlers — citizen registration, the admin list, and public balance.
 
+use axum::Json;
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
-use axum::Json;
 use std::sync::Arc;
 
-use kian_contracts::{
-    AccountListResponse, AccountView, BalanceResponse, CreateAccountRequest,
-};
+use kian_contracts::{AccountListResponse, AccountView, BalanceResponse, CreateAccountRequest};
 use kian_domain::{DomainError, DomainErrorCode};
 
 use crate::error::{ApiFailure, ApiResult};
@@ -28,7 +26,9 @@ async fn authorize_admin_or_owner(
     if user.account_id == account_id {
         return Ok(());
     }
-    Err(ApiFailure::Http(kian_contracts::HttpFailure::forbidden_escrow_role()))
+    Err(ApiFailure::Http(
+        kian_contracts::HttpFailure::forbidden_escrow_role(),
+    ))
 }
 
 /// System prefixes — no account may take these (supply protection, article 4).
@@ -66,8 +66,11 @@ pub async fn create_account(
         .into_iter()
         .find(|a| a.id == id)
         .ok_or_else::<ApiFailure, _>(|| {
-            DomainError::new(DomainErrorCode::UnknownAccount, format!("Account {id} vanished"))
-                .into()
+            DomainError::new(
+                DomainErrorCode::UnknownAccount,
+                format!("Account {id} vanished"),
+            )
+            .into()
         })?;
     Ok((StatusCode::CREATED, Json(account_view(&account))))
 }
@@ -81,7 +84,13 @@ pub async fn list_accounts(
     headers: HeaderMap,
 ) -> ApiResult<Json<AccountListResponse>> {
     require_admin(&headers, state.config.admin_key.as_deref())?;
-    let items = state.store.list_accounts_with_balances().await?.iter().map(account_view).collect();
+    let items = state
+        .store
+        .list_accounts_with_balances()
+        .await?
+        .iter()
+        .map(account_view)
+        .collect();
     Ok(Json(AccountListResponse { items }))
 }
 
@@ -102,8 +111,11 @@ pub async fn get_account(
         .into_iter()
         .find(|a| a.id == id)
         .ok_or_else::<ApiFailure, _>(|| {
-            DomainError::new(DomainErrorCode::UnknownAccount, format!("Account {id} does not exist"))
-                .into()
+            DomainError::new(
+                DomainErrorCode::UnknownAccount,
+                format!("Account {id} does not exist"),
+            )
+            .into()
         })?;
     Ok(Json(account_view(&account)))
 }
@@ -118,11 +130,21 @@ pub async fn get_balance(
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> ApiResult<Json<BalanceResponse>> {
     authorize_admin_or_owner(&state, &headers, &id).await?;
-    let balance = state.store.balance_of(&id).await?.ok_or_else::<ApiFailure, _>(|| {
-        DomainError::new(DomainErrorCode::UnknownAccount, format!("Account {id} does not exist"))
+    let balance = state
+        .store
+        .balance_of(&id)
+        .await?
+        .ok_or_else::<ApiFailure, _>(|| {
+            DomainError::new(
+                DomainErrorCode::UnknownAccount,
+                format!("Account {id} does not exist"),
+            )
             .into()
-    })?;
-    Ok(Json(BalanceResponse { account_id: id, balance: wire_din(balance) }))
+        })?;
+    Ok(Json(BalanceResponse {
+        account_id: id,
+        balance: wire_din(balance),
+    }))
 }
 
 #[cfg(test)]
@@ -131,7 +153,7 @@ mod privacy_tests {
     use http_body_util::BodyExt;
     use kian_contracts::make_test_init_data;
     use kian_db::V3Store;
-    use serde_json::{json, Value};
+    use serde_json::{Value, json};
     use tower::ServiceExt;
 
     const BOT: &str = "123456:TEST-BOT-TOKEN-PRIV";

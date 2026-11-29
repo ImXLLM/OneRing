@@ -80,7 +80,10 @@ pub fn tool_def(name: &str) -> Option<&'static McpToolDef> {
 #[must_use]
 pub fn validate_args(tool: &McpToolDef, arguments: &serde_json::Value) -> Option<String> {
     let Some(obj) = arguments.as_object() else {
-        return Some(format!("arguments must be a JSON object for `{}`", tool.name));
+        return Some(format!(
+            "arguments must be a JSON object for `{}`",
+            tool.name
+        ));
     };
     for arg in tool.args {
         match obj.get(*arg) {
@@ -104,7 +107,10 @@ mod tests {
         names.sort_unstable();
         assert!(names.windows(2).all(|w| w[0] != w[1]));
         let admin_count = TOOLS.iter().filter(|t| t.admin_only).count();
-        assert_eq!(admin_count, 3, "audit.tail + wallet.balance_of + deposits.list");
+        assert_eq!(
+            admin_count, 3,
+            "audit.tail + wallet.balance_of + deposits.list"
+        );
         assert!(tool_def("kernel.economy").is_some());
         assert!(tool_def("drop tables").is_none(), "no free-form SQL tool");
     }
@@ -120,6 +126,9 @@ mod tests {
         assert_eq!(validate_args(t, &serde_json::json!({"id":"esc:1"})), None);
         assert!(validate_args(t, &serde_json::json!("string")).is_some());
         let limit_tool = tool_def("market.products").expect("tool");
-        assert_eq!(validate_args(limit_tool, &serde_json::json!({"limit": 10})), None);
+        assert_eq!(
+            validate_args(limit_tool, &serde_json::json!({"limit": 10})),
+            None
+        );
     }
 }

@@ -73,8 +73,12 @@ pub const KEYLESS_VENUES: [&str; 8] = [
 ];
 
 /// The four Grok voice modes (wire ids mirror `GrokPersonaMode::wire_id`).
-pub const GROK_VOICES: [&str; 4] =
-    ["fun_witty", "unhinged_roast", "regular_balanced", "mairon_sovereign"];
+pub const GROK_VOICES: [&str; 4] = [
+    "fun_witty",
+    "unhinged_roast",
+    "regular_balanced",
+    "mairon_sovereign",
+];
 
 /// The war-room co-founder council.
 pub const WAR_ROOM_COUNCIL: [&str; 3] = ["@elonmusk", "@cz_binance", "@JeffBezos"];
@@ -274,7 +278,12 @@ mod tests {
         assert_eq!(BASE_USDC_CONTRACT.len(), 42);
         assert!(BASE_USDC_CONTRACT.starts_with("0x8335"));
         assert!(BASE_USDC_CONTRACT.ends_with("2913"));
-        assert!(BASE_USDC_CONTRACT.chars().skip(2).all(|c| c.is_ascii_hexdigit()));
+        assert!(
+            BASE_USDC_CONTRACT
+                .chars()
+                .skip(2)
+                .all(|c| c.is_ascii_hexdigit())
+        );
     }
 
     /// Trinity tiers and gates match the kernel calibration.
@@ -293,7 +302,11 @@ mod tests {
         let unique: std::collections::HashSet<&str> = KEYLESS_VENUES.iter().copied().collect();
         assert_eq!(unique.len(), 8);
         for v in KEYLESS_VENUES {
-            assert!(v.chars().all(|c| c.is_ascii_lowercase() || c == '-' || c.is_ascii_digit()), "{v}");
+            assert!(
+                v.chars()
+                    .all(|c| c.is_ascii_lowercase() || c == '-' || c.is_ascii_digit()),
+                "{v}"
+            );
         }
     }
 

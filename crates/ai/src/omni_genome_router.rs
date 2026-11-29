@@ -105,11 +105,44 @@ pub const SOVEREIGN_MODEL_DIRS: [&str; 5] = [
 pub fn resolve_sovereign_model_alias(id: &str) -> Option<&'static str> {
     /// The alias table — canonical folder + all accepted spellings.
     const TABLE: &[(&str, &[&str])] = &[
-        ("01-gpt-6-web", &["GPT 6-Web", "gpt-6-web", "GPT-6", "gpt-6-standard-free"]),
-        ("02-gemini-4-aragon-high", &["GEMINI 4 ARAGON HIGH", "gemini-4-aragon-high", "ARAGON HIGH"]),
-        ("03-deepseek-3.2-web-think-mode", &["DeepSeek-3.2-WEB-Think-mode", "deepseek-3.2-web-think-mode", "DS-3.2-Think"]),
-        ("04-claude-sonnet-5.5-extra", &["Cluade-sonnet-5.5-extra", "Claude-sonnet-5.5-extra", "claude-sonnet-5-5", "Claude Sonnet 5.5"]),
-        ("05-glm-5.3-flash-max", &["GLM 5.3 flash MAX", "glm-5.3-flash-max", "GLM-5.3-Flash-Max", "GLM 5.3 Flash Max"]),
+        (
+            "01-gpt-6-web",
+            &["GPT 6-Web", "gpt-6-web", "GPT-6", "gpt-6-standard-free"],
+        ),
+        (
+            "02-gemini-4-aragon-high",
+            &[
+                "GEMINI 4 ARAGON HIGH",
+                "gemini-4-aragon-high",
+                "ARAGON HIGH",
+            ],
+        ),
+        (
+            "03-deepseek-3.2-web-think-mode",
+            &[
+                "DeepSeek-3.2-WEB-Think-mode",
+                "deepseek-3.2-web-think-mode",
+                "DS-3.2-Think",
+            ],
+        ),
+        (
+            "04-claude-sonnet-5.5-extra",
+            &[
+                "Cluade-sonnet-5.5-extra",
+                "Claude-sonnet-5.5-extra",
+                "claude-sonnet-5-5",
+                "Claude Sonnet 5.5",
+            ],
+        ),
+        (
+            "05-glm-5.3-flash-max",
+            &[
+                "GLM 5.3 flash MAX",
+                "glm-5.3-flash-max",
+                "GLM-5.3-Flash-Max",
+                "GLM 5.3 Flash Max",
+            ],
+        ),
     ];
     let needle = id.trim();
     if needle.is_empty() {
@@ -254,9 +287,9 @@ impl ModelGenomeProfile {
             .into_iter()
             .filter_map(|p| p.workload_scores.get(&workload).map(|s| (s, p)))
             .max_by(|(s1, p1), (s2, p2)| {
-                s1.partial_cmp(s2).unwrap_or(std::cmp::Ordering::Equal).then(
-                    p2.model_id.cmp(&p1.model_id),
-                )
+                s1.partial_cmp(s2)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+                    .then(p2.model_id.cmp(&p1.model_id))
             })
             .map(|(_, p)| p)
     }
@@ -277,7 +310,9 @@ impl std::fmt::Display for GenomeError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::UnreadableDirectory { path } => write!(f, "unreadable model dir: {path}"),
-            Self::MissingLayer { path, layer } => write!(f, "missing genome layer {layer} in {path}"),
+            Self::MissingLayer { path, layer } => {
+                write!(f, "missing genome layer {layer} in {path}")
+            }
             Self::MissingFrontmatter { path } => write!(f, "missing YAML frontmatter in {path}"),
         }
     }
@@ -367,7 +402,9 @@ fn resolve_layer_path(dir: &Path, layer: GenomeLayerId) -> Option<std::path::Pat
 /// `UnreadableDirectory`/`MissingLayer`/`MissingFrontmatter`.
 pub fn load_model_genome_from_dir(dir: &Path) -> Result<ModelGenomeProfile, GenomeError> {
     if !dir.is_dir() {
-        return Err(GenomeError::UnreadableDirectory { path: dir.display().to_string() });
+        return Err(GenomeError::UnreadableDirectory {
+            path: dir.display().to_string(),
+        });
     }
     let model_id = dir.file_name().map_or_else(
         || "unknown-model".to_string(),
@@ -383,25 +420,31 @@ pub fn load_model_genome_from_dir(dir: &Path) -> Result<ModelGenomeProfile, Geno
             });
         };
         if first_frontmatter.is_none() {
-            let text = std::fs::read_to_string(&path).map_err(|_| GenomeError::UnreadableDirectory {
-                path: dir.display().to_string(),
-            })?;
+            let text =
+                std::fs::read_to_string(&path).map_err(|_| GenomeError::UnreadableDirectory {
+                    path: dir.display().to_string(),
+                })?;
             let fm = parse_frontmatter(&text);
             if fm.is_empty() {
-                return Err(GenomeError::MissingFrontmatter { path: path.display().to_string() });
+                return Err(GenomeError::MissingFrontmatter {
+                    path: path.display().to_string(),
+                });
             }
             first_frontmatter = Some(fm);
         }
     }
 
-    let routing_path = resolve_layer_path(dir, GenomeLayerId::RoutingAndHandoffCard).ok_or_else(|| {
-        GenomeError::MissingLayer {
+    let routing_path =
+        resolve_layer_path(dir, GenomeLayerId::RoutingAndHandoffCard).ok_or_else(|| {
+            GenomeError::MissingLayer {
+                path: dir.display().to_string(),
+                layer: GenomeLayerId::RoutingAndHandoffCard.filename(),
+            }
+        })?;
+    let routing_text =
+        std::fs::read_to_string(routing_path).map_err(|_| GenomeError::UnreadableDirectory {
             path: dir.display().to_string(),
-            layer: GenomeLayerId::RoutingAndHandoffCard.filename(),
-        }
-    })?;
-    let routing_text = std::fs::read_to_string(routing_path)
-        .map_err(|_| GenomeError::UnreadableDirectory { path: dir.display().to_string() })?;
+        })?;
     let routing_fm = parse_frontmatter(&routing_text);
     let calibration = routing_fm
         .get("calibration_status")
@@ -435,7 +478,10 @@ pub fn load_model_genome_from_dir(dir: &Path) -> Result<ModelGenomeProfile, Geno
         .unwrap_or(6);
 
     Ok(ModelGenomeProfile {
-        display_name: fm.get("display_name").cloned().unwrap_or_else(|| model_id.clone()),
+        display_name: fm
+            .get("display_name")
+            .cloned()
+            .unwrap_or_else(|| model_id.clone()),
         effort_level: fm
             .get("effort_level")
             .and_then(|v| v.parse::<f32>().ok())
@@ -465,8 +511,8 @@ pub fn load_model_genome_from_dir(dir: &Path) -> Result<ModelGenomeProfile, Geno
 /// `gpt-6-standard-free` scorecard scores — a mounted copy of card 09
 /// (calibration: a qualitative estimate, not measured telemetry).
 const GPT6_STANDARD_SCORES: [f32; 20] = [
-    0.87, 0.68, 0.73, 0.70, 0.55, 0.83, 0.88, 0.70, 0.82, 0.86, 0.52, 0.67, 0.84, 0.85, 0.91,
-    0.67, 0.72, 0.43, 0.56, 0.39,
+    0.87, 0.68, 0.73, 0.70, 0.55, 0.83, 0.88, 0.70, 0.82, 0.86, 0.52, 0.67, 0.84, 0.85, 0.91, 0.67,
+    0.72, 0.43, 0.56, 0.39,
 ];
 
 /// Builtin target #01 profile — `gpt-6-standard-free` (official web, Think Mode OFF):
@@ -488,8 +534,8 @@ pub const GEMINI_ARAGON_MODEL_ID: &str = "gemini-4-aragon-high";
 /// `gemini-4-aragon-high` scorecard scores — a mounted copy of card 09
 /// (calibration: a qualitative user estimate, no live session, no benchmark).
 const GEMINI_ARAGON_SCORES: [f32; 20] = [
-    0.99, 0.97, 0.96, 0.96, 0.96, 0.99, 0.99, 0.98, 0.98, 0.99, 0.99, 0.92, 0.98, 0.97, 1.00,
-    0.99, 0.98, 0.97, 0.65, 0.99,
+    0.99, 0.97, 0.96, 0.96, 0.96, 0.99, 0.99, 0.98, 0.98, 0.99, 0.99, 0.92, 0.98, 0.97, 1.00, 0.99,
+    0.98, 0.97, 0.65, 0.99,
 ];
 
 /// Builtin target #02 profile — `gemini-4-aragon-high` (`GEMINI 4 Aragon HIGH`,
@@ -515,28 +561,112 @@ pub fn builtin_gemini_aragon_high_profile() -> ModelGenomeProfile {
 /// Provisional scores of the 11 future plug-and-play slots from `00_ECOSYSTEM_INDEX.md`.
 /// Archetypal qualitative estimates — provisional until a real card 09 is mounted.
 const ECOSYSTEM_SLOT_SCORES: &[(&str, bool, [f32; 20])] = &[
-    ("gpt-6-thinking", true, [0.88, 0.82, 0.78, 0.74, 0.66, 0.85, 0.90, 0.78, 0.84, 0.88, 0.62, 0.74, 0.86, 0.87, 0.92, 0.70, 0.78, 0.55, 0.62, 0.58]),
-    ("claude-opus-thinking", true, [0.87, 0.83, 0.82, 0.90, 0.70, 0.80, 0.84, 0.76, 0.82, 0.90, 0.58, 0.76, 0.84, 0.86, 0.90, 0.74, 0.74, 0.50, 0.55, 0.60]),
-    ("claude-sonnet-standard", true, [0.80, 0.74, 0.80, 0.84, 0.62, 0.74, 0.76, 0.68, 0.74, 0.82, 0.55, 0.78, 0.80, 0.80, 0.84, 0.70, 0.70, 0.46, 0.56, 0.55]),
-    ("gemini-pro-longcontext", true, [0.84, 0.72, 0.74, 0.72, 0.66, 0.80, 0.83, 0.72, 0.78, 0.84, 0.88, 0.72, 0.82, 0.82, 0.88, 0.72, 0.72, 0.50, 0.60, 0.56]),
-    ("deepseek-r1-reasoner", true, [0.85, 0.78, 0.72, 0.60, 0.50, 0.78, 0.92, 0.78, 0.76, 0.82, 0.55, 0.66, 0.86, 0.88, 0.84, 0.58, 0.64, 0.52, 0.56, 0.50]),
-    ("grok-frontier", true, [0.78, 0.70, 0.70, 0.68, 0.58, 0.72, 0.80, 0.68, 0.72, 0.76, 0.56, 0.72, 0.76, 0.78, 0.80, 0.62, 0.64, 0.62, 0.58, 0.46]),
-    ("zai-glm-harness", true, [0.80, 0.72, 0.74, 0.74, 0.56, 0.76, 0.80, 0.70, 0.74, 0.80, 0.60, 0.80, 0.82, 0.80, 0.84, 0.72, 0.76, 0.50, 0.62, 0.66]),
-    ("qwen-coder-agent", true, [0.78, 0.80, 0.82, 0.76, 0.60, 0.76, 0.82, 0.70, 0.72, 0.78, 0.58, 0.80, 0.80, 0.82, 0.80, 0.64, 0.70, 0.48, 0.56, 0.58]),
-    ("openai-codex-agent", true, [0.82, 0.82, 0.86, 0.74, 0.58, 0.78, 0.84, 0.72, 0.76, 0.82, 0.60, 0.84, 0.80, 0.84, 0.84, 0.62, 0.68, 0.44, 0.54, 0.62]),
-    ("llama4-cerebras-fast", false, [0.70, 0.62, 0.64, 0.62, 0.48, 0.68, 0.74, 0.60, 0.64, 0.70, 0.50, 0.80, 0.70, 0.72, 0.72, 0.56, 0.58, 0.40, 0.80, 0.42]),
-    ("opencode-zen-flagship", false, [0.78, 0.72, 0.74, 0.70, 0.54, 0.72, 0.80, 0.68, 0.72, 0.76, 0.56, 0.76, 0.76, 0.78, 0.80, 0.62, 0.66, 0.44, 0.58, 0.46]),
+    (
+        "gpt-6-thinking",
+        true,
+        [
+            0.88, 0.82, 0.78, 0.74, 0.66, 0.85, 0.90, 0.78, 0.84, 0.88, 0.62, 0.74, 0.86, 0.87,
+            0.92, 0.70, 0.78, 0.55, 0.62, 0.58,
+        ],
+    ),
+    (
+        "claude-opus-thinking",
+        true,
+        [
+            0.87, 0.83, 0.82, 0.90, 0.70, 0.80, 0.84, 0.76, 0.82, 0.90, 0.58, 0.76, 0.84, 0.86,
+            0.90, 0.74, 0.74, 0.50, 0.55, 0.60,
+        ],
+    ),
+    (
+        "claude-sonnet-standard",
+        true,
+        [
+            0.80, 0.74, 0.80, 0.84, 0.62, 0.74, 0.76, 0.68, 0.74, 0.82, 0.55, 0.78, 0.80, 0.80,
+            0.84, 0.70, 0.70, 0.46, 0.56, 0.55,
+        ],
+    ),
+    (
+        "gemini-pro-longcontext",
+        true,
+        [
+            0.84, 0.72, 0.74, 0.72, 0.66, 0.80, 0.83, 0.72, 0.78, 0.84, 0.88, 0.72, 0.82, 0.82,
+            0.88, 0.72, 0.72, 0.50, 0.60, 0.56,
+        ],
+    ),
+    (
+        "deepseek-r1-reasoner",
+        true,
+        [
+            0.85, 0.78, 0.72, 0.60, 0.50, 0.78, 0.92, 0.78, 0.76, 0.82, 0.55, 0.66, 0.86, 0.88,
+            0.84, 0.58, 0.64, 0.52, 0.56, 0.50,
+        ],
+    ),
+    (
+        "grok-frontier",
+        true,
+        [
+            0.78, 0.70, 0.70, 0.68, 0.58, 0.72, 0.80, 0.68, 0.72, 0.76, 0.56, 0.72, 0.76, 0.78,
+            0.80, 0.62, 0.64, 0.62, 0.58, 0.46,
+        ],
+    ),
+    (
+        "zai-glm-harness",
+        true,
+        [
+            0.80, 0.72, 0.74, 0.74, 0.56, 0.76, 0.80, 0.70, 0.74, 0.80, 0.60, 0.80, 0.82, 0.80,
+            0.84, 0.72, 0.76, 0.50, 0.62, 0.66,
+        ],
+    ),
+    (
+        "qwen-coder-agent",
+        true,
+        [
+            0.78, 0.80, 0.82, 0.76, 0.60, 0.76, 0.82, 0.70, 0.72, 0.78, 0.58, 0.80, 0.80, 0.82,
+            0.80, 0.64, 0.70, 0.48, 0.56, 0.58,
+        ],
+    ),
+    (
+        "openai-codex-agent",
+        true,
+        [
+            0.82, 0.82, 0.86, 0.74, 0.58, 0.78, 0.84, 0.72, 0.76, 0.82, 0.60, 0.84, 0.80, 0.84,
+            0.84, 0.62, 0.68, 0.44, 0.54, 0.62,
+        ],
+    ),
+    (
+        "llama4-cerebras-fast",
+        false,
+        [
+            0.70, 0.62, 0.64, 0.62, 0.48, 0.68, 0.74, 0.60, 0.64, 0.70, 0.50, 0.80, 0.70, 0.72,
+            0.72, 0.56, 0.58, 0.40, 0.80, 0.42,
+        ],
+    ),
+    (
+        "opencode-zen-flagship",
+        false,
+        [
+            0.78, 0.72, 0.74, 0.70, 0.54, 0.72, 0.80, 0.68, 0.72, 0.76, 0.56, 0.76, 0.76, 0.78,
+            0.80, 0.62, 0.66, 0.44, 0.58, 0.46,
+        ],
+    ),
 ];
 
 /// The whole ecosystem: target #01 + target #02 + 11 plug-and-play slots — every profile
 /// is extendable from disk (`models/<id>/`) without kernel changes.
 #[must_use]
 pub fn builtin_ecosystem_profiles() -> Vec<ModelGenomeProfile> {
-    let mut out = vec![builtin_gpt6_standard_profile(), builtin_gemini_aragon_high_profile()];
+    let mut out = vec![
+        builtin_gpt6_standard_profile(),
+        builtin_gemini_aragon_high_profile(),
+    ];
     for (model_id, think, scores) in ECOSYSTEM_SLOT_SCORES {
         out.push(scores_to_profile(
             model_id,
-            if *think { "extended_thinking_with_visible_cot" } else { "autoregressive_generation_with_hidden_reasoning" },
+            if *think {
+                "extended_thinking_with_visible_cot"
+            } else {
+                "autoregressive_generation_with_hidden_reasoning"
+            },
             *think,
             scores,
             "provisional_archetype_estimate_pending_09_card",
@@ -550,23 +680,23 @@ pub fn builtin_ecosystem_profiles() -> Vec<ModelGenomeProfile> {
 /// Model #03 scorecard scores — `DeepSeek-3.2-WEB-Think-mode` (a qualitative estimate
 /// from card 09; quantitative math and proof at the ceiling, UI/web at the floor).
 const DEEPSEEK_32_THINK_SCORES: [f32; 20] = [
-    0.80, 0.72, 0.68, 0.58, 0.50, 0.78, 0.93, 0.75, 0.72, 0.80, 0.62, 0.66, 0.88, 0.88, 0.86,
-    0.60, 0.66, 0.52, 0.58, 0.52,
+    0.80, 0.72, 0.68, 0.58, 0.50, 0.78, 0.93, 0.75, 0.72, 0.80, 0.62, 0.66, 0.88, 0.88, 0.86, 0.60,
+    0.66, 0.52, 0.58, 0.52,
 ];
 
 /// Model #04 scorecard scores — `Cluade-sonnet-5.5-extra` (a mounted copy of card 00;
 /// surgical refactor, JSON extraction, and agentic tooling at the ceiling).
 const CLAUDE_SONNET_55_EXTRA_SCORES: [f32; 20] = [
-    0.85, 0.70, 0.80, 0.75, 0.65, 0.82, 0.70, 0.55, 0.75, 0.75, 0.65, 0.85, 0.88, 0.82, 0.85,
-    0.75, 0.65, 0.40, 0.40, 0.65,
+    0.85, 0.70, 0.80, 0.75, 0.65, 0.82, 0.70, 0.55, 0.75, 0.75, 0.65, 0.85, 0.88, 0.82, 0.85, 0.75,
+    0.65, 0.40, 0.40, 0.65,
 ];
 
 /// Model #05 scorecard scores — `GLM 5.3 flash MAX` (the canonical card 09 copy
 /// in standard 20-task order; flash agentic routing at the ceiling, 1M repo
 /// archaeology at the floor).
 const GLM_53_FLASH_MAX_SCORES: [f32; 20] = [
-    0.90, 0.88, 0.88, 0.85, 0.75, 0.88, 0.62, 0.55, 0.70, 0.85, 0.45, 0.93, 0.90, 0.83, 0.85,
-    0.85, 0.82, 0.78, 0.92, 0.65,
+    0.90, 0.88, 0.88, 0.85, 0.75, 0.88, 0.62, 0.55, 0.70, 0.85, 0.45, 0.93, 0.90, 0.83, 0.85, 0.85,
+    0.82, 0.78, 0.92, 0.65,
 ];
 
 /// Sovereign model #03 builtin profile — `03-deepseek-3.2-web-think-mode`.
@@ -639,7 +769,9 @@ pub fn builtin_sovereign_penta_profiles() -> Vec<ModelGenomeProfile> {
 /// # Errors
 /// [`GenomeError`] for an unreadable folder / a missing layer / missing frontmatter —
 /// fail-closed; no incomplete model enters the registry.
-pub fn load_sovereign_penta_registry(genome_root: &Path) -> Result<Vec<ModelGenomeProfile>, GenomeError> {
+pub fn load_sovereign_penta_registry(
+    genome_root: &Path,
+) -> Result<Vec<ModelGenomeProfile>, GenomeError> {
     let models_root = genome_root.join("models");
     SOVEREIGN_MODEL_DIRS
         .iter()
@@ -710,27 +842,69 @@ pub struct DualModeDecision {
 const ROUTER_TELEMETRY_SIGNALS: &[(&str, &[&str], &str)] = &[
     (
         "flash_agentic_tool_density",
-        &["flash", "fast", "quick", "agentic", "tool", "batch", "rapid", "patch", "multi-tool", "instant"],
+        &[
+            "flash",
+            "fast",
+            "quick",
+            "agentic",
+            "tool",
+            "batch",
+            "rapid",
+            "patch",
+            "multi-tool",
+            "instant",
+        ],
         "05-glm-5.3-flash-max",
     ),
     (
         "quant_math_backtest_depth",
-        &["quant", "backtest", "math", "sharpe", "candle", "strategy", "numeric", "derivation", "proof"],
+        &[
+            "quant",
+            "backtest",
+            "math",
+            "sharpe",
+            "candle",
+            "strategy",
+            "numeric",
+            "derivation",
+            "proof",
+        ],
         "03-deepseek-3.2-web-think-mode",
     ),
     (
         "rust_solidity_systems_audit",
-        &["rust", "solidity", "audit", "borrow", "gas", "reentrancy", "refactor", "unsafe", "compiler"],
+        &[
+            "rust",
+            "solidity",
+            "audit",
+            "borrow",
+            "gas",
+            "reentrancy",
+            "refactor",
+            "unsafe",
+            "compiler",
+        ],
         "04-claude-sonnet-5.5-extra",
     ),
     (
         "long_context_multimodal",
-        &["1m", "context", "multimodal", "vision", "audio", "document", "video", "long-form"],
+        &[
+            "1m",
+            "context",
+            "multimodal",
+            "vision",
+            "audio",
+            "document",
+            "video",
+            "long-form",
+        ],
         "02-gemini-4-aragon-high",
     ),
     (
         "live_web_and_ui_craft",
-        &["web", "live", "search", "browser", "ui", "html", "css", "landing", "frame"],
+        &[
+            "web", "live", "search", "browser", "ui", "html", "css", "landing", "frame",
+        ],
         "01-gpt-6-web",
     ),
 ];
@@ -757,7 +931,11 @@ pub fn manual_override(model: &str) -> Result<DualModeDecision, RouterModeError>
             "manual override: user pinned `{}` → resolved to `{dir}` across the 5-model 45-file genome matrix",
             model.trim()
         ),
-        matched_alias: if dir.eq(model.trim()) { None } else { matched_alias },
+        matched_alias: if dir.eq(model.trim()) {
+            None
+        } else {
+            matched_alias
+        },
     })
 }
 
@@ -899,10 +1077,12 @@ pub fn compile_prompt_for_model(
 
     if profile.requires_external_state_trace {
         out.push_str("## MANDATORY PRE-COMPUTATION (Token Order = Thought Order)\n");
-        out.push_str("Your Think Mode is OFF: asking for code or a verdict first causes Premature \
+        out.push_str(
+            "Your Think Mode is OFF: asking for code or a verdict first causes Premature \
             Commitment in tokens 1..30. BEFORE any code, emit a `<pre_computation_state_trace>` \
             block containing: (1) an invariant trace table — each invariant below and how it is \
-            honored, (2) the edge cases you will defend, (3) the failure modes you ruled out.\n\n");
+            honored, (2) the edge cases you will defend, (3) the failure modes you ruled out.\n\n",
+        );
     }
 
     let batch = profile.max_simultaneous_rules_per_phase.max(1);
@@ -924,9 +1104,13 @@ pub fn compile_prompt_for_model(
     out.push('\n');
 
     out.push_str("## OUTPUT CONTRACT (ANTI-ELISION)\n");
-    out.push_str("- Never emit `// ... existing code`, `...` or elided placeholders; write complete code.\n");
+    out.push_str(
+        "- Never emit `// ... existing code`, `...` or elided placeholders; write complete code.\n",
+    );
     out.push_str("- For patches prefer `<<<<<<< SEARCH` / `=======` / `>>>>>>> REPLACE` blocks with >= 3-line context anchors.\n");
-    out.push_str("- End with an explicit verification statement separating proven facts from estimates.\n");
+    out.push_str(
+        "- End with an explicit verification statement separating proven facts from estimates.\n",
+    );
     out
 }
 
@@ -947,31 +1131,42 @@ pub fn compile_prompt_for_gemini_aragon_high(
     out.push_str(system_dna.trim());
     out.push_str("\n\n");
     out.push_str("## EFFORT LEVEL: 1.00 — maximum reasoning depth\n");
-    out.push_str("- Think Mode is ACTIVE (hybrid_thinking): reason to full depth internally; \
-        never emit hidden chain-of-thought or `<thought>` markers.\n");
-    out.push_str("- No chatty filler: no `Sure!`, `Certainly!`, `Of course!`, \
-        `I hope this helps`, `Let me know if` — answer starts with substance.\n");
-    out.push_str("- Prefer zero-copy Rust synthesis: borrows over clones, `get_mut` over \
-        direct indexing, no unnecessary `String` allocation.\n\n");
+    out.push_str(
+        "- Think Mode is ACTIVE (hybrid_thinking): reason to full depth internally; \
+        never emit hidden chain-of-thought or `<thought>` markers.\n",
+    );
+    out.push_str(
+        "- No chatty filler: no `Sure!`, `Certainly!`, `Of course!`, \
+        `I hope this helps`, `Let me know if` — answer starts with substance.\n",
+    );
+    out.push_str(
+        "- Prefer zero-copy Rust synthesis: borrows over clones, `get_mut` over \
+        direct indexing, no unnecessary `String` allocation.\n\n",
+    );
     out.push_str("## TASK\n");
     out.push_str(user_task.trim());
     out.push_str("\n\n");
     if strict_rust_clippy {
         out.push_str("## RUST CONTRACT (clippy 1.100 pedantic, `-D warnings`)\n");
-        out.push_str("- `#![forbid(unsafe_code)]`; every pub item documented; technical \
-            identifiers/paths/types in doc comments wrapped in backticks (e.g. `IPv4`, `CAS`).\n");
-        out.push_str("- Compiles on first write: no `unwrap()` outside tests, `# Errors` \
-            section on fallible public functions.\n\n");
+        out.push_str(
+            "- `#![forbid(unsafe_code)]`; every pub item documented; technical \
+            identifiers/paths/types in doc comments wrapped in backticks (e.g. `IPv4`, `CAS`).\n",
+        );
+        out.push_str(
+            "- Compiles on first write: no `unwrap()` outside tests, `# Errors` \
+            section on fallible public functions.\n\n",
+        );
     }
     out.push_str("## OUTPUT CONTRACT (ANTI-ELISION)\n");
-    out.push_str("- Never emit `// ... existing code` or elided placeholders; complete code only.\n");
+    out.push_str(
+        "- Never emit `// ... existing code` or elided placeholders; complete code only.\n",
+    );
     out.push_str("- End with a verification statement separating proven facts from estimates.\n");
     out
 }
 
 /// Meta markers that 'leaked' from the prompt into the output — their line is stripped.
-const GEMINI_LEAKED_MARKERS: &[&str] =
-    &["SPECIAL INSTRUCTION: think silently", "EFFORT LEVEL:"];
+const GEMINI_LEAKED_MARKERS: &[&str] = &["SPECIAL INSTRUCTION: think silently", "EFFORT LEVEL:"];
 
 /// Conversational fillers forbidden by the profile's `forbids_chatty_filler` — their
 /// leading/trailing line is stripped (fenced code content is untouched).
@@ -997,9 +1192,17 @@ pub fn sanitize_gemini_aragon_output(raw: &str) -> String {
     let mut rest = raw;
     while let Some(open) = rest.find("<thought>").or_else(|| rest.find("<think>")) {
         out.push_str(&rest[..open]);
-        let tag_len = if rest[open..].starts_with("<thought>") { 9 } else { 7 };
+        let tag_len = if rest[open..].starts_with("<thought>") {
+            9
+        } else {
+            7
+        };
         let after_open = &rest[open + tag_len..];
-        let close_tag = if tag_len == 9 { "</thought>" } else { "</think>" };
+        let close_tag = if tag_len == 9 {
+            "</thought>"
+        } else {
+            "</think>"
+        };
         rest = match after_open.find(close_tag) {
             Some(close) => &after_open[close + close_tag.len()..],
             None => "", // open without a close — stripped to the end
@@ -1108,16 +1311,20 @@ impl HandoffPacket {
             from_model: "kian-hermes".to_string(),
             to_model: "next-executor".to_string(),
             base_sha: base_sha.to_string(),
-            task: "Continue Wave 2 re-architected kernel work without breaking ledger invariants".to_string(),
+            task: "Continue Wave 2 re-architected kernel work without breaking ledger invariants"
+                .to_string(),
             invariants: vec![
                 "KbEntry idempotent; trial balance SUM(Posting.amount) = 0".to_string(),
-                "20 active products, 466 citizens, 247 referral lines, 108 escrows untouched".to_string(),
+                "20 active products, 466 citizens, 247 referral lines, 108 escrows untouched"
+                    .to_string(),
                 "all crates forbid(unsafe_code) and clippy -D warnings clean".to_string(),
             ],
             files_touched: Vec::new(),
             failed_hypotheses_do_not_repeat: Vec::new(),
             verification_proof: Vec::new(),
-            target_contract: "green cargo test + clippy on touched crates, zero secrets in git diff --cached".to_string(),
+            target_contract:
+                "green cargo test + clippy on touched crates, zero secrets in git diff --cached"
+                    .to_string(),
         }
     }
 
@@ -1150,8 +1357,14 @@ mod tests {
     #[test]
     fn genome_layer_filenames_are_canonical() {
         assert_eq!(GenomeLayerId::ALL.len(), 9);
-        assert_eq!(GenomeLayerId::TopologyAndHarness.filename(), "01_TOPOLOGY_AND_HARNESS.md");
-        assert_eq!(GenomeLayerId::RoutingAndHandoffCard.filename(), "09_ROUTING_AND_HANDOFF_CARD.md");
+        assert_eq!(
+            GenomeLayerId::TopologyAndHarness.filename(),
+            "01_TOPOLOGY_AND_HARNESS.md"
+        );
+        assert_eq!(
+            GenomeLayerId::RoutingAndHandoffCard.filename(),
+            "09_ROUTING_AND_HANDOFF_CARD.md"
+        );
         for (idx, layer) in GenomeLayerId::ALL.iter().enumerate() {
             let name = layer.filename();
             assert_eq!(name.get(0..2).unwrap(), format!("{:02}", idx + 1));
@@ -1193,7 +1406,10 @@ mod tests {
             ("gpt-6-web", "01-gpt-6-web"),
             ("gpt-6-standard-free", "01-gpt-6-web"),
             ("GEMINI 4 ARAGON HIGH", "02-gemini-4-aragon-high"),
-            ("DeepSeek-3.2-WEB-Think-mode", "03-deepseek-3.2-web-think-mode"),
+            (
+                "DeepSeek-3.2-WEB-Think-mode",
+                "03-deepseek-3.2-web-think-mode",
+            ),
             ("Cluade-sonnet-5.5-extra", "04-claude-sonnet-5.5-extra"),
             ("Claude-sonnet-5.5-extra", "04-claude-sonnet-5.5-extra"),
             ("GLM 5.3 flash MAX", "05-glm-5.3-flash-max"),
@@ -1217,13 +1433,25 @@ mod tests {
         }
         let glm = &profiles[4];
         assert_eq!(glm.display_name, "GLM 5.3 flash MAX");
-        assert_eq!(glm.workload_scores[&EngineeringWorkload::FastAgenticToolCalling], 0.93);
-        assert_eq!(glm.workload_scores[&EngineeringWorkload::MassiveRepoArchaeology], 0.45);
+        assert_eq!(
+            glm.workload_scores[&EngineeringWorkload::FastAgenticToolCalling],
+            0.93
+        );
+        assert_eq!(
+            glm.workload_scores[&EngineeringWorkload::MassiveRepoArchaeology],
+            0.45
+        );
         // sub-second flash routing: sovereign model #05 (0.92) displaces the legacy
         // `llama4-cerebras-fast` (0.80) slot and ARAGON (0.65)
-        let best_fast = ModelGenomeProfile::best_for_workload(&profiles, EngineeringWorkload::SubSecondIntentRouting)
-            .expect("fast candidate");
-        assert_eq!(best_fast.model_id, "05-glm-5.3-flash-max", "0.92 beats ARAGON 0.65");
+        let best_fast = ModelGenomeProfile::best_for_workload(
+            &profiles,
+            EngineeringWorkload::SubSecondIntentRouting,
+        )
+        .expect("fast candidate");
+        assert_eq!(
+            best_fast.model_id, "05-glm-5.3-flash-max",
+            "0.92 beats ARAGON 0.65"
+        );
     }
 
     /// The disk-backed pentamodel registry — all 5 folders load under canonical v4 names
@@ -1231,24 +1459,32 @@ mod tests {
     #[test]
     fn sovereign_penta_registry_loads_from_disk_via_canonical_names() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../OMNI-MODEL-GENOME");
-        let registry = load_sovereign_penta_registry(&root).expect("all 5 sovereign genomes must load");
+        let registry =
+            load_sovereign_penta_registry(&root).expect("all 5 sovereign genomes must load");
         assert_eq!(registry.len(), 5);
         assert_eq!(
-            registry.iter().map(|p| p.model_id.as_str()).collect::<Vec<_>>(),
+            registry
+                .iter()
+                .map(|p| p.model_id.as_str())
+                .collect::<Vec<_>>(),
             SOVEREIGN_MODEL_DIRS.to_vec()
         );
         for p in &registry {
             assert!(!p.reasoning_paradigm.is_empty(), "{}", p.model_id);
             assert!(p.display_name.len() > 3, "{}", p.model_id);
         }
-        let glm = registry.iter().find(|p| p.model_id == "05-glm-5.3-flash-max").unwrap();
+        let glm = registry
+            .iter()
+            .find(|p| p.model_id == "05-glm-5.3-flash-max")
+            .unwrap();
         assert_eq!(glm.display_name, "GLM 5.3 flash MAX");
         assert_eq!(
             glm.reasoning_paradigm, "single_pass_flash_with_parallel_tool_batching",
             "frontmatter of canonical 01 file must be read via dual-name loader"
         );
         assert_eq!(
-            glm.workload_scores[&EngineeringWorkload::FastAgenticToolCalling], 0.93,
+            glm.workload_scores[&EngineeringWorkload::FastAgenticToolCalling],
+            0.93,
             "GLM 09 scorecard row 1 parsed from the canonical card"
         );
     }
@@ -1257,7 +1493,8 @@ mod tests {
     /// loads unchanged — old behavior sees no regression
     #[test]
     fn legacy_layer_names_still_load_through_dual_name_loader() {
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../")
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../")
             .join("OMNI-MODEL-GENOME/legacy/models/gemini-4-aragon-high");
         let profile = load_model_genome_from_dir(&dir).expect("legacy genome must load unchanged");
         assert_eq!(profile.model_id, "gemini-4-aragon-high");
@@ -1267,27 +1504,50 @@ mod tests {
     #[test]
     fn engineering_workloads_cover_the_twenty_tasks() {
         assert_eq!(EngineeringWorkload::ALL.len(), 20);
-        assert_eq!(EngineeringWorkload::ALL[0].label(), "Zero-to-One System Architecture");
-        assert_eq!(EngineeringWorkload::ALL[19].label(), "Long-Horizon Autonomous Loop");
+        assert_eq!(
+            EngineeringWorkload::ALL[0].label(),
+            "Zero-to-One System Architecture"
+        );
+        assert_eq!(
+            EngineeringWorkload::ALL[19].label(),
+            "Long-Horizon Autonomous Loop"
+        );
     }
 
     #[test]
     fn builtin_gpt6_standard_profile_matches_mounted_scorecard() {
         let p = builtin_gpt6_standard_profile();
         assert_eq!(p.model_id, "gpt-6-standard-free");
-        assert!(!p.think_mode_active, "Think Mode OFF for the free standard tier");
+        assert!(
+            !p.think_mode_active,
+            "Think Mode OFF for the free standard tier"
+        );
         assert!(p.requires_external_state_trace);
         assert!(p.suppress_web_canvas_hijack);
         assert_eq!(p.workload_scores.len(), 20);
-        assert_eq!(p.workload_scores[&EngineeringWorkload::SystemArchitecture], 0.87);
-        assert_eq!(p.workload_scores[&EngineeringWorkload::HardAlgorithmicDeduction], 0.88);
-        assert_eq!(p.workload_scores[&EngineeringWorkload::TechnicalGenomeSynthesis], 0.91);
-        assert_eq!(p.workload_scores[&EngineeringWorkload::LongHorizonAutonomousLoop], 0.39);
+        assert_eq!(
+            p.workload_scores[&EngineeringWorkload::SystemArchitecture],
+            0.87
+        );
+        assert_eq!(
+            p.workload_scores[&EngineeringWorkload::HardAlgorithmicDeduction],
+            0.88
+        );
+        assert_eq!(
+            p.workload_scores[&EngineeringWorkload::TechnicalGenomeSynthesis],
+            0.91
+        );
+        assert_eq!(
+            p.workload_scores[&EngineeringWorkload::LongHorizonAutonomousLoop],
+            0.39
+        );
     }
 
     #[test]
     fn mounted_genome_loads_from_disk_with_full_scorecard() {
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../").join(MOUNTED_GENOME_DIR);
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../")
+            .join(MOUNTED_GENOME_DIR);
         let profile = load_model_genome_from_dir(&dir).expect("mounted genome must load");
         assert_eq!(profile.model_id, "gpt-6-standard-free");
         assert!(
@@ -1296,18 +1556,34 @@ mod tests {
             profile.reasoning_paradigm
         );
         assert!(!profile.think_mode_active);
-        assert_eq!(profile.workload_scores.len(), 20, "20-row scorecard must parse");
-        assert_eq!(profile.workload_scores[&EngineeringWorkload::SqliteLedgerDesign], 0.83);
+        assert_eq!(
+            profile.workload_scores.len(),
+            20,
+            "20-row scorecard must parse"
+        );
+        assert_eq!(
+            profile.workload_scores[&EngineeringWorkload::SqliteLedgerDesign],
+            0.83
+        );
     }
 
     #[test]
     fn missing_layer_fails_loudly() {
         let tmp = std::env::temp_dir().join("kian_genome_missing_layer_test");
         std::fs::create_dir_all(&tmp).expect("tmp dir");
-        std::fs::write(tmp.join("01_TOPOLOGY_AND_HARNESS.md"), "---\nreasoning_paradigm: x\n---\nbody")
-            .expect("write layer 1");
+        std::fs::write(
+            tmp.join("01_TOPOLOGY_AND_HARNESS.md"),
+            "---\nreasoning_paradigm: x\n---\nbody",
+        )
+        .expect("write layer 1");
         let err = load_model_genome_from_dir(&tmp).unwrap_err();
-        assert!(matches!(err, GenomeError::MissingLayer { layer: "02_REASONING_AND_LOGIC_DNA.md", .. }));
+        assert!(matches!(
+            err,
+            GenomeError::MissingLayer {
+                layer: "02_REASONING_AND_LOGIC_DNA.md",
+                ..
+            }
+        ));
         assert!(err.to_string().contains("missing genome layer"));
         std::fs::remove_dir_all(&tmp).ok();
     }
@@ -1330,17 +1606,32 @@ mod tests {
         let prompt = compile_prompt_for_model(
             &profile,
             "\u{6a9}\u{62f} \u{645}\u{627}\u{698}\u{648}\u{644} \u{62f}\u{641}\u{62a}\u{631} \u{62f}\u{648}\u{628}\u{644} \u{631}\u{627} \u{628}\u{646}\u{648}\u{6cc}\u{633}",
-            &["SUM(Posting.amount) = 0", "466 citizens untouched", "20 active products"],
+            &[
+                "SUM(Posting.amount) = 0",
+                "466 citizens untouched",
+                "20 active products",
+            ],
         );
-        assert!(prompt.contains("<pre_computation_state_trace>"), "state trace gate: {prompt}");
+        assert!(
+            prompt.contains("<pre_computation_state_trace>"),
+            "state trace gate: {prompt}"
+        );
         assert!(prompt.contains("Token Order = Thought Order"));
-        assert!(prompt.contains("Do NOT invoke Canvas / canmore"), "anti-canvas guard: {prompt}");
+        assert!(
+            prompt.contains("Do NOT invoke Canvas / canmore"),
+            "anti-canvas guard: {prompt}"
+        );
         assert!(prompt.contains("Anti-Elision") || prompt.contains("ANTI-ELISION"));
         assert!(prompt.contains("SUM(Posting.amount) = 0"));
         // order: the pre-computation table comes before the fuzzy gates
-        let trace_pos = prompt.find("MANDATORY PRE-COMPUTATION").expect("trace section");
+        let trace_pos = prompt
+            .find("MANDATORY PRE-COMPUTATION")
+            .expect("trace section");
         let gates_pos = prompt.find("PHASE GATES").expect("gates section");
-        assert!(trace_pos < gates_pos, "state trace MUST precede phase gates");
+        assert!(
+            trace_pos < gates_pos,
+            "state trace MUST precede phase gates"
+        );
     }
 
     #[test]
@@ -1348,7 +1639,11 @@ mod tests {
         let profile = builtin_gpt6_standard_profile();
         let invariants = ["i1", "i2", "i3", "i4", "i5", "i6", "i7"];
         let prompt = compile_prompt_for_model(&profile, "task", &invariants);
-        assert_eq!(prompt.matches("### Phase ").count(), 2, "7 rules @ max 6 → 2 phases: {prompt}");
+        assert_eq!(
+            prompt.matches("### Phase ").count(),
+            2,
+            "7 rules @ max 6 → 2 phases: {prompt}"
+        );
         let thinking = ModelGenomeProfile {
             think_mode_active: true,
             requires_external_state_trace: false,
@@ -1356,16 +1651,29 @@ mod tests {
             ..builtin_gpt6_standard_profile()
         };
         let prompt2 = compile_prompt_for_model(&thinking, "task", &["only rule"]);
-        assert!(!prompt2.contains("<pre_computation_state_trace>"), "think ON: no trace gate");
-        assert!(!prompt2.contains("Do NOT invoke Canvas"), "think ON: no canvas guard");
+        assert!(
+            !prompt2.contains("<pre_computation_state_trace>"),
+            "think ON: no trace gate"
+        );
+        assert!(
+            !prompt2.contains("Do NOT invoke Canvas"),
+            "think ON: no canvas guard"
+        );
         assert!(prompt2.contains("- only rule"));
     }
 
     #[test]
     fn think_on_profiles_skip_state_trace_but_keep_phase_gates() {
         let profiles = builtin_ecosystem_profiles();
-        assert_eq!(profiles.len(), 13, "target #01 + target #02 + 11 plug-and-play slots");
-        let thinking = profiles.iter().find(|p| p.model_id == "claude-opus-thinking").expect("slot");
+        assert_eq!(
+            profiles.len(),
+            13,
+            "target #01 + target #02 + 11 plug-and-play slots"
+        );
+        let thinking = profiles
+            .iter()
+            .find(|p| p.model_id == "claude-opus-thinking")
+            .expect("slot");
         assert!(thinking.think_mode_active);
         let prompt = compile_prompt_for_model(thinking, "refactor crates", &["clippy clean"]);
         assert!(!prompt.contains("<pre_computation_state_trace>"));
@@ -1375,15 +1683,29 @@ mod tests {
     #[test]
     fn routing_picks_the_right_specialist_per_workload() {
         let profiles = builtin_ecosystem_profiles();
-        let best_frontend = ModelGenomeProfile::best_for_workload(&profiles, EngineeringWorkload::HighCraftFrontendUiUx)
-            .expect("frontend candidate");
-        assert_eq!(best_frontend.model_id, "gemini-4-aragon-high", "0.96 beats claude 0.90");
-        let best_deduction =
-            ModelGenomeProfile::best_for_workload(&profiles, EngineeringWorkload::HardAlgorithmicDeduction)
-                .expect("deduction candidate");
-        assert_eq!(best_deduction.model_id, "gemini-4-aragon-high", "0.99 beats deepseek 0.92");
-        let best_fast = ModelGenomeProfile::best_for_workload(&profiles, EngineeringWorkload::SubSecondIntentRouting)
-            .expect("fast candidate");
+        let best_frontend = ModelGenomeProfile::best_for_workload(
+            &profiles,
+            EngineeringWorkload::HighCraftFrontendUiUx,
+        )
+        .expect("frontend candidate");
+        assert_eq!(
+            best_frontend.model_id, "gemini-4-aragon-high",
+            "0.96 beats claude 0.90"
+        );
+        let best_deduction = ModelGenomeProfile::best_for_workload(
+            &profiles,
+            EngineeringWorkload::HardAlgorithmicDeduction,
+        )
+        .expect("deduction candidate");
+        assert_eq!(
+            best_deduction.model_id, "gemini-4-aragon-high",
+            "0.99 beats deepseek 0.92"
+        );
+        let best_fast = ModelGenomeProfile::best_for_workload(
+            &profiles,
+            EngineeringWorkload::SubSecondIntentRouting,
+        )
+        .expect("fast candidate");
         assert_eq!(best_fast.model_id, "llama4-cerebras-fast");
         // target #01 is never routed an infinite loop (0.39 = Do Not Route)
         let horizon = builtin_gpt6_standard_profile()
@@ -1391,7 +1713,10 @@ mod tests {
             .get(&EngineeringWorkload::LongHorizonAutonomousLoop)
             .copied()
             .unwrap_or(1.0);
-        assert!(horizon < 0.45, "long horizon must stay Do-Not-Route for gpt-6-standard-free");
+        assert!(
+            horizon < 0.45,
+            "long horizon must stay Do-Not-Route for gpt-6-standard-free"
+        );
     }
 
     #[test]
@@ -1410,14 +1735,20 @@ mod tests {
         let tmp = std::env::temp_dir().join("kian_genome_no_scorecard_test");
         std::fs::create_dir_all(&tmp).expect("tmp dir");
         for layer in GenomeLayerId::ALL {
-            std::fs::write(tmp.join(layer.filename()), "---\nreasoning_paradigm: unknown\n---\nno table")
-                .expect("write");
+            std::fs::write(
+                tmp.join(layer.filename()),
+                "---\nreasoning_paradigm: unknown\n---\nno table",
+            )
+            .expect("write");
         }
         let profile = load_model_genome_from_dir(&tmp).expect("loads with empty scores");
         assert!(profile.workload_scores.is_empty(), "no fabricated scores");
         assert!(
-            ModelGenomeProfile::best_for_workload([profile.clone()].iter(), EngineeringWorkload::SystemArchitecture)
-                .is_none(),
+            ModelGenomeProfile::best_for_workload(
+                [profile.clone()].iter(),
+                EngineeringWorkload::SystemArchitecture
+            )
+            .is_none(),
             "score-less profile must not be routed"
         );
         std::fs::remove_dir_all(&tmp).ok();
@@ -1431,33 +1762,69 @@ mod tests {
         assert_eq!(p.model_id, "gemini-4-aragon-high");
         assert_eq!(p.display_name, "GEMINI 4 Aragon HIGH");
         assert!(p.think_mode_active, "hybrid thinking ON");
-        assert!(!p.requires_external_state_trace, "Think ON → no trace table");
+        assert!(
+            !p.requires_external_state_trace,
+            "Think ON → no trace table"
+        );
         assert_eq!(p.effort_level, Some(1.00));
         assert!(p.forbids_chatty_filler);
         assert!(p.supports_zero_copy_rust_synthesis);
         assert!(p.enforce_clippy_1_100_backticks);
         assert_eq!(p.workload_scores.len(), 20);
-        assert_eq!(p.workload_scores[&EngineeringWorkload::TechnicalGenomeSynthesis], 1.00);
-        assert_eq!(p.workload_scores[&EngineeringWorkload::HardAlgorithmicDeduction], 0.99);
-        assert_eq!(p.workload_scores[&EngineeringWorkload::MassiveRepoArchaeology], 0.99);
-        assert_eq!(p.workload_scores[&EngineeringWorkload::SubSecondIntentRouting], 0.65);
-        assert_eq!(p.workload_scores[&EngineeringWorkload::LongHorizonAutonomousLoop], 0.99);
+        assert_eq!(
+            p.workload_scores[&EngineeringWorkload::TechnicalGenomeSynthesis],
+            1.00
+        );
+        assert_eq!(
+            p.workload_scores[&EngineeringWorkload::HardAlgorithmicDeduction],
+            0.99
+        );
+        assert_eq!(
+            p.workload_scores[&EngineeringWorkload::MassiveRepoArchaeology],
+            0.99
+        );
+        assert_eq!(
+            p.workload_scores[&EngineeringWorkload::SubSecondIntentRouting],
+            0.65
+        );
+        assert_eq!(
+            p.workload_scores[&EngineeringWorkload::LongHorizonAutonomousLoop],
+            0.99
+        );
     }
 
     /// The disk-mounted `gemini-4-aragon-high` genome parses fully with the decorated
     /// card 09 (`**01**` / `` **`0.99`** ``).
     #[test]
     fn mounted_gemini_genome_loads_from_disk_with_full_scorecard() {
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../")
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../")
             .join("OMNI-MODEL-GENOME/legacy/models/gemini-4-aragon-high");
         let profile = load_model_genome_from_dir(&dir).expect("mounted gemini genome must load");
         assert_eq!(profile.model_id, "gemini-4-aragon-high");
-        assert!(profile.reasoning_paradigm.contains("hybrid_thinking"), "{}", profile.reasoning_paradigm);
-        assert!(profile.think_mode_active, "paradigm contains 'thinking' → Think ON");
+        assert!(
+            profile.reasoning_paradigm.contains("hybrid_thinking"),
+            "{}",
+            profile.reasoning_paradigm
+        );
+        assert!(
+            profile.think_mode_active,
+            "paradigm contains 'thinking' → Think ON"
+        );
         assert!(!profile.requires_external_state_trace);
-        assert_eq!(profile.workload_scores.len(), 20, "decorated 20-row scorecard must parse");
-        assert_eq!(profile.workload_scores[&EngineeringWorkload::SystemArchitecture], 0.99);
-        assert_eq!(profile.workload_scores[&EngineeringWorkload::SecuritySsrfHardening], 0.98);
+        assert_eq!(
+            profile.workload_scores.len(),
+            20,
+            "decorated 20-row scorecard must parse"
+        );
+        assert_eq!(
+            profile.workload_scores[&EngineeringWorkload::SystemArchitecture],
+            0.99
+        );
+        assert_eq!(
+            profile.workload_scores[&EngineeringWorkload::SecuritySsrfHardening],
+            0.98
+        );
         assert_eq!(
             profile.calibration_status, "SOURCE_CLAIM_NOT_INDEPENDENTLY_VERIFIED",
             "honest calibration from 09 frontmatter"
@@ -1484,9 +1851,15 @@ mod tests {
                 "workload {workload:?} must route to target #02"
             );
         }
-        let fast = ModelGenomeProfile::best_for_workload(&profiles, EngineeringWorkload::SubSecondIntentRouting)
-            .expect("fast candidate");
-        assert_eq!(fast.model_id, "llama4-cerebras-fast", "0.80 beats gemini 0.65");
+        let fast = ModelGenomeProfile::best_for_workload(
+            &profiles,
+            EngineeringWorkload::SubSecondIntentRouting,
+        )
+        .expect("fast candidate");
+        assert_eq!(
+            fast.model_id, "llama4-cerebras-fast",
+            "0.80 beats gemini 0.65"
+        );
     }
 
     /// The target #02 prompt compiler: the DNA anchor verbatim, `EFFORT LEVEL` 1.00, anti-filler,
@@ -1500,9 +1873,15 @@ mod tests {
         assert!(strict.contains("No chatty filler"));
         assert!(strict.contains("clippy 1.100 pedantic"));
         assert!(strict.contains("ANTI-ELISION"));
-        assert!(!strict.contains("<pre_computation_state_trace>"), "Think ON: no trace gate");
+        assert!(
+            !strict.contains("<pre_computation_state_trace>"),
+            "Think ON: no trace gate"
+        );
         let loose = compile_prompt_for_gemini_aragon_high(dna, "t", false);
-        assert!(!loose.contains("clippy 1.100"), "non-strict: no rust contract");
+        assert!(
+            !loose.contains("clippy 1.100"),
+            "non-strict: no rust contract"
+        );
     }
 
     /// The scrubber: leaked meta (`SPECIAL INSTRUCTION`/`EFFORT LEVEL`),
@@ -1518,9 +1897,15 @@ mod tests {
                    ```rust\nfn cas_apply() -> u64 { 42 }\n```\n\
                    Let me know if you need more.";
         let clean = sanitize_gemini_aragon_output(raw);
-        assert!(clean.contains("fn cas_apply"), "code fence preserved: {clean}");
+        assert!(
+            clean.contains("fn cas_apply"),
+            "code fence preserved: {clean}"
+        );
         assert!(clean.contains("my answer"), "substantive prose preserved");
-        assert!(!clean.contains("think silently"), "leaked meta marker stripped: {clean}");
+        assert!(
+            !clean.contains("think silently"),
+            "leaked meta marker stripped: {clean}"
+        );
         assert!(!clean.contains("EFFORT LEVEL"));
         assert!(!clean.contains("<thought>"));
         assert!(!clean.contains("<think>"));
@@ -1563,7 +1948,10 @@ mod tests {
             ("glm-5.3-flash-max", "05-glm-5.3-flash-max"),
             ("Cluade-sonnet-5.5-extra", "04-claude-sonnet-5.5-extra"),
             ("Claude-sonnet-5.5-extra", "04-claude-sonnet-5.5-extra"),
-            ("DeepSeek-3.2-WEB-Think-mode", "03-deepseek-3.2-web-think-mode"),
+            (
+                "DeepSeek-3.2-WEB-Think-mode",
+                "03-deepseek-3.2-web-think-mode",
+            ),
             ("GEMINI 4 ARAGON HIGH", "02-gemini-4-aragon-high"),
         ] {
             let d = manual_override(alias).expect("known alias");
@@ -1623,7 +2011,11 @@ mod tests {
             let d = agent_auto_decision(prompt);
             assert_eq!(d.selected_dir, dir, "prompt: {prompt}");
             assert_eq!(d.selection_mode, "agent_auto_decision");
-            assert!(d.confidence_score > 0.55, "signal confidence: {}", d.confidence_score);
+            assert!(
+                d.confidence_score > 0.55,
+                "signal confidence: {}",
+                d.confidence_score
+            );
             assert!(
                 d.decision_rationale.contains("telemetry signals"),
                 "{}",
@@ -1640,8 +2032,9 @@ mod tests {
         assert!(fallback.decision_rationale.contains("no telemetry signals"));
         assert!((fallback.confidence_score - 0.55).abs() < f32::EPSILON);
         // the confidence cap — 0.95
-        let saturated =
-            agent_auto_decision("fast flash quick agentic tool batch rapid patch multi-tool instant");
+        let saturated = agent_auto_decision(
+            "fast flash quick agentic tool batch rapid patch multi-tool instant",
+        );
         assert!((saturated.confidence_score - 0.95).abs() < 1e-6);
     }
 
@@ -1668,7 +2061,9 @@ mod tests {
         // the manual-override error also stays fail-closed on the wire
         assert!(matches!(
             route_with_selection_mode(
-                &ModelSelectionMode::ManualOverride { model: "nope".to_owned() },
+                &ModelSelectionMode::ManualOverride {
+                    model: "nope".to_owned()
+                },
                 "anything"
             ),
             Err(RouterModeError::UnknownModelAlias { .. })

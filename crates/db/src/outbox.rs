@@ -5,7 +5,7 @@
 //! reading `published = 0` and marking them done.
 
 use crate::error::DbResult;
-use crate::store::{insert_audit, insert_outbox_events, OutboxRow};
+use crate::store::{OutboxRow, insert_audit, insert_outbox_events};
 use kian_domain::DomainEvent;
 use sqlx::Row;
 

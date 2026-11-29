@@ -213,8 +213,15 @@ mod tests {
     #[test]
     fn ids_are_dotted_lowercase() {
         for s in &SKILLS {
-            assert!(s.id.split('.').count() == 2, "id must be category.name: {}", s.id);
-            assert!(s.id.chars().all(|c| c.is_ascii_lowercase() || c == '.' || c.is_ascii_digit()));
+            assert!(
+                s.id.split('.').count() == 2,
+                "id must be category.name: {}",
+                s.id
+            );
+            assert!(
+                s.id.chars()
+                    .all(|c| c.is_ascii_lowercase() || c == '.' || c.is_ascii_digit())
+            );
         }
     }
 }

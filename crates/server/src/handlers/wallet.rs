@@ -2,22 +2,22 @@
 //! impossible). Every command goes through the pure domain path + `apply`; replay never moves
 //! money twice (UNIQUE constraint + pre-check).
 
+use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
-use axum::Json;
 use serde::Deserialize;
 use std::sync::Arc;
 
 use kian_contracts::{
-    BurnRequest, ConfirmWithdrawalRequest, CreateWithdrawalRequest, FaucetRequest, MintRequest,
-    WalletMoveResponse, WithdrawalListResponse, WithdrawalRequestView, FAUCET_DEFAULT_MICRO,
-    FAUCET_MAX_MICRO,
+    BurnRequest, ConfirmWithdrawalRequest, CreateWithdrawalRequest, FAUCET_DEFAULT_MICRO,
+    FAUCET_MAX_MICRO, FaucetRequest, MintRequest, WalletMoveResponse, WithdrawalListResponse,
+    WithdrawalRequestView,
 };
-use kian_db::{now_iso, ApplyOptions, ApplyResult, CommandOutcome, V3Store, WithdrawalRequestRow};
+use kian_db::{ApplyOptions, ApplyResult, CommandOutcome, V3Store, WithdrawalRequestRow, now_iso};
 use kian_domain::{
-    assert_mint_within_cap, post, Din, DomainError, DomainErrorCode, DomainEvent, DomainResult,
-    EscrowRegistry, LedgerState, PostCommand, Posting, TransactionPostedEvent, BURN_ACCOUNT_ID,
-    MINT_ACCOUNT_ID,
+    BURN_ACCOUNT_ID, Din, DomainError, DomainErrorCode, DomainEvent, DomainResult, EscrowRegistry,
+    LedgerState, MINT_ACCOUNT_ID, PostCommand, Posting, TransactionPostedEvent,
+    assert_mint_within_cap, post,
 };
 use kian_wallet::{Chain, WalletError};
 
@@ -32,10 +32,13 @@ use crate::views::wire_din;
 fn year_start_iso() -> String {
     use chrono::{Datelike, TimeZone};
     let y = chrono::Utc::now().year();
-    chrono::Utc.with_ymd_and_hms(y, 1, 1, 0, 0, 0).single().map_or_else(
-        || format!("{y}-01-01T00:00:00.000Z"),
-        |t| t.to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
-    )
+    chrono::Utc
+        .with_ymd_and_hms(y, 1, 1, 0, 0, 0)
+        .single()
+        .map_or_else(
+            || format!("{y}-01-01T00:00:00.000Z"),
+            |t| t.to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
+        )
 }
 
 /// Year-to-date minting from the state loaded inside the transaction — precise and race-free: every command
@@ -213,7 +216,9 @@ pub async fn faucet(
 ) -> ApiResult<Json<WalletMoveResponse>> {
     let user = require_session(&state, &headers).await?;
     if !state.config.dev_mode {
-        return Err(ApiFailure::Http(kian_contracts::HttpFailure::dev_mode_disabled()));
+        return Err(ApiFailure::Http(
+            kian_contracts::HttpFailure::dev_mode_disabled(),
+        ));
     }
     let req: FaucetRequest = parse_body(&body)?;
     let amount = req.amount_micro.unwrap_or(FAUCET_DEFAULT_MICRO);
@@ -221,12 +226,17 @@ pub async fn faucet(
         let memo = Some(format!("faucet demo credit — {amount} micro-KIAN"));
         mint_to_account(&state, &user.account_id, amount, memo, None).await
     } else {
-        Err(ApiFailure::Http(kian_contracts::HttpFailure::invalid_request(1)))
+        Err(ApiFailure::Http(
+            kian_contracts::HttpFailure::invalid_request(1),
+        ))
     }
 }
 
 fn to_move_response(result: &ApplyResult, account_id: &str) -> ApiResult<Json<WalletMoveResponse>> {
-    let tx = result.tx.as_ref().ok_or(kian_contracts::HttpFailure::internal_no_tx())?;
+    let tx = result
+        .tx
+        .as_ref()
+        .ok_or(kian_contracts::HttpFailure::internal_no_tx())?;
     let balance = result.ledger.balances.get(account_id).copied().unwrap_or(0);
     Ok(Json(WalletMoveResponse {
         tx_id: tx.id.clone(),
@@ -350,7 +360,11 @@ pub async fn create_withdrawal(
         MoveCmd {
             account_id: user.account_id.clone(),
             amount,
-            memo: Some(format!("withdrawal lock {id} ({} {})", chain.as_str(), asset)),
+            memo: Some(format!(
+                "withdrawal lock {id} ({} {})",
+                chain.as_str(),
+                asset
+            )),
             key: Some(format!("withdrawal:{id}:lock")),
         },
         false,
@@ -436,16 +450,24 @@ pub async fn confirm_withdrawal(
     require_admin(&headers, state.config.admin_key.as_deref())?;
     let req: ConfirmWithdrawalRequest = parse_body(&body)?;
     let tx_hash = req.tx_hash.trim();
-    let hash_ok = (8..=128).contains(&tx_hash.chars().count())
-        && tx_hash
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
+    // Seal v5 tightening — an on-chain transaction hash is pure base58/hex:
+    // no underscores/hyphens, and an explicit `0x` prefix must carry hex only
+    // (EVM chains) while bare base58 stays valid (Solana/TRON).
+    let normalized = tx_hash.strip_prefix("0x").unwrap_or(tx_hash);
+    let hash_ok = (8..=128).contains(&normalized.chars().count())
+        && normalized.chars().all(|c| c.is_ascii_alphanumeric())
+        && (!tx_hash.starts_with("0x") || normalized.chars().all(|c| c.is_ascii_hexdigit()));
     if !hash_ok {
         return Err(kian_contracts::HttpFailure::invalid_request(1).into());
     }
     let updated = state
         .store
-        .resolve_withdrawal_request(&id, "CONFIRMED", Some(tx_hash), chrono::Utc::now().timestamp())
+        .resolve_withdrawal_request(
+            &id,
+            "CONFIRMED",
+            Some(tx_hash),
+            chrono::Utc::now().timestamp(),
+        )
         .await
         .map_err(ApiFailure::from)?;
     Ok(Json(withdrawal_view(&updated)))
@@ -498,7 +520,7 @@ mod withdrawal_tests {
     use http_body_util::BodyExt;
     use kian_contracts::make_test_init_data;
     use kian_db::V3Store;
-    use serde_json::{json, Value};
+    use serde_json::{Value, json};
     use tower::ServiceExt;
 
     const BOT: &str = "123456:TEST-BOT-TOKEN-WDR";
@@ -552,7 +574,9 @@ mod withdrawal_tests {
                     .method("POST")
                     .uri("/api/v1/wallet/mint")
                     .header("x-kian-key", ADMIN)
-                    .body(Body::from(json!({ "accountId": "citizen:901", "amount": 500 }).to_string()))
+                    .body(Body::from(
+                        json!({ "accountId": "citizen:901", "amount": 500 }).to_string(),
+                    ))
                     .unwrap(),
             )
             .await
@@ -692,7 +716,9 @@ mod withdrawal_tests {
                     .method("POST")
                     .uri(format!("/api/v1/wallet/withdrawals/{w2_id}/confirm"))
                     .header("x-kian-key", ADMIN)
-                    .body(Body::from(json!({ "txHash": "0xabc1234567890def" }).to_string()))
+                    .body(Body::from(
+                        json!({ "txHash": "0xabc1234567890def" }).to_string(),
+                    ))
                     .unwrap(),
             )
             .await
@@ -784,7 +810,9 @@ mod withdrawal_tests {
                     .method("POST")
                     .uri("/api/v1/wallet/faucet")
                     .header("authorization", format!("Bearer {tok}"))
-                    .body(Body::from(json!({ "amountMicro": 1_000_000_000i64 }).to_string()))
+                    .body(Body::from(
+                        json!({ "amountMicro": 1_000_000_000i64 }).to_string(),
+                    ))
                     .unwrap(),
             )
             .await
@@ -923,7 +951,10 @@ mod withdrawal_tests {
             )
             .await
             .unwrap();
-        assert_eq!(json_body(res).await["items"].as_array().map(Vec::len), Some(1));
+        assert_eq!(
+            json_body(res).await["items"].as_array().map(Vec::len),
+            Some(1)
+        );
 
         // without the admin key — 401
         let res = app

@@ -62,7 +62,10 @@ mod tests {
     /// The Hermes pattern — the last pending `update_id` + 1; empty → keep current.
     #[test]
     fn drain_uses_last_pending_plus_one() {
-        assert_eq!(drain_backlog_offset(&[10, 11, 12]), DrainOutcome::Drained(13));
+        assert_eq!(
+            drain_backlog_offset(&[10, 11, 12]),
+            DrainOutcome::Drained(13)
+        );
         assert_eq!(drain_backlog_offset(&[41]), DrainOutcome::Drained(42));
         assert_eq!(drain_backlog_offset(&[]), DrainOutcome::KeepCurrent);
         // A negative ID (error response) → honestly keeps current

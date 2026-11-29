@@ -14,10 +14,10 @@
 //! config (url+key+model) is excluded outright, a malformed packet per lane = that lane fails and
 //! moves on to the next. No code path ever sends raw text or a key outward.
 
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
-use crate::redaction::{redact, RedactionFinding};
+use crate::redaction::{RedactionFinding, redact};
 
 /// Logical slot names — fallback order.
 pub const SLOT_NAMES: [&str; 3] = ["primary", "secondary", "tertiary"];
@@ -67,7 +67,12 @@ impl SlotConfig {
 ///
 /// Exact order: model outer, key inner — i.e. `mA×(k1,k2), mB×(k1,k2)`.
 #[must_use]
-pub fn expand_models_times_keys(name: &str, url: &str, keys: &str, models: &str) -> Vec<SlotConfig> {
+pub fn expand_models_times_keys(
+    name: &str,
+    url: &str,
+    keys: &str,
+    models: &str,
+) -> Vec<SlotConfig> {
     let mut out = Vec::new();
     for model in models.split(',').map(str::trim).filter(|m| !m.is_empty()) {
         for key in keys.split(',').map(str::trim).filter(|k| !k.is_empty()) {
@@ -223,8 +228,12 @@ impl AiConfig {
             ),
         ];
         for (name, url_var, default_url, keys_var, key_var, models_var) in providers {
-            let Some(models) = get(models_var) else { continue };
-            let Some(keys) = get(keys_var).or_else(|| get(key_var)) else { continue };
+            let Some(models) = get(models_var) else {
+                continue;
+            };
+            let Some(keys) = get(keys_var).or_else(|| get(key_var)) else {
+                continue;
+            };
             let url = get(url_var).unwrap_or_else(|| default_url.to_owned());
             for entry in expand_models_times_keys(name, &url, &keys, &models) {
                 push_unique(&mut pool, entry);
@@ -232,7 +241,9 @@ impl AiConfig {
         }
         Self {
             slots: pool,
-            daily_cap_tokens: get("KIAN_AI_DAILY_TOKENS").and_then(|v| v.parse().ok()).unwrap_or(50_000),
+            daily_cap_tokens: get("KIAN_AI_DAILY_TOKENS")
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(50_000),
         }
     }
 }
@@ -339,7 +350,9 @@ pub trait ModelClient: Send + Sync {
 /// Counts Persian/Arabic characters (`\u{0600}..=\u{06FF}`).
 #[must_use]
 pub fn persian_char_count(text: &str) -> usize {
-    text.chars().filter(|c| ('\u{0600}'..='\u{06FF}').contains(c)).count()
+    text.chars()
+        .filter(|c| ('\u{0600}'..='\u{06FF}').contains(c))
+        .count()
 }
 
 /// Strips fenced code blocks (```` ```...``` ````) — to gauge the language of the "actual text"
@@ -477,7 +490,9 @@ pub struct AiGateway {
 impl std::fmt::Debug for AiGateway {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         // The client is deliberately not exposed — the config suffices and keys never appear in trace
-        f.debug_struct("AiGateway").field("config", &self.config).finish_non_exhaustive()
+        f.debug_struct("AiGateway")
+            .field("config", &self.config)
+            .finish_non_exhaustive()
     }
 }
 
@@ -485,7 +500,11 @@ impl AiGateway {
     /// Build — the client is injected (production HTTP or a scripted test client).
     #[must_use]
     pub fn new(config: AiConfig, client: Arc<dyn ModelClient>) -> Self {
-        Self { config, client, last_good: AtomicUsize::new(0) }
+        Self {
+            config,
+            client,
+            last_good: AtomicUsize::new(0),
+        }
     }
 
     /// Gateway enabled? At least one pool member is complete.
@@ -610,7 +629,10 @@ impl AiGateway {
                 if m.role == "user" {
                     let report = redact(&m.content);
                     findings.extend(report.findings);
-                    PacketMessage { role: m.role, content: report.text }
+                    PacketMessage {
+                        role: m.role,
+                        content: report.text,
+                    }
                 } else {
                     m
                 }
@@ -687,7 +709,10 @@ impl AiGateway {
                 }
                 Err(detail) => {
                     tracing::warn!(slot = %slot.name, "AI slot failed: {detail}");
-                    attempts.push(AttemptFailure { slot: slot.name.clone(), detail });
+                    attempts.push(AttemptFailure {
+                        slot: slot.name.clone(),
+                        detail,
+                    });
                 }
             }
         }
@@ -724,8 +749,7 @@ mod tests {
     use std::collections::HashMap;
 
     fn cfg_from(pairs: &[(&str, &str)]) -> AiConfig {
-        let env: HashMap<&str, String> =
-            pairs.iter().map(|(k, v)| (*k, (*v).to_owned())).collect();
+        let env: HashMap<&str, String> = pairs.iter().map(|(k, v)| (*k, (*v).to_owned())).collect();
         AiConfig::from_env_reader(|k| env.get(k).cloned())
     }
 
@@ -778,7 +802,14 @@ mod tests {
         let flat: Vec<(&str, &str, &str, &str)> = cfg
             .slots
             .iter()
-            .map(|s| (s.name.as_str(), s.url.as_str(), s.key.as_str(), s.model.as_str()))
+            .map(|s| {
+                (
+                    s.name.as_str(),
+                    s.url.as_str(),
+                    s.key.as_str(),
+                    s.model.as_str(),
+                )
+            })
             .collect();
         assert_eq!(
             flat,
@@ -814,7 +845,10 @@ mod tests {
         assert_eq!(cfg.slots[0].name, "primary");
         assert_eq!(cfg.slots[1].name, "secondary");
         assert!(cfg.slots[1].enabled());
-        assert!(!cfg.slots[2].enabled(), "unconfigured tertiary stays disabled");
+        assert!(
+            !cfg.slots[2].enabled(),
+            "unconfigured tertiary stays disabled"
+        );
     }
 
     /// An incomplete slot (no key) is not expanded and reports as an off group; the
@@ -871,7 +905,10 @@ mod tests {
             ]),
             scripted.clone(),
         );
-        let msgs = vec![PacketMessage { role: "user".into(), content: "hello there".into() }];
+        let msgs = vec![PacketMessage {
+            role: "user".into(),
+            content: "hello there".into(),
+        }];
 
         // Call 1: primary fails → secondary wins
         let r1 = gw.chat(msgs.clone()).await.expect("call 1 must succeed");
@@ -926,10 +963,18 @@ mod tests {
         }];
         let r1 = gw.chat(msgs.clone()).await.expect("call 1");
         assert_eq!(r1.model, "m2", "m1 failed, m2 won");
-        assert_eq!(scripted.called_slots(), vec!["primary", "primary"], "two tries in call 1");
+        assert_eq!(
+            scripted.called_slots(),
+            vec!["primary", "primary"],
+            "two tries in call 1"
+        );
         let r2 = gw.chat(msgs.clone()).await.expect("call 2");
         assert_eq!(r2.model, "m2", "sticky winner m2 first — m3/m1 untouched");
-        assert_eq!(scripted.called_slots().len(), 3, "only one request in call 2");
+        assert_eq!(
+            scripted.called_slots().len(),
+            3,
+            "only one request in call 2"
+        );
     }
 
     // ── Quality gate ──────────────────────────────────────────────────────────
@@ -937,16 +982,37 @@ mod tests {
     /// Rules 1 and 2: empty/too short (chat <5) and the encoding corruption character.
     #[test]
     fn quality_gate_catches_empty_short_and_corrupt() {
-        assert!(looks_broken("\u{633}\u{644}\u{627}\u{645}", "   ", false), "whitespace-only");
-        assert!(looks_broken("\u{633}\u{644}\u{627}\u{645}", "ab", false), "2 chars < 5");
+        assert!(
+            looks_broken("\u{633}\u{644}\u{627}\u{645}", "   ", false),
+            "whitespace-only"
+        );
+        assert!(
+            looks_broken("\u{633}\u{644}\u{627}\u{645}", "ab", false),
+            "2 chars < 5"
+        );
         assert!(looks_broken("hi", "ok!", false), "3 chars < 5");
         assert!(
-            !looks_broken("\u{633}\u{644}\u{627}\u{645}", "\u{633}\u{644}\u{627}\u{645} \u{62f}\u{648}\u{633}\u{62a} \u{645}\u{646}", false),
+            !looks_broken(
+                "\u{633}\u{644}\u{627}\u{645}",
+                "\u{633}\u{644}\u{627}\u{645} \u{62f}\u{648}\u{633}\u{62a} \u{645}\u{646}",
+                false
+            ),
             "exactly at/over the 5-char floor passes"
         );
-        assert!(looks_broken("hi", "\u{FFFD}\u{FFFD}\u{FFFD}\u{FFFD}\u{FFFD}\u{FFFD}", false));
+        assert!(looks_broken(
+            "hi",
+            "\u{FFFD}\u{FFFD}\u{FFFD}\u{FFFD}\u{FFFD}\u{FFFD}",
+            false
+        ));
         // Builder mode: cap 64
-        assert!(looks_broken("\u{633}\u{644}\u{627}\u{645}", "\u{67e}\u{627}\u{633}\u{62e} \u{6a9}\u{648}\u{62a}\u{627}\u{647}", true), "builder floor is 64");
+        assert!(
+            looks_broken(
+                "\u{633}\u{644}\u{627}\u{645}",
+                "\u{67e}\u{627}\u{633}\u{62e} \u{6a9}\u{648}\u{62a}\u{627}\u{647}",
+                true
+            ),
+            "builder floor is 64"
+        );
         assert!(
             !looks_broken(
                 "hi",
@@ -961,9 +1027,19 @@ mod tests {
     /// hex colors, and code blocks stay intact.
     #[test]
     fn quality_gate_char_run_vs_separators() {
-        assert!(looks_broken("hi", "\u{647}\u{647}\u{647}\u{647}\u{647}\u{647} \u{686}\u{647} \u{62c}\u{627}\u{644}\u{628}", false), "Persian degeneration");
+        assert!(
+            looks_broken(
+                "hi",
+                "\u{647}\u{647}\u{647}\u{647}\u{647}\u{647} \u{686}\u{647} \u{62c}\u{627}\u{644}\u{628}",
+                false
+            ),
+            "Persian degeneration"
+        );
         assert!(looks_broken("hi", "aaaaaa", false), "latin degeneration");
-        assert!(!looks_broken("hi", "aaaa cc bb", false), "4-run is under the floor");
+        assert!(
+            !looks_broken("hi", "aaaa cc bb", false),
+            "4-run is under the floor"
+        );
         assert!(
             !looks_broken("hi", "----- ===== ----- -----", false),
             "punctuation runs must never trip the gate"
@@ -984,11 +1060,19 @@ mod tests {
     fn quality_gate_language_mismatch_chat() {
         let fa_prompt = "\u{627}\u{6cc}\u{646} \u{6cc}\u{6a9} \u{67e}\u{631}\u{633}\u{634} \u{6a9}\u{627}\u{645}\u{644}\u{627}\u{64b} \u{641}\u{627}\u{631}\u{633}\u{6cc} \u{627}\u{633}\u{62a} \u{6a9}\u{647} \u{628}\u{6cc}\u{634} \u{627}\u{632} \u{62f}\u{647} \u{646}\u{648}\u{6cc}\u{633}\u{647}\u{654} \u{641}\u{627}\u{631}\u{633}\u{6cc} \u{62f}\u{627}\u{631}\u{62f}";
         assert!(
-            looks_broken(fa_prompt, "Sure! Here is a complete English answer about the topic", false),
+            looks_broken(
+                fa_prompt,
+                "Sure! Here is a complete English answer about the topic",
+                false
+            ),
             "English-only reply to a Persian question is broken"
         );
         assert!(
-            !looks_broken(fa_prompt, "\u{67e}\u{627}\u{633}\u{62e} \u{6a9}\u{627}\u{645}\u{644} \u{641}\u{627}\u{631}\u{633}\u{6cc} \u{628}\u{627} \u{62a}\u{648}\u{636}\u{6cc}\u{62d} \u{6a9}\u{627}\u{641}\u{6cc} \u{628}\u{631}\u{627}\u{6cc} \u{6a9}\u{627}\u{631}\u{628}\u{631}", false),
+            !looks_broken(
+                fa_prompt,
+                "\u{67e}\u{627}\u{633}\u{62e} \u{6a9}\u{627}\u{645}\u{644} \u{641}\u{627}\u{631}\u{633}\u{6cc} \u{628}\u{627} \u{62a}\u{648}\u{636}\u{6cc}\u{62d} \u{6a9}\u{627}\u{641}\u{6cc} \u{628}\u{631}\u{627}\u{6cc} \u{6a9}\u{627}\u{631}\u{628}\u{631}",
+                false
+            ),
             "Persian reply passes"
         );
         assert!(
@@ -1000,7 +1084,11 @@ mod tests {
             "fenced code is exempt from the language ratio"
         );
         assert!(
-            !looks_broken("hi there friend", "Sure! Here is a complete English answer", false),
+            !looks_broken(
+                "hi there friend",
+                "Sure! Here is a complete English answer",
+                false
+            ),
             "non-Persian prompt skips the language rule"
         );
     }
@@ -1011,9 +1099,16 @@ mod tests {
     fn quality_gate_builder_mode_requires_html_and_persian() {
         let fa = "\u{6cc}\u{6a9} \u{645}\u{627}\u{634}\u{6cc}\u{646} \u{62d}\u{633}\u{627}\u{628} \u{633}\u{648}\u{62f} \u{627}\u{631}\u{632} \u{62f}\u{6cc}\u{62c}\u{6cc}\u{62a}\u{627}\u{644} \u{628}\u{627} \u{62a}\u{645} \u{62a}\u{6cc}\u{631}\u{647} \u{628}\u{633}\u{627}\u{632}";
         let good = "<!DOCTYPE html><html lang=\"fa\" dir=\"rtl\"><body><h1>\u{645}\u{627}\u{634}\u{6cc}\u{646} \u{62d}\u{633}\u{627}\u{628} \u{633}\u{648}\u{62f} \u{645}\u{631}\u{6a9}\u{628}</h1><script>let x=1;</script></body></html>";
-        assert!(!looks_broken(fa, good, true), "valid Persian RTL artifact passes");
         assert!(
-            looks_broken(fa, "\u{62a}\u{648}\u{636}\u{6cc}\u{62d} \u{6a9}\u{648}\u{62a}\u{627}\u{647} \u{628}\u{62f}\u{648}\u{646} \u{647}\u{6cc}\u{686} \u{6a9}\u{62f} \u{627}\u{686} \u{62a}\u{6cc} \u{627}\u{645} \u{627}\u{644}\u{6cc} \u{62f}\u{631} \u{67e}\u{627}\u{633}\u{62e} \u{6a9}\u{627}\u{631}\u{628}\u{631}", true),
+            !looks_broken(fa, good, true),
+            "valid Persian RTL artifact passes"
+        );
+        assert!(
+            looks_broken(
+                fa,
+                "\u{62a}\u{648}\u{636}\u{6cc}\u{62d} \u{6a9}\u{648}\u{62a}\u{627}\u{647} \u{628}\u{62f}\u{648}\u{646} \u{647}\u{6cc}\u{686} \u{6a9}\u{62f} \u{627}\u{686} \u{62a}\u{6cc} \u{627}\u{645} \u{627}\u{644}\u{6cc} \u{62f}\u{631} \u{67e}\u{627}\u{633}\u{62e} \u{6a9}\u{627}\u{631}\u{628}\u{631}",
+                true
+            ),
             "no HTML tag → broken"
         );
         let latin_doc = "<!DOCTYPE html><html><body><h1>Profit Calc</h1><script>let x=1;</script></body></html>";
@@ -1026,7 +1121,11 @@ mod tests {
             "non-Persian prompt skips the Persian-chars rule"
         );
         assert!(
-            looks_broken(fa, "<html><body>\u{6a9}\u{648}\u{62a}\u{627}\u{647}</body></html>", true),
+            looks_broken(
+                fa,
+                "<html><body>\u{6a9}\u{648}\u{62a}\u{627}\u{647}</body></html>",
+                true
+            ),
             "31 chars < 64 builder floor → broken"
         );
     }
@@ -1040,11 +1139,13 @@ mod tests {
         let fa_q = "\u{6cc}\u{6a9} \u{67e}\u{631}\u{633}\u{634} \u{6a9}\u{627}\u{645}\u{644}\u{627}\u{64b} \u{641}\u{627}\u{631}\u{633}\u{6cc} \u{628}\u{627} \u{628}\u{6cc}\u{634} \u{627}\u{632} \u{62f}\u{647} \u{646}\u{648}\u{6cc}\u{633}\u{647}\u{654} \u{641}\u{627}\u{631}\u{633}\u{6cc} \u{628}\u{631}\u{627}\u{6cc} \u{6af}\u{6cc}\u{62a} \u{632}\u{628}\u{627}\u{646}";
         let garbled = "Totally unrelated English answer here for a Persian question";
         let clean = "\u{67e}\u{627}\u{633}\u{62e} \u{62a}\u{645}\u{6cc}\u{632} \u{641}\u{627}\u{631}\u{633}\u{6cc} \u{628}\u{627} \u{62c}\u{632}\u{626}\u{6cc}\u{627}\u{62a} \u{6a9}\u{627}\u{641}\u{6cc} \u{628}\u{631}\u{627}\u{6cc} \u{6a9}\u{627}\u{631}\u{628}\u{631}";
-        let mk = |c: &str| Ok(CompletionPacket {
-            content: c.to_owned(),
-            prompt_tokens: 6,
-            completion_tokens: 9,
-        });
+        let mk = |c: &str| {
+            Ok(CompletionPacket {
+                content: c.to_owned(),
+                prompt_tokens: 6,
+                completion_tokens: 9,
+            })
+        };
 
         // Case A: broken ← clean; clean wins
         let scripted = Arc::new(ScriptedClient::new(vec![mk(garbled), mk(clean)]));
@@ -1059,7 +1160,10 @@ mod tests {
             ]),
             scripted.clone(),
         );
-        let msgs = vec![PacketMessage { role: "user".into(), content: fa_q.to_owned() }];
+        let msgs = vec![PacketMessage {
+            role: "user".into(),
+            content: fa_q.to_owned(),
+        }];
         let r = gw.chat(msgs.clone()).await.expect("clean entry must win");
         assert_eq!(r.provider, "secondary");
         assert_eq!(r.content, clean);
@@ -1081,8 +1185,14 @@ mod tests {
             ]),
             scripted.clone(),
         );
-        let r = gw.chat(msgs.clone()).await.expect("least-bad must be salvaged for chat");
-        assert_eq!(r.provider, "primary", "salvaged from the first (garbled) entry");
+        let r = gw
+            .chat(msgs.clone())
+            .await
+            .expect("least-bad must be salvaged for chat");
+        assert_eq!(
+            r.provider, "primary",
+            "salvaged from the first (garbled) entry"
+        );
         assert_eq!(r.content, garbled);
         assert_eq!(scripted.called_slots(), vec!["primary", "secondary"]);
         assert!(
@@ -1099,11 +1209,13 @@ mod tests {
         let fa_q = "\u{6cc}\u{6a9} \u{627}\u{628}\u{632}\u{627}\u{631} \u{641}\u{631}\u{648}\u{634}\u{6af}\u{627}\u{647}\u{6cc} \u{628}\u{627} \u{631}\u{627}\u{628}\u{637} \u{641}\u{627}\u{631}\u{633}\u{6cc} \u{628}\u{633}\u{627}\u{632}";
         let corrupt_doc = "<!DOCTYPE html><html dir=\"rtl\"><body><main><h1>\u{FFFD}\u{FFFD}\u{FFFD}\u{627}\u{628}\u{632}\u{627}\u{631} \u{641}\u{631}\u{648}\u{634}\u{FFFD}\u{FFFD}</h1></main></body></html>";
         let no_html = "\u{62a}\u{648}\u{636}\u{6cc}\u{62d} \u{6a9}\u{648}\u{62a}\u{627}\u{647} \u{628}\u{62f}\u{648}\u{646} \u{647}\u{6cc}\u{686} \u{633}\u{646}\u{62f} \u{627}\u{686} \u{62a}\u{6cc} \u{627}\u{645} \u{627}\u{644}\u{6cc} \u{62f}\u{631} \u{67e}\u{627}\u{633}\u{62e} \u{6a9}\u{627}\u{631}\u{628}\u{631}";
-        let mk = |c: &str| Ok(CompletionPacket {
-            content: c.to_owned(),
-            prompt_tokens: 8,
-            completion_tokens: 12,
-        });
+        let mk = |c: &str| {
+            Ok(CompletionPacket {
+                content: c.to_owned(),
+                prompt_tokens: 8,
+                completion_tokens: 12,
+            })
+        };
         let pairs = &[
             ("KIAN_AI_PRIMARY_URL", "https://a/v1"),
             ("KIAN_AI_PRIMARY_KEY", "k1"),
@@ -1113,7 +1225,10 @@ mod tests {
         // Corrupt HTML document → salvage for the builder
         let scripted = Arc::new(ScriptedClient::new(vec![mk(corrupt_doc)]));
         let gw = AiGateway::new(cfg_from(pairs), scripted.clone());
-        let msgs = vec![PacketMessage { role: "user".into(), content: fa_q.to_owned() }];
+        let msgs = vec![PacketMessage {
+            role: "user".into(),
+            content: fa_q.to_owned(),
+        }];
         let r = gw
             .chat_with_quality(msgs.clone(), Some(BUILDER_MAX_TOKENS), true)
             .await
@@ -1131,6 +1246,9 @@ mod tests {
             panic!("expected AllSlotsFailed");
         };
         assert_eq!(attempts.len(), 1);
-        assert!(attempts[0].detail.contains("quality gate"), "attempts: {attempts:?}");
+        assert!(
+            attempts[0].detail.contains("quality gate"),
+            "attempts: {attempts:?}"
+        );
     }
 }

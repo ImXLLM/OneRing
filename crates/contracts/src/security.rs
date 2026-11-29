@@ -27,15 +27,23 @@ use subtle::ConstantTimeEq;
 /// * Different lengths → `false` (no byte-by-byte comparison — no timing leak).
 #[must_use]
 pub fn verify_kian_key(header_value: Option<&str>, server_key: Option<&str>) -> bool {
-    let Some(server_key) = server_key else { return false };
+    let Some(server_key) = server_key else {
+        return false;
+    };
     // A generated admin key is at least 16 characters; the explicit `dev-` prefix declares
     // a demo/development key (e.g. `dev-admin-key`) accepted at a minimum of 8 characters —
     // local testing only; generate a long key for real deployments.
-    let min_len = if server_key.starts_with("dev-") { 8 } else { 16 };
+    let min_len = if server_key.starts_with("dev-") {
+        8
+    } else {
+        16
+    };
     if server_key.len() < min_len {
         return false;
     }
-    let Some(header) = header_value else { return false };
+    let Some(header) = header_value else {
+        return false;
+    };
     if header.is_empty() {
         return false;
     }
@@ -121,8 +129,11 @@ pub fn verify_telegram_init_data_at(
     let hash = params.remove(hash_pos).1;
 
     params.sort_by(|a, b| a.0.cmp(&b.0));
-    let data_check_string =
-        params.iter().map(|(k, v)| format!("{k}={v}")).collect::<Vec<_>>().join("\n");
+    let data_check_string = params
+        .iter()
+        .map(|(k, v)| format!("{k}={v}"))
+        .collect::<Vec<_>>()
+        .join("\n");
 
     let mut secret = webapp_secret_key(bot_token);
     // the HMAC-SHA256 output is always 32 bytes — a valid HMAC key
@@ -144,7 +155,10 @@ pub fn verify_telegram_init_data_at(
     }
 
     // auth_date freshness check — Replay Attack prevention
-    let auth_date_raw = params.iter().find(|(k, _)| k == "auth_date").map(|(_, v)| v.as_str())?;
+    let auth_date_raw = params
+        .iter()
+        .find(|(k, _)| k == "auth_date")
+        .map(|(_, v)| v.as_str())?;
     let auth_date: i64 = auth_date_raw.parse().ok()?;
     let age = now_secs.checked_sub(auth_date)?;
     if !(-INIT_DATA_MAX_FUTURE_SECS..=INIT_DATA_MAX_AGE_SECS).contains(&age) {
@@ -152,7 +166,10 @@ pub fn verify_telegram_init_data_at(
     }
 
     // user: JSON inside the user parameter — id must be a safe integer
-    let user_raw = params.iter().find(|(k, _)| k == "user").map(|(_, v)| v.clone())?;
+    let user_raw = params
+        .iter()
+        .find(|(k, _)| k == "user")
+        .map(|(_, v)| v.clone())?;
     let user: RawTelegramUser = serde_json::from_str(&user_raw).ok()?;
     let id = user.id?;
     if !id.is_finite() || id < 0.0 || id.fract() != 0.0 || id > 9_007_199_254_740_991.0 {
@@ -165,7 +182,11 @@ pub fn verify_telegram_init_data_at(
         .map(|(_, v)| v.trim().to_owned())
         .filter(|v| !v.is_empty());
     #[allow(clippy::cast_possible_truncation)] // id first: is_finite, fract==0, ≤2^53−1
-    Some(TelegramIdentity { user_id: format!("{}", id as i64), username, start_param })
+    Some(TelegramIdentity {
+        user_id: format!("{}", id as i64),
+        username,
+        start_param,
+    })
 }
 
 /// Build valid initData for the tests — port of `makeTestInitData` with a live `auth_date`.
@@ -192,7 +213,9 @@ pub fn build_bot_init_data(
     auth_date: i64,
 ) -> String {
     let user_json = match username {
-        Some(u) if !u.is_empty() => format!(r#"{{"id":{user_id},"username":"{}"}}"#, escape_json(u)),
+        Some(u) if !u.is_empty() => {
+            format!(r#"{{"id":{user_id},"username":"{}"}}"#, escape_json(u))
+        }
         _ => format!(r#"{{"id":{user_id}}}"#),
     };
     let mut params: Vec<(String, String)> = vec![
@@ -200,16 +223,22 @@ pub fn build_bot_init_data(
         ("auth_date".into(), format!("{auth_date}")),
     ];
     params.sort_by(|a, b| a.0.cmp(&b.0));
-    let data_check_string =
-        params.iter().map(|(k, v)| format!("{k}={v}")).collect::<Vec<_>>().join("\n");
+    let data_check_string = params
+        .iter()
+        .map(|(k, v)| format!("{k}={v}"))
+        .collect::<Vec<_>>()
+        .join("\n");
     let mut secret = webapp_secret_key(bot_token);
     let mut mac = Hmac::<Sha256>::new_from_slice(&secret)
         .unwrap_or_else(|_| unreachable!("HMAC-SHA256 secret is always 32 bytes"));
     mac.update(data_check_string.as_bytes());
     let hash = hex::encode(mac.finalize().into_bytes());
     secret.fill(0);
-    let pairs =
-        params.iter().map(|(k, v)| format!("{k}={}", urlencode(v))).collect::<Vec<_>>().join("&");
+    let pairs = params
+        .iter()
+        .map(|(k, v)| format!("{k}={}", urlencode(v)))
+        .collect::<Vec<_>>()
+        .join("&");
     format!("{pairs}&hash={hash}")
 }
 
@@ -277,7 +306,7 @@ pub const RATE_WINDOW_SECS: u64 = 60;
 ///
 /// * Trusted callers (bot/dashboard — holding the admin key) share the `admin` bucket.
 /// * Everyone else is keyed by their real IP (X-Forwarded-For in Phase 4).
-/// * Memory retention: more than 10,000 keys → sweep (like TS).
+/// * Memory retention: more than [`RATE_MAX_KEYS_PER_SHARD`] keys per shard → sweep.
 #[derive(Debug, Default)]
 pub struct RateLimiter {
     windows: HashMap<String, Vec<Instant>>,
@@ -288,7 +317,10 @@ impl RateLimiter {
     /// New limiter with a requests-per-minute cap.
     #[must_use]
     pub fn new(limit: usize) -> Self {
-        Self { windows: HashMap::new(), limit }
+        Self {
+            windows: HashMap::new(),
+            limit,
+        }
     }
 
     /// Record a hit and decide — `Ok(())` allowed, `Err(HttpFailure)` means a ready 429.
@@ -311,10 +343,11 @@ impl RateLimiter {
         // (a busy day = wholesale bypass of the rules). Now only idle buckets —
         // those whose last hit is outside the window — are evicted: an active user is never
         // reset, and memory stays proportional to the active set.
-        if self.windows.len() > 10_000 {
+        if self.windows.len() > RATE_MAX_KEYS_PER_SHARD {
             // the full window has not elapsed, no eviction happens (no panic) —
             if let Some(cutoff) = now.checked_sub(window) {
-                self.windows.retain(|_, h| h.last().is_some_and(|t| *t > cutoff));
+                self.windows
+                    .retain(|_, h| h.last().is_some_and(|t| *t > cutoff));
             }
         }
         Ok(())
@@ -329,6 +362,10 @@ impl RateLimiter {
 /// Shard count — lock partitioning with FNV-1a; at high RPS it cuts contention
 /// by ~16x (2025-11 load-test fix: the global Mutex was a single hot spot).
 pub const RATE_SHARD_COUNT: usize = 16;
+
+/// Memory cap per shard — a shard holding more keys than this sweeps only its
+/// idle buckets (Seal v5: bounded memory, an active user is never reset).
+pub const RATE_MAX_KEYS_PER_SHARD: usize = 4_096;
 
 /// Sharded rate limiter — `RATE_SHARD_COUNT` independent sliding windows, each with
 /// its own Mutex; a key is hashed to a fixed shard (same key = same shard,
@@ -365,7 +402,8 @@ impl ShardedLimiter {
     /// # Errors
     /// [`HttpFailure::rate_limited`] when the key's shard cap fills.
     pub fn check(&self, key: &str) -> Result<(), crate::error::HttpFailure> {
-        let mut shard = self.shard_for(key)
+        let mut shard = self
+            .shard_for(key)
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
         shard.check(key)
@@ -404,8 +442,7 @@ mod tests {
         assert!(id2.username.is_none());
         // dangerous username — quotes/backslashes never reach the JSON (they are only stripped)
         let evil = build_bot_init_data(bot, 9, Some("a\"},\"is_bot\":true"), now);
-        let id3 =
-            verify_telegram_init_data_at(&evil, bot, now).expect("escaped username verifies");
+        let id3 = verify_telegram_init_data_at(&evil, bot, now).expect("escaped username verifies");
         assert_eq!(id3.username.as_deref(), Some("a},is_bot:true"));
         // output always JSON-safe: no raw {, }, " (same rules as make_test_init_data)
         assert!(!evil.contains('{') && !evil.contains('"') && !evil.contains('}'));
@@ -418,7 +455,10 @@ mod tests {
         assert!(!verify_kian_key(None, Some(KEY))); // missing header
         assert!(!verify_kian_key(Some(""), Some(KEY))); // empty header
         assert!(verify_kian_key(Some(KEY), Some(KEY)));
-        assert!(!verify_kian_key(Some("kia-admin-key-0123456788"), Some(KEY)));
+        assert!(!verify_kian_key(
+            Some("kia-admin-key-0123456788"),
+            Some(KEY)
+        ));
         assert!(!verify_kian_key(Some(KEY), Some(&KEY[..15])));
 
         // demo key with the explicit `dev-` prefix — minimum 8 characters (local test tonight)
@@ -446,8 +486,14 @@ mod tests {
         let data = make_test_init_data("123:tok", "42", Some("sara"));
         assert!(!data.contains('{'), "raw braces break JSON bodies");
         assert!(!data.contains('"'), "raw quotes break JSON bodies");
-        assert!(data.contains("user=%7B"), "user field must be percent-encoded like real Telegram");
-        assert!(verify_telegram_init_data(&data, "123:tok").is_some(), "still verifies");
+        assert!(
+            data.contains("user=%7B"),
+            "user field must be percent-encoded like real Telegram"
+        );
+        assert!(
+            verify_telegram_init_data(&data, "123:tok").is_some(),
+            "still verifies"
+        );
         // official WebAppData scheme — fully encoded initData with start_param verifies too
         let auth_date = 1_760_000_000i64;
         let fully_encoded = format!(
@@ -520,8 +566,10 @@ mod tests {
         let secret = webapp_secret_key(bot);
         let mut mac = Hmac::<Sha256>::new_from_slice(&secret).unwrap();
         mac.update(format!("auth_date={now}\nuser={{}}").as_bytes());
-        let bogus =
-            format!("auth_date={now}&user=%7B%7D&hash={}", hex::encode(mac.finalize().into_bytes()));
+        let bogus = format!(
+            "auth_date={now}&user=%7B%7D&hash={}",
+            hex::encode(mac.finalize().into_bytes())
+        );
         assert!(verify_telegram_init_data_at(&bogus, bot, now).is_none());
     }
 
@@ -547,14 +595,20 @@ mod tests {
         for _ in 0..5 {
             assert!(lim.check("active-user").is_ok());
         }
-        for i in 0..11_000usize {
+        for i in 0..5_000usize {
             let k = format!("ip:10.{i}");
             assert!(lim.check(&k).is_ok());
         }
-        assert!(lim.windows.len() > 10_000, "sweep must have been triggered");
+        assert!(
+            lim.windows.len() > RATE_MAX_KEYS_PER_SHARD,
+            "sweep must have been triggered past the per-shard cap"
+        );
         // the old behavior (windows.clear()) reset the cap here and returned is_ok;
         // the fixed behavior: the active user remains capped
-        assert!(lim.check("active-user").is_err(), "active bucket must never be reset");
+        assert!(
+            lim.check("active-user").is_err(),
+            "active bucket must never be reset"
+        );
         // active buckets retained (here all are active — only idle ones would have been evicted)
         assert!(lim.windows.len() > 10_000);
         lim.reset();

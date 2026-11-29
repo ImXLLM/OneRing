@@ -62,7 +62,9 @@ pub const CHARTER_ARTICLES: [CharterArticle; 10] = [
         value: "\u{6f1}\u{6f0}\u{66a} \u{647}\u{631} \u{62a}\u{633}\u{648}\u{6cc}\u{647} \u{627}\u{633}\u{6a9}\u{631}\u{648} \u{628}\u{647} \u{62e}\u{632}\u{627}\u{646}\u{647} \u{645}\u{6cc}‌\u{631}\u{648}\u{62f}",
     },
     CharterArticle {
-        article: 3, title: "\u{633}\u{642}\u{641} \u{636}\u{631}\u{628}", value: "\u{62d}\u{62f}\u{627}\u{6a9}\u{62b}\u{631} \u{6f5}\u{6f0}\u{6f0}\u{66c}\u{6f0}\u{6f0}\u{6f0} KIAN \u{636}\u{631}\u{628} \u{62f}\u{631} \u{633}\u{627}\u{644}"
+        article: 3,
+        title: "\u{633}\u{642}\u{641} \u{636}\u{631}\u{628}",
+        value: "\u{62d}\u{62f}\u{627}\u{6a9}\u{62b}\u{631} \u{6f5}\u{6f0}\u{6f0}\u{66c}\u{6f0}\u{6f0}\u{6f0} KIAN \u{636}\u{631}\u{628} \u{62f}\u{631} \u{633}\u{627}\u{644}",
     },
     CharterArticle {
         article: 4,
@@ -75,7 +77,9 @@ pub const CHARTER_ARTICLES: [CharterArticle; 10] = [
         value: "\u{647}\u{631} \u{62a}\u{631}\u{627}\u{6a9}\u{646}\u{634} \u{62f}\u{648}\u{637}\u{631}\u{641}\u{647} \u{627}\u{633}\u{62a} \u{648} \u{645}\u{62c}\u{645}\u{648}\u{639} \u{62a}\u{631}\u{627}\u{632} \u{647}\u{645}\u{647} \u{62d}\u{633}\u{627}\u{628}‌\u{647}\u{627} \u{647}\u{645}\u{6cc}\u{634}\u{647} \u{635}\u{641}\u{631} \u{627}\u{633}\u{62a}",
     },
     CharterArticle {
-        article: 6, title: "\u{634}\u{641}\u{627}\u{641}\u{6cc}\u{62a}", value: "\u{647}\u{631} \u{62a}\u{631}\u{627}\u{6a9}\u{646}\u{634} \u{634}\u{646}\u{627}\u{633}\u{647} \u{6cc}\u{6a9}\u{62a}\u{627} \u{648} memo \u{62f}\u{627}\u{631}\u{62f}"
+        article: 6,
+        title: "\u{634}\u{641}\u{627}\u{641}\u{6cc}\u{62a}",
+        value: "\u{647}\u{631} \u{62a}\u{631}\u{627}\u{6a9}\u{646}\u{634} \u{634}\u{646}\u{627}\u{633}\u{647} \u{6cc}\u{6a9}\u{62a}\u{627} \u{648} memo \u{62f}\u{627}\u{631}\u{62f}",
     },
     CharterArticle {
         article: 7,
@@ -143,7 +147,10 @@ pub fn split_seller_tax_affiliate(
     })?;
     let tax_bps = u128::try_from(Charter::TAX_BPS).unwrap_or(0);
     let tax_raw = i64::try_from((amt * tax_bps) / 10_000).map_err(|_| {
-        DomainError::new(DomainErrorCode::AmountOutOfRange, "Tax exceeds safe integer range")
+        DomainError::new(
+            DomainErrorCode::AmountOutOfRange,
+            "Tax exceeds safe integer range",
+        )
     })?;
     let tax = Din::new(tax_raw)?;
 
@@ -234,7 +241,11 @@ mod tests {
     fn splits_settlements_so_seller_plus_tax_equals_amount_always() {
         for n in 0..=250 {
             let split = split_seller_tax(d(n)).unwrap();
-            assert_eq!(split.seller.as_i64() + split.tax.as_i64(), n, "split broke at {n}");
+            assert_eq!(
+                split.seller.as_i64() + split.tax.as_i64(),
+                n,
+                "split broke at {n}"
+            );
             assert!(split.seller >= Din::ZERO);
             assert!(split.tax >= Din::ZERO);
         }
@@ -272,8 +283,12 @@ mod tests {
     #[test]
     fn splits_three_way_affiliate_with_exact_conservation() {
         // Round number with default 10% affiliate + 10% tax → 80% seller
-        let (seller, tax, aff) = split_seller_tax_affiliate(d(1_000), DEFAULT_AFFILIATE_BPS).unwrap();
-        assert_eq!((seller.as_i64(), tax.as_i64(), aff.as_i64()), (800, 100, 100));
+        let (seller, tax, aff) =
+            split_seller_tax_affiliate(d(1_000), DEFAULT_AFFILIATE_BPS).unwrap();
+        assert_eq!(
+            (seller.as_i64(), tax.as_i64(), aff.as_i64()),
+            (800, 100, 100)
+        );
 
         // Prime 101 at 10% → tax 10, affiliate 10, seller 81 (remainder favors the seller)
         let (seller, tax, aff) = split_seller_tax_affiliate(d(101), DEFAULT_AFFILIATE_BPS).unwrap();
@@ -282,7 +297,10 @@ mod tests {
 
         // Odd 999 at the 50% cap → tax 99, affiliate 499, seller 401
         let (seller, tax, aff) = split_seller_tax_affiliate(d(999), MAX_AFFILIATE_BPS).unwrap();
-        assert_eq!((seller.as_i64(), tax.as_i64(), aff.as_i64()), (401, 99, 499));
+        assert_eq!(
+            (seller.as_i64(), tax.as_i64(), aff.as_i64()),
+            (401, 99, 499)
+        );
         assert_eq!(seller.as_i64() + tax.as_i64() + aff.as_i64(), 999);
 
         // Full 0..=250 range across different rates

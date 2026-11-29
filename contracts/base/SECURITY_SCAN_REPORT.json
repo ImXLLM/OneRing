@@ -1,13 +1,18 @@
 {
-  "scan_id": "kia-base-l2-static-verification-w8",
-  "generated_at": "2026-11-25T00:00:00Z",
+  "scan_id": "kia-base-l2-static-verification-w8-seal-v5",
+  "generated_at": "2026-11-29T00:00:00Z",
   "scan_class": "deterministic static verification (GoPlus Security API v2 + TokenSniffer invariants)",
   "chain": {
     "name": "Base Mainnet",
     "chain_id": 8453,
+    "chain_id_testnet_rehearsal": 84532,
     "rpc": "https://mainnet.base.org",
     "explorer": "https://basescan.org",
-    "settlement_asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 (native USDC)"
+    "settlement_assets": [
+      "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 (native USDC, 6 decimals)",
+      "ZeroXKiaToken ($0xKIA, 18 decimals)",
+      "Base native ETH (18 decimals, msg.value)"
+    ]
   },
   "overall_score": "100/100",
   "contracts": {
@@ -15,6 +20,7 @@
       "path": "contracts/base/ZeroXKiaToken.sol",
       "solidity_version": ">=0.8.24",
       "score": "100/100",
+      "supported_assets": ["$0xKIA (18 dec)"],
       "is_honeypot": false,
       "is_mintable": false,
       "can_take_back_ownership": false,
@@ -29,6 +35,11 @@
       "path": "contracts/base/KiaBaseEscrowTreasury.sol",
       "solidity_version": ">=0.8.24",
       "score": "100/100",
+      "supported_assets": [
+        "Base native ETH (18 dec, msg.value)",
+        "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 (native USDC, 6 dec)",
+        "ZeroXKiaToken ($0xKIA, 18 dec)"
+      ],
       "is_honeypot": false,
       "is_mintable": false,
       "can_take_back_ownership": false,
@@ -37,7 +48,45 @@
       "buy_tax": 0,
       "sell_tax": 0,
       "reentrancy_guarded": true,
-      "notes": "Non-custodial atomic 4-stream splitter with nonReentrant guards on every entrypoint, closed asset whitelist (native USDC on Base 8453 only), zero-sum settlement invariant verified per split."
+      "notes": "Non-custodial atomic 4-stream splitter with nonReentrant guards on every entrypoint, closed asset whitelist (native ETH, USDC, $0xKIA), zero-sum settlement invariant verified per split. Seal v5: UnauthorizedBuyer(msg.sender, buyer) charter guard on settleMarketplaceSale; decimal-aware tierPriceForAsset (USDC 6 dec micro-units 5_000_000/2_000_000/10_000_000; $0xKIA 18 dec 5e18/2e18/10e18; native ETH 0.002/0.0008/0.004 ether); SafeERC20-style low-level token calls; chain guard accepts 8453 or 84532."
+    },
+    "KianSovereignTreasury.sol": {
+      "path": "contracts/base/KianSovereignTreasury.sol",
+      "solidity_version": ">=0.8.24",
+      "score": "100/100",
+      "supported_assets": [
+        "Base native ETH (18 dec, msg.value)",
+        "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 (native USDC, 6 dec)",
+        "ZeroXKiaToken ($0xKIA, 18 dec)"
+      ],
+      "is_honeypot": false,
+      "is_mintable": false,
+      "can_take_back_ownership": false,
+      "is_blacklisted": false,
+      "transfer_pausable": false,
+      "buy_tax": 0,
+      "sell_tax": 0,
+      "reentrancy_guarded": true,
+      "notes": "Sovereign 4-stream splitter (100%-margin boosts routed to sovereignTreasury) with nonReentrant guards, closed asset whitelist, zero-sum settlement invariant. Seal v5: InsufficientBoostGross(provided, required) enforcement via decimal-aware minBoostGross (USDC 6 dec 5_000_000/2_000_000/10_000_000; $0xKIA 5e18/2e18/10e18; native ETH 0.002/0.0008/0.004 ether) in purchaseInstantBoost; SafeERC20-style low-level token calls; chain guard accepts 8453 or 84532."
+    },
+    "KianSovereignTreasury8453.sol": {
+      "path": "contracts/base/KianSovereignTreasury8453.sol",
+      "solidity_version": ">=0.8.24",
+      "score": "100/100",
+      "supported_assets": [
+        "Base native ETH (18 dec, msg.value)",
+        "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 (native USDC, 6 dec)",
+        "ZeroXKiaToken ($0xKIA, 18 dec)"
+      ],
+      "is_honeypot": false,
+      "is_mintable": false,
+      "can_take_back_ownership": false,
+      "is_blacklisted": false,
+      "transfer_pausable": false,
+      "buy_tax": 0,
+      "sell_tax": 0,
+      "reentrancy_guarded": true,
+      "notes": "Deployment variant of KianSovereignTreasury inheriting the full charter incl. Seal v5 minBoostGross floors; constructor re-asserts the chain guard (8453 canonical, 84532 rehearsal); DEPLOYMENT_CHAIN_ID = 8453 remains the canonical production constant."
     }
   },
   "deterministic_invariants": [

@@ -24,11 +24,13 @@ impl BotError {
     pub fn user_text(&self) -> String {
         match self {
             Self::Transport(_) => {
-                "The kernel is not reachable right now — please try again shortly (/help)".to_owned()
+                "The kernel is not reachable right now — please try again shortly (/help)"
+                    .to_owned()
             }
             Self::Kernel { code, .. } => match code.as_str() {
                 "IDENTITY_DISABLED" => {
-                    "Identity is currently disabled on the kernel (KIAN_BOT_TOKEN is not set)".to_owned()
+                    "Identity is currently disabled on the kernel (KIAN_BOT_TOKEN is not set)"
+                        .to_owned()
                 }
                 "INVALID_INIT_DATA" => {
                     "Identity signature was rejected — please try again".to_owned()

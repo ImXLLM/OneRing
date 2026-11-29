@@ -39,11 +39,11 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use kian_domain::mairon_rea_and_reviews::{
-    evaluate_user_product_with_mairon, MaironProductVerdict, MaironReaPillarScores,
+    MaironProductVerdict, MaironReaPillarScores, evaluate_user_product_with_mairon,
 };
 
 use crate::approvals::deterministic_subagent_thread_id;
-use crate::discipline_gates::{audit_frontend_slop, SYSTEM_PROMPT_DYNAMIC_BOUNDARY};
+use crate::discipline_gates::{SYSTEM_PROMPT_DYNAMIC_BOUNDARY, audit_frontend_slop};
 
 // ── Mairon overclock DNA — locked in the domain, re-exported here ──────────
 pub use kian_domain::mairon_rea_and_reviews::{
@@ -123,11 +123,21 @@ impl AlphaSlotKind {
     /// Persian label — shown to the user in the Alpha discovery reply.
     pub fn fa_label(self) -> &'static str {
         match self {
-            Self::CoreObjective => "\u{647}\u{62f}\u{641}\u{650} \u{647}\u{633}\u{62a}\u{647} \u{648} \u{647}\u{648}\u{6cc}\u{62a} \u{645}\u{62d}\u{635}\u{648}\u{644}",
-            Self::TargetAudienceAndUx => "\u{645}\u{62e}\u{627}\u{637}\u{628} \u{647}\u{62f}\u{641} \u{648} \u{62d}\u{633} UX \u{62f}\u{631} \u{6f3}\u{6f9}\u{6f0} \u{67e}\u{6cc}\u{6a9}\u{633}\u{644}",
-            Self::InteractiveFeatures => "\u{642}\u{627}\u{628}\u{644}\u{6cc}\u{62a}‌\u{647}\u{627}\u{6cc} \u{62a}\u{639}\u{627}\u{645}\u{644}\u{6cc} \u{641}\u{631}\u{6cc}\u{645}\u{650} \u{627}\u{648}\u{644}",
-            Self::DataAndZeroAuthApis => "\u{62f}\u{627}\u{62f}\u{647} \u{648} API\u{647}\u{627}\u{6cc} \u{628}\u{62f}\u{648}\u{646} \u{627}\u{62d}\u{631}\u{627}\u{632}",
-            Self::MonetizationAndViralLoop => "\u{62f}\u{631}\u{622}\u{645}\u{62f}\u{632}\u{627}\u{6cc}\u{6cc} \u{648} \u{62d}\u{644}\u{642}\u{647}\u{654} \u{648}\u{627}\u{6cc}\u{631}\u{627}\u{644}",
+            Self::CoreObjective => {
+                "\u{647}\u{62f}\u{641}\u{650} \u{647}\u{633}\u{62a}\u{647} \u{648} \u{647}\u{648}\u{6cc}\u{62a} \u{645}\u{62d}\u{635}\u{648}\u{644}"
+            }
+            Self::TargetAudienceAndUx => {
+                "\u{645}\u{62e}\u{627}\u{637}\u{628} \u{647}\u{62f}\u{641} \u{648} \u{62d}\u{633} UX \u{62f}\u{631} \u{6f3}\u{6f9}\u{6f0} \u{67e}\u{6cc}\u{6a9}\u{633}\u{644}"
+            }
+            Self::InteractiveFeatures => {
+                "\u{642}\u{627}\u{628}\u{644}\u{6cc}\u{62a}‌\u{647}\u{627}\u{6cc} \u{62a}\u{639}\u{627}\u{645}\u{644}\u{6cc} \u{641}\u{631}\u{6cc}\u{645}\u{650} \u{627}\u{648}\u{644}"
+            }
+            Self::DataAndZeroAuthApis => {
+                "\u{62f}\u{627}\u{62f}\u{647} \u{648} API\u{647}\u{627}\u{6cc} \u{628}\u{62f}\u{648}\u{646} \u{627}\u{62d}\u{631}\u{627}\u{632}"
+            }
+            Self::MonetizationAndViralLoop => {
+                "\u{62f}\u{631}\u{622}\u{645}\u{62f}\u{632}\u{627}\u{6cc}\u{6cc} \u{648} \u{62d}\u{644}\u{642}\u{647}\u{654} \u{648}\u{627}\u{6cc}\u{631}\u{627}\u{644}"
+            }
         }
     }
 }
@@ -194,24 +204,87 @@ impl AlphaDiscoverySlots {
 
 /// Slot-extraction keywords — bilingual; matching on the lowercased text.
 const SLOT_KEYWORDS_CORE: &[&str] = &[
-    "\u{647}\u{62f}\u{641}", "\u{645}\u{633}\u{626}\u{644}\u{647}", "\u{645}\u{62d}\u{635}\u{648}\u{644}", "\u{628}\u{633}\u{627}\u{632}", "\u{627}\u{6cc}\u{62f}\u{647}", "\u{67e}\u{644}\u{62a}\u{641}\u{631}\u{645}", "\u{627}\u{628}\u{632}\u{627}\u{631}", "problem", "product", "build",
-    "idea", "platform", "tool", "goal",
+    "\u{647}\u{62f}\u{641}",
+    "\u{645}\u{633}\u{626}\u{644}\u{647}",
+    "\u{645}\u{62d}\u{635}\u{648}\u{644}",
+    "\u{628}\u{633}\u{627}\u{632}",
+    "\u{627}\u{6cc}\u{62f}\u{647}",
+    "\u{67e}\u{644}\u{62a}\u{641}\u{631}\u{645}",
+    "\u{627}\u{628}\u{632}\u{627}\u{631}",
+    "problem",
+    "product",
+    "build",
+    "idea",
+    "platform",
+    "tool",
+    "goal",
 ];
 const SLOT_KEYWORDS_AUDIENCE: &[&str] = &[
-    "\u{645}\u{62e}\u{627}\u{637}\u{628}", "\u{6a9}\u{627}\u{631}\u{628}\u{631}", "\u{645}\u{648}\u{628}\u{627}\u{6cc}\u{644}", "\u{6f3}\u{6f9}\u{6f0}", "390", "\u{631}\u{627}\u{633}\u{62a}‌\u{628}\u{647}‌\u{686}\u{67e}", "rtl", "ltr", "audience", "user",
-    "mobile", "persona", "ui", "ux", "design",
+    "\u{645}\u{62e}\u{627}\u{637}\u{628}",
+    "\u{6a9}\u{627}\u{631}\u{628}\u{631}",
+    "\u{645}\u{648}\u{628}\u{627}\u{6cc}\u{644}",
+    "\u{6f3}\u{6f9}\u{6f0}",
+    "390",
+    "\u{631}\u{627}\u{633}\u{62a}‌\u{628}\u{647}‌\u{686}\u{67e}",
+    "rtl",
+    "ltr",
+    "audience",
+    "user",
+    "mobile",
+    "persona",
+    "ui",
+    "ux",
+    "design",
 ];
 const SLOT_KEYWORDS_FEATURES: &[&str] = &[
-    "\u{62a}\u{639}\u{627}\u{645}\u{644}\u{6cc}", "\u{648}\u{6cc}\u{698}\u{6af}\u{6cc}", "\u{642}\u{627}\u{628}\u{644}\u{6cc}\u{62a}", "\u{62c}\u{631}\u{6cc}\u{627}\u{646}", "\u{62f}\u{6a9}\u{645}\u{647}", "\u{641}\u{631}\u{645}", "\u{6a9}\u{644}\u{6cc}\u{6a9}", "feature", "interactive",
-    "workflow", "button", "form", "click", "drag",
+    "\u{62a}\u{639}\u{627}\u{645}\u{644}\u{6cc}",
+    "\u{648}\u{6cc}\u{698}\u{6af}\u{6cc}",
+    "\u{642}\u{627}\u{628}\u{644}\u{6cc}\u{62a}",
+    "\u{62c}\u{631}\u{6cc}\u{627}\u{646}",
+    "\u{62f}\u{6a9}\u{645}\u{647}",
+    "\u{641}\u{631}\u{645}",
+    "\u{6a9}\u{644}\u{6cc}\u{6a9}",
+    "feature",
+    "interactive",
+    "workflow",
+    "button",
+    "form",
+    "click",
+    "drag",
 ];
 const SLOT_KEYWORDS_DATA: &[&str] = &[
-    "\u{62f}\u{627}\u{62f}\u{647}", "\u{630}\u{62e}\u{6cc}\u{631}\u{647}", "\u{67e}\u{627}\u{6cc}\u{6af}\u{627}\u{647}", "\u{628}\u{62f}\u{648}\u{646} \u{644}\u{627}\u{6af}\u{6cc}\u{646}", "\u{628}\u{62f}\u{648}\u{646}‌\u{644}\u{627}\u{6af}\u{6cc}\u{646}", "api", "data", "storage", "database",
-    "zero-auth", "localstorage", "bind", "persist",
+    "\u{62f}\u{627}\u{62f}\u{647}",
+    "\u{630}\u{62e}\u{6cc}\u{631}\u{647}",
+    "\u{67e}\u{627}\u{6cc}\u{6af}\u{627}\u{647}",
+    "\u{628}\u{62f}\u{648}\u{646} \u{644}\u{627}\u{6af}\u{6cc}\u{646}",
+    "\u{628}\u{62f}\u{648}\u{646}‌\u{644}\u{627}\u{6af}\u{6cc}\u{646}",
+    "api",
+    "data",
+    "storage",
+    "database",
+    "zero-auth",
+    "localstorage",
+    "bind",
+    "persist",
 ];
 const SLOT_KEYWORDS_MONETIZATION: &[&str] = &[
-    "\u{62f}\u{631}\u{622}\u{645}\u{62f}", "\u{642}\u{6cc}\u{645}\u{62a}", "\u{641}\u{631}\u{648}\u{634}", "\u{633}\u{62a}\u{627}\u{631}\u{647}", "\u{627}\u{633}\u{62a}\u{627}\u{631}", "\u{6a9}\u{645}\u{6cc}\u{633}\u{6cc}\u{648}\u{646}", "\u{627}\u{634}\u{62a}\u{631}\u{627}\u{6a9}", "\u{67e}\u{648}\u{631}\u{633}\u{627}\u{646}\u{62a}", "price",
-    "monetize", "stars", "xtr", "kian", "affiliate", "viral", "revenue", "pricing",
+    "\u{62f}\u{631}\u{622}\u{645}\u{62f}",
+    "\u{642}\u{6cc}\u{645}\u{62a}",
+    "\u{641}\u{631}\u{648}\u{634}",
+    "\u{633}\u{62a}\u{627}\u{631}\u{647}",
+    "\u{627}\u{633}\u{62a}\u{627}\u{631}",
+    "\u{6a9}\u{645}\u{6cc}\u{633}\u{6cc}\u{648}\u{646}",
+    "\u{627}\u{634}\u{62a}\u{631}\u{627}\u{6a9}",
+    "\u{67e}\u{648}\u{631}\u{633}\u{627}\u{646}\u{62a}",
+    "price",
+    "monetize",
+    "stars",
+    "xtr",
+    "kian",
+    "affiliate",
+    "viral",
+    "revenue",
+    "pricing",
 ];
 
 /// Compress the slot text — repeated spaces are collapsed and the character cap applied.
@@ -273,7 +346,10 @@ impl AlphaIgnitionPersona {
             (AlphaSlotKind::TargetAudienceAndUx, SLOT_KEYWORDS_AUDIENCE),
             (AlphaSlotKind::InteractiveFeatures, SLOT_KEYWORDS_FEATURES),
             (AlphaSlotKind::DataAndZeroAuthApis, SLOT_KEYWORDS_DATA),
-            (AlphaSlotKind::MonetizationAndViralLoop, SLOT_KEYWORDS_MONETIZATION),
+            (
+                AlphaSlotKind::MonetizationAndViralLoop,
+                SLOT_KEYWORDS_MONETIZATION,
+            ),
         ]
     }
 
@@ -287,7 +363,10 @@ impl AlphaIgnitionPersona {
             (AlphaSlotKind::TargetAudienceAndUx, SLOT_KEYWORDS_AUDIENCE),
             (AlphaSlotKind::InteractiveFeatures, SLOT_KEYWORDS_FEATURES),
             (AlphaSlotKind::DataAndZeroAuthApis, SLOT_KEYWORDS_DATA),
-            (AlphaSlotKind::MonetizationAndViralLoop, SLOT_KEYWORDS_MONETIZATION),
+            (
+                AlphaSlotKind::MonetizationAndViralLoop,
+                SLOT_KEYWORDS_MONETIZATION,
+            ),
         ] {
             if !slots.is_filled(kind) && keywords.iter().any(|k| hay.contains(k)) {
                 slots.fill(kind, spark.clone());
@@ -308,7 +387,11 @@ impl AlphaIgnitionPersona {
                 project = master.project_name,
                 modules = blueprint.modules.len(),
             );
-            AlphaIntakeOutcome::LockedForCommandCenter { alpha_handoff_fa, master_prompt: master, blueprint }
+            AlphaIntakeOutcome::LockedForCommandCenter {
+                alpha_handoff_fa,
+                master_prompt: master,
+                blueprint,
+            }
         } else {
             let missing_fa = missing
                 .iter()
@@ -327,11 +410,17 @@ impl AlphaIgnitionPersona {
                 missing_block = if missing.is_empty() {
                     String::new()
                 } else {
-                    format!(" \u{647}\u{646}\u{648}\u{632} \u{62e}\u{627}\u{645} \u{627}\u{633}\u{62a}: {missing_fa}.")
+                    format!(
+                        " \u{647}\u{646}\u{648}\u{632} \u{62e}\u{627}\u{645} \u{627}\u{633}\u{62a}: {missing_fa}."
+                    )
                 },
                 threshold = ALPHA_READINESS_LOCK_THRESHOLD,
             );
-            AlphaIntakeOutcome::NeedsMoreDiscovery { alpha_reply_fa, missing_slots: missing, readiness_pct: readiness }
+            AlphaIntakeOutcome::NeedsMoreDiscovery {
+                alpha_reply_fa,
+                missing_slots: missing,
+                readiness_pct: readiness,
+            }
         }
     }
 }
@@ -364,11 +453,7 @@ impl MasterPromptSpec {
     ///
     /// A raw slot at lock time is recorded in the functional spec with the honest placeholder
     /// "raw at lock time" — the command center proceeds with Mairon's defaults.
-    pub fn compile(
-        slots: &AlphaDiscoverySlots,
-        session_id: &str,
-        citizen_id: &str,
-    ) -> Self {
+    pub fn compile(slots: &AlphaDiscoverySlots, session_id: &str, citizen_id: &str) -> Self {
         let project_name = derive_project_name(slots);
         let slot_line = |label: &str, value: Option<&String>| {
             value.map_or_else(
@@ -456,7 +541,11 @@ fn derive_project_slug(slots: &AlphaDiscoverySlots) -> String {
         .filter(|c| c.is_ascii_alphanumeric() || *c == ' ' || *c == '-')
         .map(|c| if c == ' ' { '-' } else { c })
         .collect();
-    let squeezed = slug.split('-').filter(|s| !s.is_empty()).collect::<Vec<_>>().join("-");
+    let squeezed = slug
+        .split('-')
+        .filter(|s| !s.is_empty())
+        .collect::<Vec<_>>()
+        .join("-");
     if squeezed.is_empty() {
         "kia-product".to_owned()
     } else {
@@ -543,7 +632,11 @@ impl ProjectBlueprint {
                 specialty: SubAgentSpecialty::MonetizationAndViralLoop,
             });
         }
-        Self { project_name: project_name.to_owned(), project_slug, modules }
+        Self {
+            project_name: project_name.to_owned(),
+            project_slug,
+            modules,
+        }
     }
 }
 
@@ -686,7 +779,10 @@ impl SubagentStallWatchdog {
 
     /// The Trinity sovereign hook with locked `450s/1200s` boundaries.
     pub fn sovereign() -> Self {
-        Self { soft_stall_secs: Self::SOFT_STALL_SECS, hard_timeout_secs: Self::HARD_TIMEOUT_SECS }
+        Self {
+            soft_stall_secs: Self::SOFT_STALL_SECS,
+            hard_timeout_secs: Self::HARD_TIMEOUT_SECS,
+        }
     }
 
     /// The verdict at `elapsed_secs` since the run started.
@@ -739,7 +835,13 @@ fn derive_alleles(session_seed: u64, subagent_index: u32) -> SubAgentAlleles {
     let ux_craft = 0.50 + 0.45 * splitmix_unit(&mut st);
     let edge_case_paranoia = 0.60 + 0.35 * splitmix_unit(&mut st);
     let execution_velocity = 0.45 + 0.50 * splitmix_unit(&mut st);
-    SubAgentAlleles { surgical_density, ux_craft, edge_case_paranoia, execution_velocity, allele_seed: st }
+    SubAgentAlleles {
+        surgical_density,
+        ux_craft,
+        edge_case_paranoia,
+        execution_velocity,
+        allele_seed: st,
+    }
 }
 
 /// Layer 1 — the immutable core of sovereign rules; cache-pinned across all subagents.
@@ -798,8 +900,14 @@ pub struct SanitizerReport {
 
 /// Placeholder-secret patterns — every hit breaks the sanitizer gate.
 const SECRET_PATTERNS: &[&str] = &[
-    "sk-", "akia", "begin private key", "begin rsa private key", "ghp_", "api_key=\"",
-    "password=\"", "token=\"",
+    "sk-",
+    "akia",
+    "begin private key",
+    "begin rsa private key",
+    "ghp_",
+    "api_key=\"",
+    "password=\"",
+    "token=\"",
 ];
 
 /// Unfinished-marker patterns.
@@ -820,11 +928,16 @@ pub fn run_sanitizer_gate(text: &str) -> SanitizerReport {
     let placeholder_secrets = count_pattern_occurrences(&lower, SECRET_PATTERNS);
     let unsafe_markers = count_pattern_occurrences(&lower, UNSAFE_PATTERNS);
     let lorem_markers = lower.matches("lorem ipsum").count();
-    let passed = todo_markers == 0
-        && placeholder_secrets == 0
-        && unsafe_markers == 0
-        && lorem_markers == 0;
-    SanitizerReport { todo_markers, placeholder_secrets, unsafe_markers, lorem_markers, slop_tells: Vec::new(), passed }
+    let passed =
+        todo_markers == 0 && placeholder_secrets == 0 && unsafe_markers == 0 && lorem_markers == 0;
+    SanitizerReport {
+        todo_markers,
+        placeholder_secrets,
+        unsafe_markers,
+        lorem_markers,
+        slop_tells: Vec::new(),
+        passed,
+    }
 }
 
 /// Run the artifact sanitizer gate — structural counters + full slop audit.
@@ -900,7 +1013,10 @@ pub struct OpenBotSubAgentSpawner {
 impl OpenBotSubAgentSpawner {
     /// Build the factory on one session.
     pub fn new(session_id: &str, session_seed: u64) -> Self {
-        Self { session_id: session_id.to_owned(), session_seed }
+        Self {
+            session_id: session_id.to_owned(),
+            session_seed,
+        }
     }
 
     /// The default empirical probes per expertise — f08.
@@ -926,9 +1042,9 @@ impl OpenBotSubAgentSpawner {
                 "assert(pricing renders in KIAN/Stars (XTR))".to_owned(),
                 "assert(affiliate hook attaches referrer at 1000 bps default)".to_owned(),
             ],
-            SubAgentSpecialty::Custom(_) => vec![
-                "assert(custom module contract satisfied and probes green)".to_owned(),
-            ],
+            SubAgentSpecialty::Custom(_) => {
+                vec!["assert(custom module contract satisfied and probes green)".to_owned()]
+            }
         }
     }
 
@@ -1107,7 +1223,12 @@ impl OpenBotSubAgentSpawner {
             .iter()
             .enumerate()
             .map(|(i, module)| {
-                self.spawn(u32::try_from(i).unwrap_or(u32::MAX), module, master, blueprint)
+                self.spawn(
+                    u32::try_from(i).unwrap_or(u32::MAX),
+                    module,
+                    master,
+                    blueprint,
+                )
             })
             .collect()
     }
@@ -1285,8 +1406,10 @@ fn first_number_in(text: &str) -> Option<u64> {
     for ch in text.chars() {
         let digit = match ch {
             '0'..='9' => ch,
-            '\u{6f0}'..='\u{6f9}' => char::from_u32(u32::from('0') + (u32::from(ch) - u32::from('\u{6f0}')))
-                .unwrap_or('0'),
+            '\u{6f0}'..='\u{6f9}' => {
+                char::from_u32(u32::from('0') + (u32::from(ch) - u32::from('\u{6f0}')))
+                    .unwrap_or('0')
+            }
             _ => {
                 if !buf.is_empty() {
                     break;
@@ -1349,7 +1472,8 @@ impl CommandCenterOrchestrator {
         master: &MasterPromptSpec,
         blueprint: &ProjectBlueprint,
     ) -> Vec<SpawnedSubAgent> {
-        OpenBotSubAgentSpawner::new(&self.session_id, self.session_seed).spawn_fleet(master, blueprint)
+        OpenBotSubAgentSpawner::new(&self.session_id, self.session_seed)
+            .spawn_fleet(master, blueprint)
     }
 
     /// Assemble the single-page artifact from each subagent's deterministic share.
@@ -1375,14 +1499,22 @@ impl CommandCenterOrchestrator {
             .lines()
             .find(|l| l.starts_with("- \u{647}\u{62f}\u{641}\u{650} \u{647}\u{633}\u{62a}\u{647}"))
             .map_or(String::new(), |l| {
-                l.trim_start_matches("- \u{647}\u{62f}\u{641}\u{650} \u{647}\u{633}\u{62a}\u{647}: ").chars().take(140).collect()
+                l.trim_start_matches(
+                    "- \u{647}\u{62f}\u{641}\u{650} \u{647}\u{633}\u{62a}\u{647}: ",
+                )
+                .chars()
+                .take(140)
+                .collect()
             });
         let audience = master
             .functional_spec
             .lines()
             .find(|l| l.starts_with("- \u{645}\u{62e}\u{627}\u{637}\u{628} \u{648} UX"))
             .map_or(String::new(), |l| {
-                l.trim_start_matches("- \u{645}\u{62e}\u{627}\u{637}\u{628} \u{648} UX: ").chars().take(80).collect()
+                l.trim_start_matches("- \u{645}\u{62e}\u{627}\u{637}\u{628} \u{648} UX: ")
+                    .chars()
+                    .take(80)
+                    .collect()
             });
         let features = master
             .functional_spec
@@ -1412,7 +1544,8 @@ impl CommandCenterOrchestrator {
                 "src/js/api-bindings.js" => scripts.push_str(API_BINDINGS_JS_TEMPLATE),
                 "src/js/monetization.js" => {
                     scripts.push_str(
-                        &MONETIZATION_JS_TEMPLATE.replace("__KIA_PRICE__", &price_stars.to_string()),
+                        &MONETIZATION_JS_TEMPLATE
+                            .replace("__KIA_PRICE__", &price_stars.to_string()),
                     );
                 }
                 "src/js/verification-probes.js" => scripts.push_str(SELF_CHECK_TEMPLATE),
@@ -1431,11 +1564,15 @@ impl CommandCenterOrchestrator {
         let ux_polish = if repair_pass >= 1 && ux_directive {
             UX_POLISH_TEMPLATE
                 .replace("__KIA_PASS__", &repair_pass.to_string())
-                .replace("__KIA_POLISH_ATTR__", &format!("{UX_POLISH_MARKER}-{repair_pass}\""))
+                .replace(
+                    "__KIA_POLISH_ATTR__",
+                    &format!("{UX_POLISH_MARKER}-{repair_pass}\""),
+                )
         } else {
             String::new()
         };
-        let probe_count = usize::from(repair_pass >= 1 && ver_directive) * (2 * blueprint.modules.len() + 4);
+        let probe_count =
+            usize::from(repair_pass >= 1 && ver_directive) * (2 * blueprint.modules.len() + 4);
         let probes = if probe_count > 0 {
             let mut spans = String::new();
             for k in 1..=probe_count {
@@ -1457,7 +1594,10 @@ impl CommandCenterOrchestrator {
         };
         let html = ARTIFACT_SHELL
             .replace("__KIA_TITLE__", &html_escape(&master.project_name))
-            .replace("__KIA_SEED_CSS__", &seed_of("src/styles/main.css").to_string())
+            .replace(
+                "__KIA_SEED_CSS__",
+                &seed_of("src/styles/main.css").to_string(),
+            )
             .replace("__KIA_SLUG__", &blueprint.project_slug)
             .replace("__KIA_UX_POLISH__", &ux_polish)
             .replace("__KIA_HERO__", &hero)
@@ -1470,7 +1610,12 @@ impl CommandCenterOrchestrator {
             .filter(|m| html.contains(&format!("data-module=\"{}\"", m.path)))
             .map(|m| m.path.clone())
             .collect();
-        AssembledArtifact { html, integrated_modules, probe_count, repair_pass }
+        AssembledArtifact {
+            html,
+            integrated_modules,
+            probe_count,
+            repair_pass,
+        }
     }
 }
 
@@ -1546,10 +1691,7 @@ pub struct MaironStrategicAdvisory {
 
 impl MaironStrategicAdvisory {
     /// Full advisory for one Trinity forging (project structure + master prompt).
-    pub fn for_blueprint(
-        blueprint: &ProjectBlueprint,
-        master: &MasterPromptSpec,
-    ) -> Self {
+    pub fn for_blueprint(blueprint: &ProjectBlueprint, master: &MasterPromptSpec) -> Self {
         let price = master.price_stars_hint;
         let low = price * 7 / 10;
         let high = price * 8 / 5;
@@ -1655,7 +1797,9 @@ pub struct MaironSovereignJudge {
 impl MaironSovereignJudge {
     /// Judge on one product ID.
     pub fn new(product_id: &str) -> Self {
-        Self { product_id: product_id.to_owned() }
+        Self {
+            product_id: product_id.to_owned(),
+        }
     }
 
     /// Extract red lines from the sanitizer report — a red line is never traded for score.
@@ -1710,14 +1854,18 @@ impl MaironSovereignJudge {
         let vazir = usize::from(html.contains("Vazirmatn"));
         let polish = usize::from(html.contains(UX_POLISH_MARKER));
         let ux_and_anti_slop = clamp25(
-            (UX_BASE
-                + UX_MARKER_BONUS * (rtl + px390 + vazir + polish))
-            .saturating_sub(UX_SLOP_PENALTY * report.slop_tells.len())
-            .saturating_sub(UX_LOREM_PENALTY * report.lorem_markers),
+            (UX_BASE + UX_MARKER_BONUS * (rtl + px390 + vazir + polish))
+                .saturating_sub(UX_SLOP_PENALTY * report.slop_tells.len())
+                .saturating_sub(UX_LOREM_PENALTY * report.lorem_markers),
         );
         let verification_proof =
             clamp25(VERIFICATION_BASE + VERIFICATION_PER_PROBE * artifact.probe_count);
-        MaironReaPillarScores { architecture, security_hardening, ux_and_anti_slop, verification_proof }
+        MaironReaPillarScores {
+            architecture,
+            security_hardening,
+            ux_and_anti_slop,
+            verification_proof,
+        }
     }
 
     /// Deterministic adjudication of the assembled artifact — domain verdict + `IQ=150/EQ=145` advisory.
@@ -1730,8 +1878,7 @@ impl MaironSovereignJudge {
         let report = run_artifact_sanitizer(&artifact.html);
         let pillars = Self::derive_pillars(artifact, blueprint, &report);
         let hard_failures = Self::derive_hard_failures(&report);
-        let verdict =
-            evaluate_user_product_with_mairon(&self.product_id, pillars, hard_failures);
+        let verdict = evaluate_user_product_with_mairon(&self.product_id, pillars, hard_failures);
         let mut advisory = MaironStrategicAdvisory::for_blueprint(blueprint, master);
         advisory.repair_directives = self.repair_directives(&verdict, 1);
         MaironSovereignVerdict { verdict, advisory }
@@ -1823,16 +1970,19 @@ impl MaironSovereignJudge {
                 .saturating_sub(UX_LOREM_PENALTY * report.lorem_markers),
         );
         let probes = preview_html.matches("data-probe=").count();
-        let verification_proof = clamp25(
-            8 + 2 * scripts + 3 * probes + UX_MARKER_BONUS * (aria + viewport),
-        );
+        let verification_proof =
+            clamp25(8 + 2 * scripts + 3 * probes + UX_MARKER_BONUS * (aria + viewport));
         let hard_failures = Self::derive_hard_failures(&report);
-        evaluate_user_product_with_mairon(product_id, MaironReaPillarScores {
-            architecture,
-            security_hardening,
-            ux_and_anti_slop,
-            verification_proof,
-        }, hard_failures)
+        evaluate_user_product_with_mairon(
+            product_id,
+            MaironReaPillarScores {
+                architecture,
+                security_hardening,
+                ux_and_anti_slop,
+                verification_proof,
+            },
+            hard_failures,
+        )
     }
 }
 
@@ -1962,49 +2112,92 @@ mod tests {
     #[test]
     fn slot_extraction_is_deterministic_and_never_overwrites() {
         let out = intake(FOUR_SLOT_MESSAGE, AlphaDiscoverySlots::default());
-        let AlphaIntakeOutcome::LockedForCommandCenter { master_prompt, blueprint, .. } = out else {
+        let AlphaIntakeOutcome::LockedForCommandCenter {
+            master_prompt,
+            blueprint,
+            ..
+        } = out
+        else {
             panic!("four slots = 80% readiness must lock");
         };
-        assert!(master_prompt.functional_spec.contains("\u{633}\u{627}\u{632}\u{646}\u{62f}\u{647}\u{654} \u{627}\u{628}\u{632}\u{627}\u{631}"));
-        assert!(blueprint.modules.iter().any(|m| m.path == "src/js/api-bindings.js"));
-        assert!(!blueprint.modules.iter().any(|m| m.path == "src/js/monetization.js"));
+        assert!(master_prompt.functional_spec.contains(
+            "\u{633}\u{627}\u{632}\u{646}\u{62f}\u{647}\u{654} \u{627}\u{628}\u{632}\u{627}\u{631}"
+        ));
+        assert!(
+            blueprint
+                .modules
+                .iter()
+                .any(|m| m.path == "src/js/api-bindings.js")
+        );
+        assert!(
+            !blueprint
+                .modules
+                .iter()
+                .any(|m| m.path == "src/js/monetization.js")
+        );
         // overwrite is forbidden — the first value always wins
         let mut slots = full_slots();
         slots.fill(AlphaSlotKind::CoreObjective, "\u{646}\u{628}\u{627}\u{6cc}\u{62f} \u{62c}\u{627}\u{6cc}\u{6af}\u{632}\u{6cc}\u{646} \u{634}\u{648}\u{62f}".to_owned());
-        assert!(slots.core_objective.unwrap().contains("\u{641}\u{631}\u{648}\u{634}\u{6af}\u{627}\u{647} \u{627}\u{628}\u{632}\u{627}\u{631}"));
+        assert!(slots.core_objective.unwrap().contains(
+            "\u{641}\u{631}\u{648}\u{634}\u{6af}\u{627}\u{647} \u{627}\u{628}\u{632}\u{627}\u{631}"
+        ));
     }
 
     /// Incomplete readiness → NeedsMoreDiscovery with the raw list in deterministic order.
     #[test]
     fn alpha_needs_more_discovery_lists_missing_slots_in_order() {
-        let out = intake("\u{645}\u{6cc}‌\u{62e}\u{648}\u{627}\u{647}\u{645} \u{6cc}\u{6a9} \u{645}\u{62d}\u{635}\u{648}\u{644} \u{628}\u{633}\u{627}\u{632}\u{645} \u{6a9}\u{647} \u{641}\u{631}\u{645} \u{62a}\u{639}\u{627}\u{645}\u{644}\u{6cc} \u{62f}\u{627}\u{631}\u{62f}", AlphaDiscoverySlots::default());
-        let AlphaIntakeOutcome::NeedsMoreDiscovery { alpha_reply_fa, missing_slots, readiness_pct } =
-            out
+        let out = intake(
+            "\u{645}\u{6cc}‌\u{62e}\u{648}\u{627}\u{647}\u{645} \u{6cc}\u{6a9} \u{645}\u{62d}\u{635}\u{648}\u{644} \u{628}\u{633}\u{627}\u{632}\u{645} \u{6a9}\u{647} \u{641}\u{631}\u{645} \u{62a}\u{639}\u{627}\u{645}\u{644}\u{6cc} \u{62f}\u{627}\u{631}\u{62f}",
+            AlphaDiscoverySlots::default(),
+        );
+        let AlphaIntakeOutcome::NeedsMoreDiscovery {
+            alpha_reply_fa,
+            missing_slots,
+            readiness_pct,
+        } = out
         else {
             panic!("two slots = 40% readiness must stay in discovery");
         };
         assert_eq!(readiness_pct, 40);
         assert_eq!(missing_slots.len(), 3);
         assert_eq!(missing_slots[0], AlphaSlotKind::TargetAudienceAndUx);
-        assert_eq!(missing_slots.last().copied(), Some(AlphaSlotKind::MonetizationAndViralLoop));
-        assert!(alpha_reply_fa.contains("\u{622}\u{644}\u{641}\u{627} \u{641}\u{639}\u{627}\u{644} \u{634}\u{62f}"));
-        assert!(alpha_reply_fa.contains("\u{645}\u{62e}\u{627}\u{637}\u{628} \u{647}\u{62f}\u{641} \u{648} \u{62d}\u{633} UX"));
+        assert_eq!(
+            missing_slots.last().copied(),
+            Some(AlphaSlotKind::MonetizationAndViralLoop)
+        );
+        assert!(
+            alpha_reply_fa.contains(
+                "\u{622}\u{644}\u{641}\u{627} \u{641}\u{639}\u{627}\u{644} \u{634}\u{62f}"
+            )
+        );
+        assert!(alpha_reply_fa.contains(
+            "\u{645}\u{62e}\u{627}\u{637}\u{628} \u{647}\u{62f}\u{641} \u{648} \u{62d}\u{633} UX"
+        ));
     }
 
     /// Locked at 80% — the master prompt + project structure are deterministic and reproducible.
     #[test]
     fn alpha_locks_at_eighty_pct_with_deterministic_spec() {
         let out = intake(FOUR_SLOT_MESSAGE, AlphaDiscoverySlots::default());
-        let AlphaIntakeOutcome::LockedForCommandCenter { alpha_handoff_fa, master_prompt, blueprint } =
-            out
+        let AlphaIntakeOutcome::LockedForCommandCenter {
+            alpha_handoff_fa,
+            master_prompt,
+            blueprint,
+        } = out
         else {
             panic!("must lock");
         };
-        assert!(alpha_handoff_fa.contains("\u{622}\u{644}\u{641}\u{627} \u{642}\u{641}\u{644} \u{634}\u{62f}"));
+        assert!(
+            alpha_handoff_fa
+                .contains("\u{622}\u{644}\u{641}\u{627} \u{642}\u{641}\u{644} \u{634}\u{62f}")
+        );
         assert!(alpha_handoff_fa.contains("\u{6f8}\u{6f0}") || alpha_handoff_fa.contains("80"));
         let again = intake(FOUR_SLOT_MESSAGE, AlphaDiscoverySlots::default());
-        let AlphaIntakeOutcome::LockedForCommandCenter { master_prompt: m2, blueprint: b2, .. } =
-            again
+        let AlphaIntakeOutcome::LockedForCommandCenter {
+            master_prompt: m2,
+            blueprint: b2,
+            ..
+        } = again
         else {
             panic!("must lock again");
         };
@@ -2012,7 +2205,10 @@ mod tests {
         assert_eq!(blueprint, b2, "blueprint must be deterministic");
         assert_eq!(master_prompt.spec_hash.len(), 64, "sha256 hex");
         assert!(master_prompt.compiled_prompt.contains("390px"));
-        assert_eq!(master_prompt.price_stars_hint, 150, "no monetization slot → default 150");
+        assert_eq!(
+            master_prompt.price_stars_hint, 150,
+            "no monetization slot → default 150"
+        );
         assert_eq!(blueprint.project_name, master_prompt.project_name);
     }
 
@@ -2023,16 +2219,36 @@ mod tests {
         let bp = ProjectBlueprint::compile(&full_slots(), &master.project_name);
         let paths: Vec<&str> = bp.modules.iter().map(|m| m.path.as_str()).collect();
         assert_eq!(paths.len(), 7);
-        for base in ["src/index.html", "src/styles/main.css", "src/js/core.js", "src/js/verification-probes.js"] {
+        for base in [
+            "src/index.html",
+            "src/styles/main.css",
+            "src/js/core.js",
+            "src/js/verification-probes.js",
+        ] {
             assert!(paths.contains(&base), "base module {base} must exist");
         }
-        let index = bp.modules.iter().find(|m| m.path == "src/index.html").unwrap();
+        let index = bp
+            .modules
+            .iter()
+            .find(|m| m.path == "src/index.html")
+            .unwrap();
         assert_eq!(index.specialty, SubAgentSpecialty::UiUxArchitect390);
-        let api = bp.modules.iter().find(|m| m.path == "src/js/api-bindings.js").unwrap();
+        let api = bp
+            .modules
+            .iter()
+            .find(|m| m.path == "src/js/api-bindings.js")
+            .unwrap();
         assert_eq!(api.specialty, SubAgentSpecialty::SecurityAndApiBridge);
-        let money = bp.modules.iter().find(|m| m.path == "src/js/monetization.js").unwrap();
+        let money = bp
+            .modules
+            .iter()
+            .find(|m| m.path == "src/js/monetization.js")
+            .unwrap();
         assert_eq!(money.specialty, SubAgentSpecialty::MonetizationAndViralLoop);
-        assert_eq!(master.price_stars_hint, 200, "\u{6f2}\u{6f0}\u{6f0} \u{62f}\u{631} \u{627}\u{633}\u{644}\u{627}\u{62a} \u{62f}\u{631}\u{622}\u{645}\u{62f} → 200");
+        assert_eq!(
+            master.price_stars_hint, 200,
+            "\u{6f2}\u{6f0}\u{6f0} \u{62f}\u{631} \u{627}\u{633}\u{644}\u{627}\u{62a} \u{62f}\u{631}\u{622}\u{645}\u{62f} → 200"
+        );
         let none = MasterPromptSpec::compile(&AlphaDiscoverySlots::default(), "trn:x", "c");
         assert_eq!(none.price_stars_hint, 150);
     }
@@ -2072,8 +2288,9 @@ mod tests {
         let agent = spawner.spawn(0, &bp.modules[0], &master, &bp);
         let rendered = agent.prompt.render();
         assert_eq!(rendered.matches(SYSTEM_PROMPT_DYNAMIC_BOUNDARY).count(), 1);
-        let (static_part, dynamic_part) =
-            rendered.split_once(SYSTEM_PROMPT_DYNAMIC_BOUNDARY).expect("boundary");
+        let (static_part, dynamic_part) = rendered
+            .split_once(SYSTEM_PROMPT_DYNAMIC_BOUNDARY)
+            .expect("boundary");
         assert!(static_part.contains("SOVEREIGN CODING LAWS"));
         assert!(static_part.contains(&master.project_name));
         assert!(dynamic_part.contains("ASSIGNMENT (dynamic)"));
@@ -2102,9 +2319,17 @@ mod tests {
         let g = &agent.genome;
         assert!(g.f01_topology_and_harness.contains("IQ=139"));
         assert!(g.f01_topology_and_harness.contains("soft=450s"));
-        assert!(g.f02_hard_constraints.iter().any(|c| c.contains("forbid(unsafe_code)")));
+        assert!(
+            g.f02_hard_constraints
+                .iter()
+                .any(|c| c.contains("forbid(unsafe_code)"))
+        );
         assert!(g.f02_hard_constraints.iter().any(|c| c.contains("SSRF")));
-        assert_eq!(g.f03_token_economics, CavemanIntensity::Full, "core engine → Full");
+        assert_eq!(
+            g.f03_token_economics,
+            CavemanIntensity::Full,
+            "core engine → Full"
+        );
         assert!(g.f04_stochastic_alleles.allele_seed > 0);
         assert!(g.f05_failure_recovery.contains("3-attempt"));
         let xml = &g.f06_compiled_xml_prompt;
@@ -2113,7 +2338,10 @@ mod tests {
         assert!(xml.contains("f04_stochastic_alleles"));
         assert!(xml.contains("f09_handoff_card"));
         assert!(xml.contains("src/js/core.js"));
-        assert!(g.f07_sanitizer_gate.passed, "synthesized DNA must pass the sanitizer");
+        assert!(
+            g.f07_sanitizer_gate.passed,
+            "synthesized DNA must pass the sanitizer"
+        );
         assert_eq!(g.f07_sanitizer_gate.todo_markers, 0);
         assert!(g.f08_empirical_probes.len() >= 2);
         assert!(g.f09_handoff_card.contains("HANDOFF -> Command Center"));
@@ -2129,7 +2357,9 @@ mod tests {
     fn custom_specialty_is_slugified() {
         let custom = SubAgentSpecialty::Custom("Quant Chart DNA < specialist>".to_owned());
         assert_eq!(custom.as_str(), "custom_quantchartdnaspecialist");
-        assert!(custom.fa_label().contains("\u{645}\u{62a}\u{62e}\u{635}\u{635} \u{633}\u{641}\u{627}\u{631}\u{634}\u{6cc}"));
+        assert!(custom.fa_label().contains(
+            "\u{645}\u{62a}\u{62e}\u{635}\u{635} \u{633}\u{641}\u{627}\u{631}\u{634}\u{6cc}"
+        ));
         assert_eq!(custom.default_caveman(), CavemanIntensity::Full);
     }
 
@@ -2146,15 +2376,23 @@ mod tests {
             assert_eq!(agent.assigned_modules, vec![bp.modules[i].path.clone()]);
         }
         // unique alleles across the fleet — unique DNA per subagent
-        let seeds: Vec<u64> = fleet.iter().map(|a| a.genome.f04_stochastic_alleles.allele_seed).collect();
+        let seeds: Vec<u64> = fleet
+            .iter()
+            .map(|a| a.genome.f04_stochastic_alleles.allele_seed)
+            .collect();
         let unique = seeds.iter().collect::<std::collections::HashSet<_>>();
-        assert_eq!(unique.len(), seeds.len(), "allele seeds must be unique per sub-agent");
+        assert_eq!(
+            unique.len(),
+            seeds.len(),
+            "allele seeds must be unique per sub-agent"
+        );
     }
 
     /// Sanitizer gate — finds all four forbidden families; clean text stays green.
     #[test]
     fn sanitizer_gate_catches_all_dirty_families() {
-        let dirty = "let k = sk-abc123; /* TODO fix */ const x = AKIA1234; unsafe { /* lorem ipsum */ }";
+        let dirty =
+            "let k = sk-abc123; /* TODO fix */ const x = AKIA1234; unsafe { /* lorem ipsum */ }";
         let report = run_sanitizer_gate(dirty);
         assert!(!report.passed);
         assert!(report.todo_markers >= 1);
@@ -2174,23 +2412,50 @@ mod tests {
         let fleet = orch.spawn_openbot_fleet(&master, &bp);
         let judge = MaironSovereignJudge::new("trn:loop");
 
-        let base = CommandCenterOrchestrator::assemble_artifact(&fleet, &master, &bp, master.price_stars_hint, 0, &[]);
+        let base = CommandCenterOrchestrator::assemble_artifact(
+            &fleet,
+            &master,
+            &bp,
+            master.price_stars_hint,
+            0,
+            &[],
+        );
         assert_eq!(base.probe_count, 0, "pass 0 — probes are stage-gated");
-        assert_eq!(base.integrated_modules.len(), bp.modules.len(), "full integration");
+        assert_eq!(
+            base.integrated_modules.len(),
+            bp.modules.len(),
+            "full integration"
+        );
         let base_verdict = judge.judge_artifact(&base, &bp, &master);
         assert!(
             base_verdict.verdict.total_score < MARKETPLACE_APPROVAL_THRESHOLD,
             "base assembly must fail the 85 gate (score = {})",
             base_verdict.verdict.total_score
         );
-        assert!(base_verdict.verdict.hard_failures.is_empty(), "base artifact is clean");
+        assert!(
+            base_verdict.verdict.hard_failures.is_empty(),
+            "base artifact is clean"
+        );
 
         let directives = judge.repair_directives(&base_verdict.verdict, 1);
-        assert!(directives.iter().any(|d| d.target_specialty == SubAgentSpecialty::VerificationAndPolish));
-        assert!(directives.iter().any(|d| d.target_specialty == SubAgentSpecialty::UiUxArchitect390));
+        assert!(
+            directives
+                .iter()
+                .any(|d| d.target_specialty == SubAgentSpecialty::VerificationAndPolish)
+        );
+        assert!(
+            directives
+                .iter()
+                .any(|d| d.target_specialty == SubAgentSpecialty::UiUxArchitect390)
+        );
 
         let repaired = CommandCenterOrchestrator::assemble_artifact(
-            &fleet, &master, &bp, master.price_stars_hint, 1, &directives,
+            &fleet,
+            &master,
+            &bp,
+            master.price_stars_hint,
+            1,
+            &directives,
         );
         assert_eq!(repaired.probe_count, 2 * bp.modules.len() + 4);
         assert!(repaired.html.contains(UX_POLISH_MARKER));
@@ -2203,7 +2468,10 @@ mod tests {
         );
         assert_eq!(
             repaired_verdict.verdict.visible_badge,
-            format!("⚒️ Mairon REA Certified: {}/100 (Forge-Grade)", repaired_verdict.verdict.total_score)
+            format!(
+                "⚒️ Mairon REA Certified: {}/100 (Forge-Grade)",
+                repaired_verdict.verdict.total_score
+            )
         );
     }
 
@@ -2214,14 +2482,31 @@ mod tests {
         let bp = ProjectBlueprint::compile(&full_slots(), &master.project_name);
         let orch = CommandCenterOrchestrator::new("trn:loop", "citizen:900", 42);
         let out = orch.execute_command_center_with_mairon_loop(&master, &bp);
-        assert!(out.approved, "sovereign loop must forge an approved artifact");
-        assert!(out.repair_attempts_used >= 1 && out.repair_attempts_used <= MAX_OPENBOT_REPAIR_ATTEMPTS);
-        assert_eq!(out.repair_history.len(), usize::try_from(out.repair_attempts_used).unwrap());
+        assert!(
+            out.approved,
+            "sovereign loop must forge an approved artifact"
+        );
+        assert!(
+            out.repair_attempts_used >= 1
+                && out.repair_attempts_used <= MAX_OPENBOT_REPAIR_ATTEMPTS
+        );
+        assert_eq!(
+            out.repair_history.len(),
+            usize::try_from(out.repair_attempts_used).unwrap()
+        );
         let first = &out.repair_history[0];
-        assert!(first.score_after > first.score_before, "repair must improve the score");
+        assert!(
+            first.score_after > first.score_before,
+            "repair must improve the score"
+        );
         assert!(first.approved);
         assert!(out.final_verdict.verdict.total_score >= MARKETPLACE_APPROVAL_THRESHOLD);
-        assert!(out.final_verdict.verdict.visible_badge.contains("Forge-Grade"));
+        assert!(
+            out.final_verdict
+                .verdict
+                .visible_badge
+                .contains("Forge-Grade")
+        );
         assert_eq!(out.manifest.len(), bp.modules.len());
         assert_eq!(out.project_name, master.project_name);
         assert!(out.artifact.html.contains("mairon-empirical-probes"));
@@ -2241,7 +2526,10 @@ mod tests {
         let c = CommandCenterOrchestrator::new("trn:det", "citizen:900", 777)
             .execute_command_center_with_mairon_loop(&master, &bp);
         assert!(c.approved);
-        assert_ne!(a.manifest[0].genome.f04_stochastic_alleles, c.manifest[0].genome.f04_stochastic_alleles);
+        assert_ne!(
+            a.manifest[0].genome.f04_stochastic_alleles,
+            c.manifest[0].genome.f04_stochastic_alleles
+        );
     }
 
     /// Session seed — deterministic from the session ID.
@@ -2264,11 +2552,21 @@ mod tests {
         assert_eq!(advisory.eq, 145);
         assert_eq!(advisory.lookahead_horizon, 8);
         assert_eq!(advisory.tom_order, 3);
-        assert!(advisory.eight_step_lookahead_summary.contains("Lookahead-8"));
-        assert!(advisory
-            .eight_step_lookahead_summary
-            .contains(&format!("{} hard-boundary modules", bp.modules.len())));
-        assert!(advisory.third_order_tom_market_hook_fa.contains("IQ=150/EQ=145"));
+        assert!(
+            advisory
+                .eight_step_lookahead_summary
+                .contains("Lookahead-8")
+        );
+        assert!(
+            advisory
+                .eight_step_lookahead_summary
+                .contains(&format!("{} hard-boundary modules", bp.modules.len()))
+        );
+        assert!(
+            advisory
+                .third_order_tom_market_hook_fa
+                .contains("IQ=150/EQ=145")
+        );
         assert!(advisory.third_order_tom_market_hook_fa.contains("200 \u{633}\u{62a}\u{627}\u{631}\u{647}\u{654} \u{62a}\u{644}\u{6af}\u{631}\u{627}\u{645} (XTR)"));
         assert!(advisory.third_order_tom_market_hook_fa.contains("1000 bps"));
     }
@@ -2277,12 +2575,16 @@ mod tests {
     #[test]
     fn repair_directives_map_weak_pillars_to_responsible_specialties() {
         let judge = MaironSovereignJudge::new("trn:dir");
-        let weak = evaluate_user_product_with_mairon("trn:dir", MaironReaPillarScores {
-            architecture: 19,
-            security_hardening: 25,
-            ux_and_anti_slop: 23,
-            verification_proof: 2,
-        }, vec![]);
+        let weak = evaluate_user_product_with_mairon(
+            "trn:dir",
+            MaironReaPillarScores {
+                architecture: 19,
+                security_hardening: 25,
+                ux_and_anti_slop: 23,
+                verification_proof: 2,
+            },
+            vec![],
+        );
         let directives = judge.repair_directives(&weak, 1);
         let targets: Vec<&SubAgentSpecialty> =
             directives.iter().map(|d| &d.target_specialty).collect();
@@ -2292,14 +2594,21 @@ mod tests {
         assert_eq!(targets[2], &SubAgentSpecialty::CoreLogicEngine);
         assert!(directives.iter().all(|d| d.attempt == 1));
         // red line → the security directive first of all
-        let dirty = evaluate_user_product_with_mairon("trn:dir", MaironReaPillarScores {
-            architecture: 25,
-            security_hardening: 19,
-            ux_and_anti_slop: 25,
-            verification_proof: 25,
-        }, vec!["placeholder secret detected".to_owned()]);
+        let dirty = evaluate_user_product_with_mairon(
+            "trn:dir",
+            MaironReaPillarScores {
+                architecture: 25,
+                security_hardening: 19,
+                ux_and_anti_slop: 25,
+                verification_proof: 25,
+            },
+            vec!["placeholder secret detected".to_owned()],
+        );
         let dirty_dirs = judge.repair_directives(&dirty, 2);
-        assert_eq!(dirty_dirs[0].target_specialty, SubAgentSpecialty::SecurityAndApiBridge);
+        assert_eq!(
+            dirty_dirs[0].target_specialty,
+            SubAgentSpecialty::SecurityAndApiBridge
+        );
         assert_eq!(dirty_dirs[0].pillar, "security_hardening");
     }
 
@@ -2314,7 +2623,11 @@ mod tests {
             <script>/* assert: 390px zero-overflow */</script>\
             </body></html>";
         let verdict = MaironSovereignJudge::judge_market_product("prod:good", good);
-        assert!(verdict.approved_for_listing, "score = {}", verdict.total_score);
+        assert!(
+            verdict.approved_for_listing,
+            "score = {}",
+            verdict.total_score
+        );
         assert!(verdict.visible_badge.contains("Forge-Grade"));
         // raw → honest rejection
         let empty = MaironSovereignJudge::judge_market_product("prod:empty", "<p></p>");
@@ -2324,18 +2637,28 @@ mod tests {
         let dirty = format!("{good}<!-- TODO: add auth later -->");
         let dirty_verdict = MaironSovereignJudge::judge_market_product("prod:dirty", &dirty);
         assert!(!dirty_verdict.approved_for_listing);
-        assert!(dirty_verdict
-            .hard_failures
-            .iter()
-            .any(|f| f.contains("unfinished work markers")));
+        assert!(
+            dirty_verdict
+                .hard_failures
+                .iter()
+                .any(|f| f.contains("unfinished work markers"))
+        );
     }
 
     /// Price extraction — a Persian/Latin digit from the monetization slot; default 150⭐.
     #[test]
     fn price_hint_parses_latin_and_persian_digits() {
-        assert_eq!(first_number_in("\u{642}\u{6cc}\u{645}\u{62a} \u{6f3}\u{6f0}\u{6f0} \u{633}\u{62a}\u{627}\u{631}\u{647}"), Some(300));
+        assert_eq!(
+            first_number_in(
+                "\u{642}\u{6cc}\u{645}\u{62a} \u{6f3}\u{6f0}\u{6f0} \u{633}\u{62a}\u{627}\u{631}\u{647}"
+            ),
+            Some(300)
+        );
         assert_eq!(first_number_in("price 250 XTR"), Some(250));
-        assert_eq!(first_number_in("\u{628}\u{62f}\u{648}\u{646} \u{639}\u{62f}\u{62f}"), None);
+        assert_eq!(
+            first_number_in("\u{628}\u{62f}\u{648}\u{646} \u{639}\u{62f}\u{62f}"),
+            None
+        );
         assert_eq!(derive_price_stars(&full_slots()), 200);
         assert_eq!(derive_price_stars(&AlphaDiscoverySlots::default()), 150);
     }
@@ -2349,21 +2672,42 @@ mod tests {
         let out = orch.execute_command_center_with_mairon_loop(&master, &bp);
         // three layers per subagent — each layer carries its own content signature
         for agent in &out.manifest {
-            assert!(agent.prompt.layer1_stable_core.contains("SOVEREIGN CODING LAWS"));
-            assert!(agent.prompt.layer2_blueprint_context.contains("BUILD SESSION CONTEXT"));
-            assert!(agent.prompt.layer3_dynamic_assignment.contains("ASSIGNMENT (dynamic)"));
+            assert!(
+                agent
+                    .prompt
+                    .layer1_stable_core
+                    .contains("SOVEREIGN CODING LAWS")
+            );
+            assert!(
+                agent
+                    .prompt
+                    .layer2_blueprint_context
+                    .contains("BUILD SESSION CONTEXT")
+            );
+            assert!(
+                agent
+                    .prompt
+                    .layer3_dynamic_assignment
+                    .contains("ASSIGNMENT (dynamic)")
+            );
         }
         // nine genome factors: f01..f09 — each factor carries its own content signature
         let g = &out.manifest[0].genome;
         assert!(g.f01_topology_and_harness.contains("IQ=139"));
         assert_eq!(g.f02_hard_constraints.len(), 6);
-        assert_eq!(g.f03_token_economics.as_str(), "lite", "agent #0 is UiUx → Lite");
+        assert_eq!(
+            g.f03_token_economics.as_str(),
+            "lite",
+            "agent #0 is UiUx → Lite"
+        );
         assert!(g.f04_stochastic_alleles.allele_seed > 0);
         assert!(g.f05_failure_recovery.contains("attempt 3"));
-        assert!(g.f06_compiled_xml_prompt.contains("</openbot_subagent_dna>"));
+        assert!(
+            g.f06_compiled_xml_prompt
+                .contains("</openbot_subagent_dna>")
+        );
         assert!(g.f07_sanitizer_gate.passed);
         assert_eq!(g.f08_empirical_probes.len(), 2);
         assert!(g.f09_handoff_card.contains("pass criteria"));
     }
 }
-

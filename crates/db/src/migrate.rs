@@ -15,11 +15,11 @@
 //! rows become unbalanced, the "domain" rejects the migration — fail-closed.
 
 use crate::error::{DbError, DbResult};
-use crate::genesis::{plan_genesis, GENESIS_KEY, GENESIS_TX_ID};
+use crate::genesis::{GENESIS_KEY, GENESIS_TX_ID, plan_genesis};
 use crate::store::{
-    insert_audit, insert_tx_with_postings, load_ledger_state, now_iso, tx_by_key, V3Store,
+    V3Store, insert_audit, insert_tx_with_postings, load_ledger_state, now_iso, tx_by_key,
 };
-use kian_domain::{AccountKind, PostCommand, Posting, MINT_ACCOUNT_ID};
+use kian_domain::{AccountKind, MINT_ACCOUNT_ID, PostCommand, Posting};
 use sqlx::Row;
 
 /// Migration report — print-ready lines + status flags.
@@ -64,12 +64,18 @@ impl ReconcileReport {
                 self.users_sum,
                 crate::genesis::EXPECTED_SUPPLY
             ),
-            format!("  trialBalance.balanced = {} (Σ postings {})", self.balanced, self.trial_sum),
+            format!(
+                "  trialBalance.balanced = {} (Σ postings {})",
+                self.balanced, self.trial_sum
+            ),
             format!(
                 "  accounts              = {} ({} users + system)",
                 self.account_count, self.user_count
             ),
-            format!("  products              = {}/{}", self.product_count, self.expected_products),
+            format!(
+                "  products              = {}/{}",
+                self.product_count, self.expected_products
+            ),
             format!("  adjustment rows       = {}", self.adjustment_rows),
         ]
     }
@@ -81,11 +87,16 @@ impl ReconcileReport {
 /// SQL error.
 pub async fn reconcile(store: &V3Store, expected_products: i64) -> DbResult<ReconcileReport> {
     let accounts = store.list_accounts_with_balances().await?;
-    let users: Vec<_> = accounts.iter().filter(|a| a.id.starts_with("user:")).collect();
+    let users: Vec<_> = accounts
+        .iter()
+        .filter(|a| a.id.starts_with("user:"))
+        .collect();
     let users_sum: i64 = users.iter().map(|a| a.balance).sum();
     let pool = store.pool_ref();
-    let products: i64 =
-        sqlx::query(r#"SELECT COUNT(*) AS "c" FROM "Product""#).fetch_one(pool).await?.get("c");
+    let products: i64 = sqlx::query(r#"SELECT COUNT(*) AS "c" FROM "Product""#)
+        .fetch_one(pool)
+        .await?
+        .get("c");
     let adjustments: i64 = sqlx::query(
         r#"SELECT COUNT(*) AS "c" FROM "AuditLog" WHERE "action" = 'legacy.adjustment'"#,
     )
@@ -141,18 +152,29 @@ pub async fn migrate_legacy(
         lines.push("[migrate] genesis already present — replay-safe exit.".into());
         let rec = reconcile(store, i64::try_from(products.len()).unwrap_or(i64::MAX)).await?;
         lines.extend(rec.lines());
-        return Ok(MigrateReport { lines, replayed: true, dry_run });
+        return Ok(MigrateReport {
+            lines,
+            replayed: true,
+            dry_run,
+        });
     }
 
     if dry_run {
         lines.push("[migrate] dry-run — no writes. Plan:".into());
-        lines.push(format!("  accounts: {} user account(s) + 4 system accounts", users.len()));
+        lines.push(format!(
+            "  accounts: {} user account(s) + 4 system accounts",
+            users.len()
+        ));
         lines.push(format!(
             "  genesis tx: mint:genesis −{} → {} user posting(s)",
             plan.sum_din, plan.holders
         ));
         lines.push(format!("  products: {} row(s)", products.len()));
-        return Ok(MigrateReport { lines, replayed: false, dry_run });
+        return Ok(MigrateReport {
+            lines,
+            replayed: false,
+            dry_run,
+        });
     }
 
     // main transaction — all or nothing.
@@ -193,15 +215,29 @@ pub async fn migrate_legacy(
         "source": source,
     })
     .to_string();
-    insert_audit(&mut tx, "legacy-migration", "legacy.adjustment", Some("ledger"), Some(&meta))
-        .await?;
+    insert_audit(
+        &mut tx,
+        "legacy-migration",
+        "legacy.adjustment",
+        Some("ledger"),
+        Some(&meta),
+    )
+    .await?;
 
     // 30 legacy products — delivery via `link` only (the Railway disk files are gone for good).
     for p in products {
         let title: String = p.title.chars().take(120).collect();
-        let description: String =
-            p.description.clone().unwrap_or_default().chars().take(800).collect();
-        let category = p.category.as_ref().map(|c| c.chars().take(60).collect::<String>());
+        let description: String = p
+            .description
+            .clone()
+            .unwrap_or_default()
+            .chars()
+            .take(800)
+            .collect();
+        let category = p
+            .category
+            .as_ref()
+            .map(|c| c.chars().take(60).collect::<String>());
         let delivery = p.link.as_ref().filter(|l| !l.is_empty()).cloned();
         sqlx::query(
             r#"INSERT INTO "Product" ("id", "sellerId", "title", "description", "priceDin",
@@ -227,5 +263,9 @@ pub async fn migrate_legacy(
     lines.push("[migrate] done.".into());
     let rec = reconcile(store, i64::try_from(products.len()).unwrap_or(i64::MAX)).await?;
     lines.extend(rec.lines());
-    Ok(MigrateReport { lines, replayed: false, dry_run })
+    Ok(MigrateReport {
+        lines,
+        replayed: false,
+        dry_run,
+    })
 }

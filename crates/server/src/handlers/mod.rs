@@ -24,8 +24,8 @@ pub mod nation;
 pub mod quant;
 pub mod studio;
 pub mod system;
-pub mod war_room;
 pub mod wallet;
+pub mod war_room;
 
 use serde::de::DeserializeOwned;
 use sha2::{Digest, Sha256};
@@ -159,7 +159,10 @@ mod tests {
             hitl.chars().count()
         );
         let parsed = kian_contracts::Id::new(hitl.clone());
-        assert!(parsed.is_some(), "sanitized HITL id must parse as wire Id: {hitl}");
+        assert!(
+            parsed.is_some(),
+            "sanitized HITL id must parse as wire Id: {hitl}"
+        );
         // determinism: fixed input → fixed output
         assert_eq!(hitl, safe_prefixed_wire_id("hitl", &escrow_id));
         // the semantic prefix is kept so the HITL operator still recognizes it
@@ -168,8 +171,16 @@ mod tests {
 
     #[test]
     fn short_ids_pass_through_unchanged() {
-        assert_eq!(safe_prefixed_wire_id("hitl", "escrow-123"), "hitl:escrow-123");
-        assert_eq!(safe_prefixed_wire_id("hitl", "a".repeat(122).as_str()).chars().count(), 127);
+        assert_eq!(
+            safe_prefixed_wire_id("hitl", "escrow-123"),
+            "hitl:escrow-123"
+        );
+        assert_eq!(
+            safe_prefixed_wire_id("hitl", "a".repeat(122).as_str())
+                .chars()
+                .count(),
+            127
+        );
     }
 
     #[test]
@@ -182,8 +193,17 @@ mod tests {
         let huge = "x".repeat(500);
         let salvaged = safe_wire_id(huge.clone(), "audit");
         assert!(salvaged.get().chars().count() <= 128);
-        assert!(salvaged.get().chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, ':' | '_' | '.' | '-')));
-        assert_eq!(safe_wire_id(huge, "audit"), salvaged, "salvage must be deterministic");
+        assert!(
+            salvaged
+                .get()
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, ':' | '_' | '.' | '-'))
+        );
+        assert_eq!(
+            safe_wire_id(huge, "audit"),
+            salvaged,
+            "salvage must be deterministic"
+        );
         // an empty string → valid static fallback, no panic
         assert_eq!(safe_wire_id(String::new(), "deposit").get(), "id:deposit");
     }

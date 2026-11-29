@@ -17,13 +17,13 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};
 
+use axum::Json;
 use axum::body::Body;
 use axum::extract::{Request, State};
 use axum::http::{HeaderMap, HeaderName, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
-use axum::Json;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use crate::dual_run::{Decision, DualRunConfig, RequestMeta};
 use crate::parity::normalize_body;
@@ -105,7 +105,10 @@ pub fn proxy_router(state: Arc<ProxyState>) -> axum::Router {
 }
 
 async fn status(State(st): State<Arc<ProxyState>>) -> Response {
-    let cfg = st.config.read().map_or_else(|_| DualRunConfig::default(), |c| c.clone());
+    let cfg = st
+        .config
+        .read()
+        .map_or_else(|_| DualRunConfig::default(), |c| c.clone());
     let body = json!({
         "config": cfg,
         "plan": crate::dual_run::rollout_plan(),
@@ -116,7 +119,9 @@ async fn status(State(st): State<Arc<ProxyState>>) -> Response {
 
 async fn set_pct(State(st): State<Arc<ProxyState>>, body: String) -> Response {
     let parsed: Result<Value, _> = serde_json::from_str(&body);
-    let pct = parsed.ok().and_then(|v| v.get("pct").and_then(Value::as_u64));
+    let pct = parsed
+        .ok()
+        .and_then(|v| v.get("pct").and_then(Value::as_u64));
     let Some(pct) = pct else {
         return err_response(
             StatusCode::UNPROCESSABLE_ENTITY,
@@ -152,7 +157,9 @@ async fn rollback(State(st): State<Arc<ProxyState>>) -> Response {
         // shadow off too — no traffic (not even shadow) goes to a broken engine
         cfg.shadow = false;
     }
-    log_line(&json!({"event": "rollback", "pct": 0, "note": "\u{647}\u{645}\u{647}\u{654} \u{62a}\u{631}\u{627}\u{641}\u{6cc}\u{6a9} \u{641}\u{648}\u{631}\u{627}\u{64b} \u{628}\u{647} TS"}));
+    log_line(
+        &json!({"event": "rollback", "pct": 0, "note": "\u{647}\u{645}\u{647}\u{654} \u{62a}\u{631}\u{627}\u{641}\u{6cc}\u{6a9} \u{641}\u{648}\u{631}\u{627}\u{64b} \u{628}\u{647} TS"}),
+    );
     Json(json!({ "ok": true, "rollback": true, "pct": 0 })).into_response()
 }
 
@@ -170,10 +177,20 @@ async fn forward_all(State(st): State<Arc<ProxyState>>, req: Request) -> Respons
         .uri
         .path_and_query()
         .map_or_else(|| parts.uri.path().to_owned(), |pq| pq.as_str().to_owned());
-    let bytes = axum::body::to_bytes(body, 8 << 20).await.unwrap_or_default().to_vec();
+    let bytes = axum::body::to_bytes(body, 8 << 20)
+        .await
+        .unwrap_or_default()
+        .to_vec();
 
-    let cfg = st.config.read().map_or_else(|_| DualRunConfig::default(), |c| c.clone());
-    let meta = RequestMeta { method: &method, path: &path_and_query, body: &bytes };
+    let cfg = st
+        .config
+        .read()
+        .map_or_else(|_| DualRunConfig::default(), |c| c.clone());
+    let meta = RequestMeta {
+        method: &method,
+        path: &path_and_query,
+        body: &bytes,
+    };
     let decision = cfg.decide(&meta);
 
     match decision {
@@ -181,27 +198,53 @@ async fn forward_all(State(st): State<Arc<ProxyState>>, req: Request) -> Respons
             st.stats.rust.fetch_add(1, Ordering::Relaxed);
             log_line(&json!({"decision": "rust", "method": method, "path": path_and_query}));
             respond(
-                forward_raw(&st, &st.rust_base, &parts.headers, &method, &path_and_query, &bytes)
-                    .await,
+                forward_raw(
+                    &st,
+                    &st.rust_base,
+                    &parts.headers,
+                    &method,
+                    &path_and_query,
+                    &bytes,
+                )
+                .await,
             )
         }
         Decision::ToTs => {
             st.stats.ts.fetch_add(1, Ordering::Relaxed);
             log_line(&json!({"decision": "ts", "method": method, "path": path_and_query}));
             respond(
-                forward_raw(&st, &st.ts_base, &parts.headers, &method, &path_and_query, &bytes)
-                    .await,
+                forward_raw(
+                    &st,
+                    &st.ts_base,
+                    &parts.headers,
+                    &method,
+                    &path_and_query,
+                    &bytes,
+                )
+                .await,
             )
         }
         Decision::Shadow => {
             st.stats.shadow.fetch_add(1, Ordering::Relaxed);
             // real responder: TS; Rust in shadow — the result is log/counter only
-            let ts_raw =
-                forward_raw(&st, &st.ts_base, &parts.headers, &method, &path_and_query, &bytes)
-                    .await;
-            let rust_raw =
-                forward_raw(&st, &st.rust_base, &parts.headers, &method, &path_and_query, &bytes)
-                    .await;
+            let ts_raw = forward_raw(
+                &st,
+                &st.ts_base,
+                &parts.headers,
+                &method,
+                &path_and_query,
+                &bytes,
+            )
+            .await;
+            let rust_raw = forward_raw(
+                &st,
+                &st.rust_base,
+                &parts.headers,
+                &method,
+                &path_and_query,
+                &bytes,
+            )
+            .await;
             // shadow parity gate: status + normalized body byte-by-byte
             let same_status = ts_raw.0 == rust_raw.0;
             let same_body = normalize_body(&ts_raw.2) == normalize_body(&rust_raw.2);
@@ -235,7 +278,11 @@ fn respond(raw: (u16, HeaderMap, Vec<u8>)) -> Response {
         }
     }
     builder.body(Body::from(body)).unwrap_or_else(|_| {
-        err_response(StatusCode::BAD_GATEWAY, "PROXY_BODY_ERROR", "failed to rebuild body")
+        err_response(
+            StatusCode::BAD_GATEWAY,
+            "PROXY_BODY_ERROR",
+            "failed to rebuild body",
+        )
     })
 }
 

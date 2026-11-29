@@ -5,34 +5,34 @@
 
 use std::sync::Arc;
 
+use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode};
-use axum::Json;
 
 use kian_ai::budget::{BudgetDecision, BudgetEnvelope};
 use kian_contracts::{
     BuilderChatRequest, BuilderChatResponse, BuilderMessageView, BuilderSessionListResponse,
     BuilderSessionSummary, BuilderSessionView, CreateBuilderSessionRequest, HttpFailure,
-    ProductView, PublishBuilderRequest, PublishBuilderResponse, MAX_DELIVERY_PAYLOAD_BYTES,
+    MAX_DELIVERY_PAYLOAD_BYTES, ProductView, PublishBuilderRequest, PublishBuilderResponse,
 };
-use kian_db::{
-    now_iso, AiUsageRow, BuilderMessageRow, BuilderSessionPatch, BuilderSessionRow, ProductRow,
-};
-use kian_domain::{DomainError, DomainErrorCode, DEFAULT_AFFILIATE_BPS, MAX_AFFILIATE_BPS};
 use kian_contracts::{
-    TrinityAlphaRequest, TrinityAlphaResponse, TrinityAlleleView, TrinityAdvisoryView,
+    TrinityAdvisoryView, TrinityAlleleView, TrinityAlphaRequest, TrinityAlphaResponse,
     TrinityBlueprintModuleView, TrinityBlueprintView, TrinityMasterPromptView,
     TrinityOrchestrateRequest, TrinityOrchestrateResponse, TrinityPillarsView,
     TrinityRepairDirectiveView, TrinityRepairRoundView, TrinitySlotsState, TrinitySubAgentDnaView,
 };
+use kian_db::{
+    AiUsageRow, BuilderMessageRow, BuilderSessionPatch, BuilderSessionRow, ProductRow, now_iso,
+};
+use kian_domain::{DEFAULT_AFFILIATE_BPS, DomainError, DomainErrorCode, MAX_AFFILIATE_BPS};
 use kian_hermes::trinity_pipeline::{
-    AlphaIntakeRequest, MasterPromptSpec, ProjectBlueprint, SubagentStallWatchdog,
-    ALPHA_READINESS_LOCK_THRESHOLD, LOGIC_EFFECTIVE_EQ, LOGIC_EFFECTIVE_IQ,
+    ALPHA_READINESS_LOCK_THRESHOLD, AlphaIntakeRequest, LOGIC_EFFECTIVE_EQ, LOGIC_EFFECTIVE_IQ,
+    MasterPromptSpec, ProjectBlueprint, SubagentStallWatchdog,
 };
 use kian_hermes::{
-    build_preview_html, AlphaDiscoverySlots, AlphaIgnitionPersona, AlphaIntakeOutcome,
-    BuilderEngine, CommandCenterOrchestrator, TrinityForgeOutcome, BUILDER_ESTIMATE_TOKENS,
-    BUILDER_HISTORY_WINDOW, BUILDER_WELCOME_MESSAGE, MAIRON_AMBITION_GAIN,
+    AlphaDiscoverySlots, AlphaIgnitionPersona, AlphaIntakeOutcome, BUILDER_ESTIMATE_TOKENS,
+    BUILDER_HISTORY_WINDOW, BUILDER_WELCOME_MESSAGE, BuilderEngine, CommandCenterOrchestrator,
+    MAIRON_AMBITION_GAIN, TrinityForgeOutcome, build_preview_html,
 };
 
 use crate::error::{ApiFailure, ApiResult};
@@ -151,7 +151,10 @@ pub async fn create_session(
         content: BUILDER_WELCOME_MESSAGE.to_owned(),
         created_at: now,
     };
-    Ok((StatusCode::CREATED, Json(session_view(&session, &[welcome]))))
+    Ok((
+        StatusCode::CREATED,
+        Json(session_view(&session, &[welcome])),
+    ))
 }
 
 /// `GET /builder/sessions` — list the user's builder sessions (newest first).
@@ -285,7 +288,10 @@ pub async fn chat(
             .insert_ai_usage(&AiUsageRow {
                 user_id: user.id.clone(),
                 agent: "builder".to_owned(),
-                provider: outcome.provider.clone().unwrap_or_else(|| "primary".to_owned()),
+                provider: outcome
+                    .provider
+                    .clone()
+                    .unwrap_or_else(|| "primary".to_owned()),
                 model: outcome.model.clone().unwrap_or_default(),
                 kind: "builder".to_owned(),
                 prompt_tokens: outcome.prompt_tokens,
@@ -414,7 +420,10 @@ pub async fn publish(
     if !(1..=120).contains(&title.chars().count())
         || !(1..=2_000).contains(&description.chars().count())
         || price_din < 1
-        || req.category.as_ref().is_some_and(|c| c.chars().count() > 40)
+        || req
+            .category
+            .as_ref()
+            .is_some_and(|c| c.chars().count() > 40)
     {
         return Err(HttpFailure::invalid_request(1).into());
     }
@@ -483,7 +492,6 @@ pub async fn publish(
     ))
 }
 
-
 // ── Trinity Studio Pipeline (Wave 3) — Body 1 Alpha + Bodies 2/3 Command Room and Mairon ──
 
 /// Convert slot state from the wire DTO to the engine — one-to-one mapping.
@@ -534,7 +542,12 @@ fn manifest_to_wire(outcome: &TrinityForgeOutcome) -> Vec<TrinitySubAgentDnaView
             layer1_chars: agent.prompt.layer1_stable_core.chars().count(),
             layer2_chars: agent.prompt.layer2_blueprint_context.chars().count(),
             layer3_chars: agent.prompt.layer3_dynamic_assignment.chars().count(),
-            prompt_preview: agent.prompt.layer3_dynamic_assignment.chars().take(220).collect(),
+            prompt_preview: agent
+                .prompt
+                .layer3_dynamic_assignment
+                .chars()
+                .take(220)
+                .collect(),
             xml_prompt_chars: agent.genome.f06_compiled_xml_prompt.chars().count(),
             empirical_probes: agent.genome.f08_empirical_probes.clone(),
             handoff_card: agent.genome.f09_handoff_card.clone(),
@@ -581,7 +594,11 @@ pub async fn trinity_alpha(
         .as_ref()
         .map_or_else(AlphaDiscoverySlots::default, slots_from_wire);
     let hay = req.user_message.to_lowercase();
-    let spark = req.user_message.split_whitespace().collect::<Vec<_>>().join(" ");
+    let spark = req
+        .user_message
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
     let spark = spark.chars().take(280).collect::<String>();
     for (kind, keywords) in AlphaIgnitionPersona::slot_keyword_table() {
         if !updated.is_filled(kind) && keywords.iter().any(|k| hay.contains(k)) {
@@ -594,55 +611,59 @@ pub async fn trinity_alpha(
         .map(|k| k.as_str().to_owned())
         .collect::<Vec<_>>();
     let response = match outcome {
-        AlphaIntakeOutcome::NeedsMoreDiscovery { alpha_reply_fa, readiness_pct, .. } => {
-            TrinityAlphaResponse {
-                status: "needs_more_discovery".to_owned(),
-                session_id: session_id.clone(),
-                citizen_id: user.account_id.clone(),
-                alpha_reply_fa,
-                missing_slots: missing_slots.clone(),
-                readiness_pct,
-                updated_slots: slots_to_wire(&updated),
-                master_prompt: None,
-                blueprint: None,
-            }
-        }
-        AlphaIntakeOutcome::LockedForCommandCenter { alpha_handoff_fa, master_prompt, blueprint } => {
-            TrinityAlphaResponse {
-                status: "locked_for_command_center".to_owned(),
-                session_id: master_prompt.session_id.clone(),
-                citizen_id: user.account_id.clone(),
-                alpha_reply_fa: alpha_handoff_fa,
-                missing_slots: Vec::new(),
-                readiness_pct: 100,
-                updated_slots: slots_to_wire(&updated),
-                master_prompt: Some(TrinityMasterPromptView {
-                    spec_hash: master_prompt.spec_hash,
-                    system_directive: master_prompt.system_directive,
-                    functional_spec: master_prompt.functional_spec,
-                    ux_390_constraints: master_prompt.ux_390_constraints,
-                    verification_criteria: master_prompt.verification_criteria,
-                    compiled_prompt: master_prompt.compiled_prompt,
-                    project_name: master_prompt.project_name,
-                    price_stars_hint: master_prompt.price_stars_hint,
-                }),
-                blueprint: Some(TrinityBlueprintView {
-                    project_name: blueprint.project_name,
-                    project_slug: blueprint.project_slug,
-                    modules: blueprint
-                        .modules
-                        .iter()
-                        .map(|m| TrinityBlueprintModuleView {
-                            path: m.path.clone(),
-                            role: m.role.clone(),
-                            dependencies: m.dependencies.clone(),
-                            specialty: m.specialty.as_str(),
-                            specialty_fa: m.specialty.fa_label(),
-                        })
-                        .collect(),
-                }),
-            }
-        }
+        AlphaIntakeOutcome::NeedsMoreDiscovery {
+            alpha_reply_fa,
+            readiness_pct,
+            ..
+        } => TrinityAlphaResponse {
+            status: "needs_more_discovery".to_owned(),
+            session_id: session_id.clone(),
+            citizen_id: user.account_id.clone(),
+            alpha_reply_fa,
+            missing_slots: missing_slots.clone(),
+            readiness_pct,
+            updated_slots: slots_to_wire(&updated),
+            master_prompt: None,
+            blueprint: None,
+        },
+        AlphaIntakeOutcome::LockedForCommandCenter {
+            alpha_handoff_fa,
+            master_prompt,
+            blueprint,
+        } => TrinityAlphaResponse {
+            status: "locked_for_command_center".to_owned(),
+            session_id: master_prompt.session_id.clone(),
+            citizen_id: user.account_id.clone(),
+            alpha_reply_fa: alpha_handoff_fa,
+            missing_slots: Vec::new(),
+            readiness_pct: 100,
+            updated_slots: slots_to_wire(&updated),
+            master_prompt: Some(TrinityMasterPromptView {
+                spec_hash: master_prompt.spec_hash,
+                system_directive: master_prompt.system_directive,
+                functional_spec: master_prompt.functional_spec,
+                ux_390_constraints: master_prompt.ux_390_constraints,
+                verification_criteria: master_prompt.verification_criteria,
+                compiled_prompt: master_prompt.compiled_prompt,
+                project_name: master_prompt.project_name,
+                price_stars_hint: master_prompt.price_stars_hint,
+            }),
+            blueprint: Some(TrinityBlueprintView {
+                project_name: blueprint.project_name,
+                project_slug: blueprint.project_slug,
+                modules: blueprint
+                    .modules
+                    .iter()
+                    .map(|m| TrinityBlueprintModuleView {
+                        path: m.path.clone(),
+                        role: m.role.clone(),
+                        dependencies: m.dependencies.clone(),
+                        specialty: m.specialty.as_str(),
+                        specialty_fa: m.specialty.fa_label(),
+                    })
+                    .collect(),
+            }),
+        },
     };
     Ok(Json(response))
 }
@@ -759,7 +780,7 @@ mod builder_tests {
     use kian_ai::gateway::{AiConfig, CompletionPacket, SlotConfig};
     use kian_contracts::make_test_init_data;
     use kian_db::V3Store;
-    use serde_json::{json, Value};
+    use serde_json::{Value, json};
     use tower::ServiceExt;
 
     const BOT: &str = "123456:TEST-BOT-TOKEN-BUILDER";
@@ -777,7 +798,10 @@ mod builder_tests {
         store.migrate().await.unwrap();
         store.ensure_system_accounts().await.unwrap();
         let mut cfg = base_cfg();
-        cfg.ai = AiConfig { slots: vec![], daily_cap_tokens: 10_000 };
+        cfg.ai = AiConfig {
+            slots: vec![],
+            daily_cap_tokens: 10_000,
+        };
         crate::routes::build_router(
             crate::state::AppState::with_gateway(store, cfg, Arc::new(UnavailableClient)).shared(),
         )
@@ -833,7 +857,9 @@ mod builder_tests {
                     .method("POST")
                     .uri("/api/v1/wallet/mint")
                     .header("x-kian-key", ADMIN)
-                    .body(Body::from(json!({ "accountId": account, "amount": amount }).to_string()))
+                    .body(Body::from(
+                        json!({ "accountId": account, "amount": amount }).to_string(),
+                    ))
                     .unwrap(),
             )
             .await
@@ -899,7 +925,10 @@ mod builder_tests {
             .await
             .unwrap();
         assert_eq!(res.status(), 422);
-        assert_eq!(json_body(res).await["error"]["code"], "BUILDER_ARTIFACT_EMPTY");
+        assert_eq!(
+            json_body(res).await["error"]["code"],
+            "BUILDER_ARTIFACT_EMPTY"
+        );
 
         // 2) first chat turn (Discovery)
         let res = app
@@ -909,7 +938,9 @@ mod builder_tests {
                     .method("POST")
                     .uri(format!("/api/v1/builder/sessions/{session_id}/chat"))
                     .header("authorization", format!("Bearer {creator}"))
-                    .body(Body::from(json!({ "message": "Hi, I have an idea" }).to_string()))
+                    .body(Body::from(
+                        json!({ "message": "Hi, I have an idea" }).to_string(),
+                    ))
                     .unwrap(),
             )
             .await
@@ -941,12 +972,17 @@ mod builder_tests {
         assert_eq!(res.status(), 200);
         let turn2 = json_body(res).await;
         assert_eq!(turn2["session"]["stage"], "ready");
-        let generated_html = turn2["session"]["generatedHtml"].as_str().unwrap().to_owned();
-        assert!(generated_html.contains("<!DOCTYPE html>"));
-        assert!(turn2["session"]["previewHtml"]
+        let generated_html = turn2["session"]["generatedHtml"]
             .as_str()
             .unwrap()
-            .contains("Live preview on KIAN Market"));
+            .to_owned();
+        assert!(generated_html.contains("<!DOCTYPE html>"));
+        assert!(
+            turn2["session"]["previewHtml"]
+                .as_str()
+                .unwrap()
+                .contains("Live preview on KIAN Market")
+        );
 
         // 4) one-click publish to the market with a 20% commission and a 400 Đ price
         let res = app
@@ -971,7 +1007,10 @@ mod builder_tests {
         let published = json_body(res).await;
         let product_id = published["product"]["id"].as_str().unwrap().to_owned();
         assert_eq!(published["alreadyPublished"], false);
-        assert_eq!(published["shareStartParam"], format!("p_{product_id}_r_801"));
+        assert_eq!(
+            published["shareStartParam"],
+            format!("p_{product_id}_r_801")
+        );
 
         // republishing is idempotent and returns the same product
         let res = app
@@ -1005,7 +1044,10 @@ mod builder_tests {
             .await
             .unwrap();
         assert_eq!(res.status(), 201);
-        let escrow_id = json_body(res).await["escrow"]["id"].as_str().unwrap().to_owned();
+        let escrow_id = json_body(res).await["escrow"]["id"]
+            .as_str()
+            .unwrap()
+            .to_owned();
 
         // 6) the buyer receives the full HTML code
         let res = app
@@ -1127,10 +1169,12 @@ mod builder_tests {
         assert_eq!(body["session"]["title"], "Pomodoro Focus Timer");
         assert_eq!(body["session"]["suggestedPrice"], 320);
         assert_eq!(body["session"]["affiliateBps"], 1_500);
-        assert!(body["session"]["generatedHtml"]
-            .as_str()
-            .unwrap()
-            .contains("Pomodoro Timer Tool"));
+        assert!(
+            body["session"]["generatedHtml"]
+                .as_str()
+                .unwrap()
+                .contains("Pomodoro Timer Tool")
+        );
 
         // token usage is recorded in /ai/usage
         let res = app
@@ -1180,7 +1224,8 @@ mod builder_tests {
                 "sessionId": "trn:e2e-alpha-1",
                 "userMessage": "I want to build a product for freelancers with an RTL mobile UI"
             }),
-        ).await;
+        )
+        .await;
         assert_eq!(body["status"], "needs_more_discovery");
         assert!(body["alphaReplyFa"].as_str().unwrap().contains("IQ=136"));
         assert_eq!(body["readinessPct"], 40);
@@ -1256,8 +1301,18 @@ mod builder_tests {
         ).await;
         assert!(body["finalScore"].as_u64().unwrap() >= 85, "score: {body}");
         assert_eq!(body["approvedForListing"], true);
-        assert!(body["maironBadge"].as_str().unwrap().contains("Forge-Grade"));
-        assert!(body["artifactHtml"].as_str().unwrap().contains("data-probe"));
+        assert!(
+            body["maironBadge"]
+                .as_str()
+                .unwrap()
+                .contains("Forge-Grade")
+        );
+        assert!(
+            body["artifactHtml"]
+                .as_str()
+                .unwrap()
+                .contains("data-probe")
+        );
         assert!(body["integratedModules"].as_array().unwrap().len() >= 4);
         let manifest = body["manifest"].as_array().unwrap();
         assert!(manifest.len() >= 4, "one OpenBot sub-agent per module");
@@ -1267,20 +1322,30 @@ mod builder_tests {
         assert_eq!(agent["watchdogSoftSecs"], 450);
         assert_eq!(agent["watchdogHardSecs"], 1200);
         assert_eq!(agent["sanitizerPassed"], true);
-        assert!(agent["promptPreview"].as_str().unwrap().contains("ASSIGNMENT (dynamic)"));
+        assert!(
+            agent["promptPreview"]
+                .as_str()
+                .unwrap()
+                .contains("ASSIGNMENT (dynamic)")
+        );
         assert!(agent["xmlPromptChars"].as_u64().unwrap() > 200);
         let advisory = &body["advisory"];
         assert_eq!(advisory["iq"], 150);
         assert_eq!(advisory["eq"], 145);
         assert_eq!(advisory["lookaheadHorizon"], 8);
         assert_eq!(advisory["tomOrder"], 3);
-        assert!(advisory["thirdOrderTomMarketHookFa"]
-            .as_str()
-            .unwrap()
-            .contains("(XTR)"));
+        assert!(
+            advisory["thirdOrderTomMarketHookFa"]
+                .as_str()
+                .unwrap()
+                .contains("(XTR)")
+        );
         // self-heal loop — the score improvement history is recorded
         let history = body["repairHistory"].as_array().unwrap();
-        assert!(!history.is_empty(), "base assembly starts below the 85 gate");
+        assert!(
+            !history.is_empty(),
+            "base assembly starts below the 85 gate"
+        );
         let first = &history[0];
         assert!(first["scoreAfter"].as_u64().unwrap() > first["scoreBefore"].as_u64().unwrap());
         assert_eq!(body["pillars"]["verificationProof"], 25);
@@ -1307,10 +1372,11 @@ mod builder_tests {
             .unwrap();
         assert_eq!(res.status(), 422);
         let body = json_body(res).await;
-        assert!(body["error"]["message"]
-            .as_str()
-            .unwrap()
-            .contains("readiness >= 80"));
+        assert!(
+            body["error"]["message"]
+                .as_str()
+                .unwrap()
+                .contains("readiness >= 80")
+        );
     }
-
 }

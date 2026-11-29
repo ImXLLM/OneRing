@@ -31,8 +31,8 @@ pub mod migrate;
 pub mod monopoly;
 pub mod nation;
 pub mod outbox;
-pub mod quant;
 pub mod proof;
+pub mod quant;
 pub mod queries;
 pub mod sqlsafe;
 pub mod store;
@@ -56,26 +56,26 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 // ---------- main re-exports (ergonomic API) ----------
 pub use error::{DbError, DbResult};
 pub use genesis::{
-    plan_genesis, GenesisCitizen, GenesisPlan, LegacyProductRow, LegacyUserRow, EXPECTED_SUPPLY,
-    GENESIS_KEY, GENESIS_TX_ID,
+    EXPECTED_SUPPLY, GENESIS_KEY, GENESIS_TX_ID, GenesisCitizen, GenesisPlan, LegacyProductRow,
+    LegacyUserRow, plan_genesis,
 };
-pub use legacy::{read_legacy, LegacySnapshot};
-pub use migrate::{migrate_legacy, reconcile, MigrateReport, ReconcileReport};
-pub use proof::{genesis_proof, ProofReport};
+pub use legacy::{LegacySnapshot, read_legacy};
+pub use migrate::{MigrateReport, ReconcileReport, migrate_legacy, reconcile};
+pub use proof::{ProofReport, genesis_proof};
 pub use store::{
-    now_iso, AccountBalance, ApplyOptions, ApplyResult, CommandOutcome, EconomySummary, OutboxRow,
-    RecentPosting, V3Store,
+    AccountBalance, ApplyOptions, ApplyResult, CommandOutcome, EconomySummary, OutboxRow,
+    RecentPosting, V3Store, now_iso,
 };
 pub use wire::{event_kind, event_payload};
 
 // HITL queue, dashboard product, audit and backup queries + the Trinity 5-star vote
 pub use queries::{
-    deliver_order, AiUsageRow, AuditRowRead, BackupInfo, HitlDecision, HitlRow, ProductFilter,
-    ProductReviewRow, ProductRow,
+    AiUsageRow, AuditRowRead, BackupInfo, HitlDecision, HitlRow, ProductFilter, ProductReviewRow,
+    ProductRow, deliver_order,
 };
 
 // M3 identity — Telegram citizens, sessions, TON deposits
-pub use users::{citizen_account_id, TonDepositRow, UserRow};
+pub use users::{TonDepositRow, UserRow, citizen_account_id};
 
 // M4 brain + HTML product builder (Phase 4)
 pub use brain::{

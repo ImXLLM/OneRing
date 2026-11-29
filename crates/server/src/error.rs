@@ -9,7 +9,7 @@
 //! The 404 response for unknown paths is enveloped too (additive-only) — the SPA and bot never
 //! receive a shapeless body.
 
-use axum::http::{header, StatusCode};
+use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use kian_contracts::{DomainFailure, ErrorEnvelope, HttpFailure};
 use kian_db::DbError;
@@ -83,7 +83,13 @@ impl ApiFailure {
 impl std::fmt::Display for ApiFailure {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let env = self.envelope();
-        write!(f, "{} — {}: {}", self.status(), env.error.code, env.error.message)
+        write!(
+            f,
+            "{} — {}: {}",
+            self.status(),
+            env.error.code,
+            env.error.message
+        )
     }
 }
 

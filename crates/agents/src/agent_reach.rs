@@ -180,7 +180,10 @@ impl SubagentStallWatchdog {
             self.idle_timeout_secs
         };
         if quiet_secs >= limit {
-            StallDecision::Stalled { quiet_secs, in_tool }
+            StallDecision::Stalled {
+                quiet_secs,
+                in_tool,
+            }
         } else {
             StallDecision::Alive
         }
@@ -284,8 +287,14 @@ mod tests {
         assert_eq!(p["id"], 1);
         assert_eq!(p["method"], "tools/call");
         assert_eq!(p["params"]["name"], "web_search_exa");
-        assert_eq!(p["params"]["arguments"]["query"], "yt-dlp github repository");
-        assert_eq!(p["params"]["arguments"]["objective"], "yt-dlp github repository");
+        assert_eq!(
+            p["params"]["arguments"]["query"],
+            "yt-dlp github repository"
+        );
+        assert_eq!(
+            p["params"]["arguments"]["objective"],
+            "yt-dlp github repository"
+        );
         assert_eq!(p["params"]["arguments"]["numResults"], 5);
     }
 
@@ -315,7 +324,10 @@ mod tests {
             "<script src=\"https://challenges.cloudflare.com/turnstile/v0/api.js\"></script>"
         ));
         // Captcha
-        assert!(is_antibot_challenge_page("Security Check", "Please complete the CAPTCHA below"));
+        assert!(is_antibot_challenge_page(
+            "Security Check",
+            "Please complete the CAPTCHA below"
+        ));
         // The Jina warning
         assert!(is_antibot_challenge_page(
             "target",
@@ -323,9 +335,15 @@ mod tests {
         ));
         // The 403/503 wall
         assert!(is_antibot_challenge_page("Error", "<h1>403 Forbidden</h1>"));
-        assert!(is_antibot_challenge_page("Error", "<h1>503 Service Unavailable</h1>"));
+        assert!(is_antibot_challenge_page(
+            "Error",
+            "<h1>503 Service Unavailable</h1>"
+        ));
         // The humanity proof
-        assert!(is_antibot_challenge_page("Gate", "Prove your humanity to continue"));
+        assert!(is_antibot_challenge_page(
+            "Gate",
+            "Prove your humanity to continue"
+        ));
     }
 
     #[test]
@@ -350,7 +368,10 @@ mod tests {
         ));
         // Multi-byte content inside the window — matching still works
         let fa = "\u{633}\u{644}\u{627}\u{645} ".repeat(100); // ≈ 900 bytes of multi-byte content
-        assert!(is_antibot_challenge_page("x", &format!("{fa}just a moment")));
+        assert!(is_antibot_challenge_page(
+            "x",
+            &format!("{fa}just a moment")
+        ));
         // The 4,096 boundary mid-4-byte-character: the cut retreats to a character boundary —
         // no panic, no partial match outside the window
         let prefix = "a".repeat(ANTIBOT_SCAN_BYTES - 3);
@@ -372,14 +393,20 @@ mod tests {
         assert_eq!(w.evaluate(449, false), StallDecision::Alive);
         assert_eq!(
             w.evaluate(450, false),
-            StallDecision::Stalled { quiet_secs: 450, in_tool: false }
+            StallDecision::Stalled {
+                quiet_secs: 450,
+                in_tool: false
+            }
         );
         // Inside a tool the hard cap is 1,200 — 450 seconds of silence inside a build is legitimate.
         assert_eq!(w.evaluate(450, true), StallDecision::Alive);
         assert_eq!(w.evaluate(1_199, true), StallDecision::Alive);
         assert_eq!(
             w.evaluate(1_200, true),
-            StallDecision::Stalled { quiet_secs: 1_200, in_tool: true }
+            StallDecision::Stalled {
+                quiet_secs: 1_200,
+                in_tool: true
+            }
         );
     }
 
@@ -393,23 +420,41 @@ mod tests {
 
     #[test]
     fn attenuate_is_intersection_never_union() {
-        let parent = vec!["web.read".to_owned(), "db.write".to_owned(), "shell.exec".to_owned()];
+        let parent = vec![
+            "web.read".to_owned(),
+            "db.write".to_owned(),
+            "shell.exec".to_owned(),
+        ];
         let subset = vec!["web.read".to_owned(), "db.admin".to_owned()];
         let child = attenuate_capabilities(&parent, &subset);
-        assert_eq!(child, vec!["web.read".to_owned()], "db.admin must never leak in");
+        assert_eq!(
+            child,
+            vec!["web.read".to_owned()],
+            "db.admin must never leak in"
+        );
         // Parent order is preserved even if the subset is scrambled.
         let subset = vec!["shell.exec".to_owned(), "web.read".to_owned()];
         let child = attenuate_capabilities(&parent, &subset);
         assert_eq!(child, vec!["web.read".to_owned(), "shell.exec".to_owned()]);
         // An empty subset → nothing.
-        assert_eq!(attenuate_capabilities(&parent, &[]), [] as [std::string::String; 0]);
+        assert_eq!(
+            attenuate_capabilities(&parent, &[]),
+            [] as [std::string::String; 0]
+        );
     }
 
     #[test]
     fn attenuate_is_monotonic_down_a_spawn_chain() {
-        let root = vec!["a".to_owned(), "b".to_owned(), "c".to_owned(), "d".to_owned()];
-        let child = attenuate_capabilities(&root, &["a".to_owned(), "b".to_owned(), "c".to_owned()]);
-        let grandchild = attenuate_capabilities(&child, &["b".to_owned(), "c".to_owned(), "e".to_owned()]);
+        let root = vec![
+            "a".to_owned(),
+            "b".to_owned(),
+            "c".to_owned(),
+            "d".to_owned(),
+        ];
+        let child =
+            attenuate_capabilities(&root, &["a".to_owned(), "b".to_owned(), "c".to_owned()]);
+        let grandchild =
+            attenuate_capabilities(&child, &["b".to_owned(), "c".to_owned(), "e".to_owned()]);
         assert_eq!(grandchild, vec!["b".to_owned(), "c".to_owned()]);
         // Every child is a subset of its parent — no chain ever grows.
         for cap in &grandchild {

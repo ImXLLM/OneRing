@@ -13,22 +13,22 @@
 
 use std::sync::Arc;
 
+use axum::Json;
 use axum::extract::State;
 use axum::http::HeaderMap;
-use axum::Json;
 
 use kian_contracts::{
-    QuantGateView, QuantMetricsView, QuantStrategyView, QuantStrategiesResponse,
-    QuantSwarmNodeView, QuantTickSelftestView, QuantVibeBacktestRequest,
-    QuantVibeBacktestResponse, QuantVenueEndpointView, QuantVenueView, QuantVenuesResponse,
+    QuantGateView, QuantMetricsView, QuantStrategiesResponse, QuantStrategyView,
+    QuantSwarmNodeView, QuantTickSelftestView, QuantVenueEndpointView, QuantVenueView,
+    QuantVenuesResponse, QuantVibeBacktestRequest, QuantVibeBacktestResponse,
 };
 use kian_db::now_iso;
 use kian_hermes::vibe_trading_engine::{
-    run_vibe_quant_swarm_dag, SWARM_DAG_DEFAULT_BARS, VIBE_QUANT_SIGNATURE,
+    SWARM_DAG_DEFAULT_BARS, VIBE_QUANT_SIGNATURE, run_vibe_quant_swarm_dag,
 };
 use kian_wallet::ccxt_core::{
-    keyless_public_market_matrix, orderbook_gap_guard_probe, precise_tick_selftest_rows,
-    CCXT_CORE_SIGNATURE,
+    CCXT_CORE_SIGNATURE, keyless_public_market_matrix, orderbook_gap_guard_probe,
+    precise_tick_selftest_rows,
 };
 
 use crate::error::{ApiFailure, ApiResult};
@@ -41,9 +41,7 @@ const VIBE_PROMPT_MAX_BYTES: usize = 8_192;
 
 /// Map a keyless venue to the wire view.
 #[must_use]
-pub fn venue_view(
-    v: &kian_wallet::ccxt_core::KeylessMarketVenue,
-) -> QuantVenueView {
+pub fn venue_view(v: &kian_wallet::ccxt_core::KeylessMarketVenue) -> QuantVenueView {
     QuantVenueView {
         id: v.id.to_owned(),
         display_name: v.display_name.to_owned(),
@@ -66,9 +64,7 @@ pub fn venue_view(
 
 /// Map a tick self-test row to the wire view.
 #[must_use]
-pub fn tick_selftest_view(
-    r: &kian_wallet::ccxt_core::TickSelftestRow,
-) -> QuantTickSelftestView {
+pub fn tick_selftest_view(r: &kian_wallet::ccxt_core::TickSelftestRow) -> QuantTickSelftestView {
     QuantTickSelftestView {
         input: r.input.to_owned(),
         tick: r.tick.to_owned(),
@@ -130,7 +126,10 @@ pub async fn venues() -> Json<QuantVenuesResponse> {
             .iter()
             .map(tick_selftest_view)
             .collect(),
-        orderbook_gap_guard: orderbook_gap_guard_probe().iter().map(|s| (*s).to_owned()).collect(),
+        orderbook_gap_guard: orderbook_gap_guard_probe()
+            .iter()
+            .map(|s| (*s).to_owned())
+            .collect(),
         signature: format!("{CCXT_CORE_SIGNATURE}-venues-{count}"),
     })
 }
@@ -162,7 +161,13 @@ pub async fn vibe_backtest(
     let bars = u64::from(req.bars.unwrap_or(default_bars));
     let seed = req.seed.unwrap_or(2026);
 
-    let dag = run_vibe_quant_swarm_dag(&prompt, &symbol, &timeframe, usize::try_from(bars).unwrap_or(SWARM_DAG_DEFAULT_BARS), seed);
+    let dag = run_vibe_quant_swarm_dag(
+        &prompt,
+        &symbol,
+        &timeframe,
+        usize::try_from(bars).unwrap_or(SWARM_DAG_DEFAULT_BARS),
+        seed,
+    );
 
     // persistence — one row per run; the Mairon gate flag is recorded honestly.
     let row_id = format!("quant:{}", uuid::Uuid::now_v7());
@@ -211,7 +216,11 @@ pub async fn vibe_backtest(
 pub fn strategy_view(row: &kian_db::quant::QuantStrategyRow) -> QuantStrategyView {
     let strategy_id = serde_json::from_str::<serde_json::Value>(&row.strategy_ast_json)
         .ok()
-        .and_then(|v| v.get("strategy_id").and_then(serde_json::Value::as_str).map(str::to_owned))
+        .and_then(|v| {
+            v.get("strategy_id")
+                .and_then(serde_json::Value::as_str)
+                .map(str::to_owned)
+        })
         .unwrap_or_default();
     QuantStrategyView {
         id: row.id.clone(),
@@ -232,7 +241,9 @@ pub fn strategy_view(row: &kian_db::quant::QuantStrategyRow) -> QuantStrategyVie
 ///
 /// # Errors
 /// 500 SQL error.
-pub async fn strategies(State(state): State<Arc<AppState>>) -> ApiResult<Json<QuantStrategiesResponse>> {
+pub async fn strategies(
+    State(state): State<Arc<AppState>>,
+) -> ApiResult<Json<QuantStrategiesResponse>> {
     let rows = state.store.list_quant_strategies(100).await?;
     let count = rows.len();
     Ok(Json(QuantStrategiesResponse {
@@ -270,10 +281,11 @@ mod tests {
     #[test]
     fn metrics_view_carries_claim_hash() {
         use kian_hermes::vibe_trading_engine::{
-            compile_vibe_to_strategy_ast, CausalBacktestEngine,
+            CausalBacktestEngine, compile_vibe_to_strategy_ast,
         };
         let ast = compile_vibe_to_strategy_ast("buy rsi below 45", "BTC-USDT", "1h");
-        let candles = kian_hermes::vibe_trading_engine::generate_deterministic_ohlcv("BTC-USDT", 360, 7);
+        let candles =
+            kian_hermes::vibe_trading_engine::generate_deterministic_ohlcv("BTC-USDT", 360, 7);
         let report = CausalBacktestEngine::default().run(&ast, &candles);
         let view = metrics_view(&report);
         assert!(view.causal_slice_proof);

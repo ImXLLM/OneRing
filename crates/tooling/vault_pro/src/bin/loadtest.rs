@@ -12,31 +12,41 @@
 //!          [--body '{}'] [--json out.json] [--label health]
 //! ```
 
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 /// Reads the `--flag` value from the arguments.
 fn arg_of(args: &[String], flag: &str) -> Option<String> {
-    args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1)).cloned()
+    args.iter()
+        .position(|a| a == flag)
+        .and_then(|i| args.get(i + 1))
+        .cloned()
 }
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let Some(url) = arg_of(&args, "--url") else {
-        eprintln!("usage: loadtest --url <u> [--duration 10] [--concurrency 8] [--header k:v] [--body s] [--json f] [--label l]");
+        eprintln!(
+            "usage: loadtest --url <u> [--duration 10] [--concurrency 8] [--header k:v] [--body s] [--json f] [--label l]"
+        );
         std::process::exit(2);
     };
-    let duration: u64 = arg_of(&args, "--duration").and_then(|v| v.parse().ok()).unwrap_or(10);
-    let concurrency: usize =
-        arg_of(&args, "--concurrency").and_then(|v| v.parse().ok()).unwrap_or(8);
+    let duration: u64 = arg_of(&args, "--duration")
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(10);
+    let concurrency: usize = arg_of(&args, "--concurrency")
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(8);
     let header = arg_of(&args, "--header");
     let body = arg_of(&args, "--body");
     let json_out = arg_of(&args, "--json");
     let label = arg_of(&args, "--label").unwrap_or_else(|| "unlabeled".into());
 
-    let client = reqwest::Client::builder().timeout(Duration::from_secs(10)).build()?;
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(10))
+        .build()?;
     let stop = Arc::new(AtomicBool::new(false));
     let ok_count = Arc::new(AtomicU64::new(0));
     let err_count = Arc::new(AtomicU64::new(0));
@@ -59,8 +69,11 @@ async fn main() -> anyhow::Result<()> {
         let body = body.clone();
         workers.spawn(async move {
             while !stop.load(Ordering::Relaxed) {
-                let method =
-                    if body.is_some() { reqwest::Method::POST } else { reqwest::Method::GET };
+                let method = if body.is_some() {
+                    reqwest::Method::POST
+                } else {
+                    reqwest::Method::GET
+                };
                 let mut req = client.request(method, &url);
                 if let Some(h) = &header {
                     if let Some((k, v)) = h.split_once(':') {
@@ -68,7 +81,9 @@ async fn main() -> anyhow::Result<()> {
                     }
                 }
                 if let Some(b) = &body {
-                    req = req.header("content-type", "application/json").body(b.clone());
+                    req = req
+                        .header("content-type", "application/json")
+                        .body(b.clone());
                 }
                 let t0 = Instant::now();
                 match req.send().await {
@@ -77,7 +92,11 @@ async fn main() -> anyhow::Result<()> {
                         let _ = res.bytes().await;
                         ok.fetch_add(1, Ordering::Relaxed);
                         lat.lock().await.push(t0.elapsed().as_micros());
-                        st.lock().await.entry(status).and_modify(|c| *c += 1).or_insert(1);
+                        st.lock()
+                            .await
+                            .entry(status)
+                            .and_modify(|c| *c += 1)
+                            .or_insert(1);
                     }
                     Err(_) => {
                         err.fetch_add(1, Ordering::Relaxed);

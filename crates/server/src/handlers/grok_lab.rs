@@ -12,12 +12,12 @@
 
 use std::sync::Arc;
 
+use axum::Json;
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
-use axum::Json;
 
-use kian_contracts::grok_lab::{GrokLabSummaryResponse, GrokLabTelemetryRequest};
 use kian_contracts::HttpFailure;
+use kian_contracts::grok_lab::{GrokLabSummaryResponse, GrokLabTelemetryRequest};
 
 use crate::error::{ApiFailure, ApiResult};
 use crate::handlers::hermes::load_lab_telemetry_entries;
@@ -43,6 +43,13 @@ pub async fn insert_telemetry(
     let _user = require_session(&state, &headers).await?;
     let body: GrokLabTelemetryRequest = parse_body(&bytes)?;
     validate_telemetry(&body)?;
+    // Seal v5 — only a caller holding the admin key may flag a row as
+    // usable_for_training; a citizen session always stores false (fail-closed).
+    let admin_header = headers
+        .get("x-kian-key")
+        .or_else(|| headers.get("x-admin-key"))
+        .and_then(|v| v.to_str().ok());
+    let is_admin = kian_contracts::verify_kian_key(admin_header, state.config.admin_key.as_deref());
     let row = kian_db::UserLabTelemetryLogRow {
         id: body.id.clone(),
         dna_code: body.dna_code.clone(),
@@ -66,10 +73,18 @@ pub async fn insert_telemetry(
         response_text: body.response_text.clone(),
         rea_score: body.rea_score,
         latency_ms: body.latency_ms,
-        usable_for_training: body.usable_for_training,
+        usable_for_training: if is_admin {
+            body.usable_for_training
+        } else {
+            false
+        },
         created_at: kian_db::now_iso(),
     };
-    state.store.insert_lab_telemetry_log(&row).await.map_err(ApiFailure::from)?;
+    state
+        .store
+        .insert_lab_telemetry_log(&row)
+        .await
+        .map_err(ApiFailure::from)?;
     Ok(StatusCode::CREATED)
 }
 
@@ -77,11 +92,18 @@ pub async fn insert_telemetry(
 ///
 /// # Errors
 /// 401 missing admin key; 500 db.
-pub async fn export_sft_dpo(State(state): State<Arc<AppState>>, headers: HeaderMap) -> ApiResult<String> {
+pub async fn export_sft_dpo(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+) -> ApiResult<String> {
     require_admin(&headers, state.config.admin_key.as_deref())?;
-    let entries = load_lab_telemetry_entries(&state).await.map_err(ApiFailure::from)?;
-    let export =
-        kian_hermes::grok_ux_and_lab_engine::export_rlhf_training_dataset_jsonl(&entries, EXPORT_MIN_REA_SCORE);
+    let entries = load_lab_telemetry_entries(&state)
+        .await
+        .map_err(ApiFailure::from)?;
+    let export = kian_hermes::grok_ux_and_lab_engine::export_rlhf_training_dataset_jsonl(
+        &entries,
+        EXPORT_MIN_REA_SCORE,
+    );
     let mut combined = export.sft_jsonl;
     if !combined.is_empty() && !combined.ends_with('\n') {
         combined.push('\n');
@@ -94,9 +116,14 @@ pub async fn export_sft_dpo(State(state): State<Arc<AppState>>, headers: HeaderM
 ///
 /// # Errors
 /// 401 missing/expired session; 500 db.
-pub async fn summary(State(state): State<Arc<AppState>>, headers: HeaderMap) -> ApiResult<Json<GrokLabSummaryResponse>> {
+pub async fn summary(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+) -> ApiResult<Json<GrokLabSummaryResponse>> {
     let _user = require_session(&state, &headers).await?;
-    let entries = load_lab_telemetry_entries(&state).await.map_err(ApiFailure::from)?;
+    let entries = load_lab_telemetry_entries(&state)
+        .await
+        .map_err(ApiFailure::from)?;
     let total = entries.len();
     let avg = if total == 0 {
         0.0
@@ -125,11 +152,17 @@ fn validate_telemetry(body: &GrokLabTelemetryRequest) -> Result<(), ApiFailure> 
         failure.message = format!("Invalid grok-lab telemetry — {field}: {reason}");
         ApiFailure::Http(failure)
     }
-    let id_ok = (body.id.starts_with("evt:") || body.id.starts_with("lab:")) && body.id.len() >= 8 && body.id.len() <= 128;
+    let id_ok = (body.id.starts_with("evt:") || body.id.starts_with("lab:"))
+        && body.id.len() >= 8
+        && body.id.len() <= 128;
     if !id_ok {
-        return Err(invalid("id", "must be `evt:fp:…` or `lab:DNA:…`, 8-128 chars"));
+        return Err(invalid(
+            "id",
+            "must be `evt:fp:…` or `lab:DNA:…`, 8-128 chars",
+        ));
     }
-    let dna_ok = body.dna_code.starts_with("DNA_") && body.dna_code.len() >= 6 && body.dna_code.len() <= 64;
+    let dna_ok =
+        body.dna_code.starts_with("DNA_") && body.dna_code.len() >= 6 && body.dna_code.len() <= 64;
     if !dna_ok {
         return Err(invalid("dnaCode", "must be a DNA_01..DNA_10 cohort code"));
     }
@@ -143,7 +176,10 @@ fn validate_telemetry(body: &GrokLabTelemetryRequest) -> Result<(), ApiFailure> 
         return Err(invalid("latencyMs", "must be non-negative"));
     }
     if body.prompt_text.trim().is_empty() || body.response_text.trim().is_empty() {
-        return Err(invalid("promptText/responseText", "prompt and response text are required"));
+        return Err(invalid(
+            "promptText/responseText",
+            "prompt and response text are required",
+        ));
     }
     Ok(())
 }

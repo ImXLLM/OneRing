@@ -11,21 +11,21 @@
 
 use std::sync::Arc;
 
+use axum::Json;
 use axum::extract::State;
 use axum::http::HeaderMap;
-use axum::Json;
 
 use kian_contracts::{
     ArdaFlagView, ArdaFlagsCatalogResponse, ArdaLocaleParityView, ArdaLocalizeRequest,
     ArdaLocalizeResponse, ArdaParityReportView, MAX_PREVIEW_HTML_BYTES,
 };
 use kian_db::now_iso;
-use kian_hermes::arda_fishkal_engine::{
-    arda_content_sha256, detect_origin_locale, inject_arda_runtime, is_planetary_locale,
-    render_product_flag_strip, validate_catalog_parity, ArdaFishkalBundleGenerator,
-    ARDA_RUNTIME_SIGNATURE, PLANETARY_LOCALE_COUNT,
-};
 use kian_domain::{DomainError, DomainErrorCode};
+use kian_hermes::arda_fishkal_engine::{
+    ARDA_RUNTIME_SIGNATURE, ArdaFishkalBundleGenerator, PLANETARY_LOCALE_COUNT,
+    arda_content_sha256, detect_origin_locale, inject_arda_runtime, is_planetary_locale,
+    render_product_flag_strip, validate_catalog_parity,
+};
 
 use crate::error::{ApiFailure, ApiResult};
 use crate::handlers::parse_body;
@@ -89,31 +89,37 @@ pub async fn localize_now(
     let user = require_session(&state, &headers).await?;
     let req: ArdaLocalizeRequest = parse_body(&body)?;
 
-    let (html, product_id) = if let Some(raw) = req.html.as_deref().map(str::trim).filter(|h| !h.is_empty()) {
-        if raw.len() > MAX_PREVIEW_HTML_BYTES {
-            return Err(kian_contracts::HttpFailure::invalid_request(1).into());
-        }
-        (raw.to_owned(), None)
-    } else if let Some(pid) = req.product_id.as_deref().map(str::trim).filter(|p| !p.is_empty()) {
-        let product = state
-            .store
-            .get_product(pid)
-            .await
-            .map_err(ApiFailure::from)?
-            .ok_or_else::<ApiFailure, _>(|| {
-                DomainError::new(
-                    DomainErrorCode::ProductNotFound,
-                    format!("Product {pid} does not exist"),
-                )
+    let (html, product_id) =
+        if let Some(raw) = req.html.as_deref().map(str::trim).filter(|h| !h.is_empty()) {
+            if raw.len() > MAX_PREVIEW_HTML_BYTES {
+                return Err(kian_contracts::HttpFailure::invalid_request(1).into());
+            }
+            (raw.to_owned(), None)
+        } else if let Some(pid) = req
+            .product_id
+            .as_deref()
+            .map(str::trim)
+            .filter(|p| !p.is_empty())
+        {
+            let product = state
+                .store
+                .get_product(pid)
+                .await
+                .map_err(ApiFailure::from)?
+                .ok_or_else::<ApiFailure, _>(|| {
+                    DomainError::new(
+                        DomainErrorCode::ProductNotFound,
+                        format!("Product {pid} does not exist"),
+                    )
                     .into()
-            })?;
-        if product.seller_id != user.account_id {
-            return Err(kian_contracts::HttpFailure::forbidden_escrow_role().into());
-        }
-        (product.preview_html.clone(), Some(pid.to_owned()))
-    } else {
-        return Err(kian_contracts::HttpFailure::invalid_request(1).into());
-    };
+                })?;
+            if product.seller_id != user.account_id {
+                return Err(kian_contracts::HttpFailure::forbidden_escrow_role().into());
+            }
+            (product.preview_html.clone(), Some(pid.to_owned()))
+        } else {
+            return Err(kian_contracts::HttpFailure::invalid_request(1).into());
+        };
 
     // origin — a valid provided value or deterministic detection.
     let origin = req
@@ -138,13 +144,17 @@ pub async fn localize_now(
             .collect(),
     };
 
-    let bundle = ArdaFishkalBundleGenerator.generate(&origin, &targets.iter().map(String::as_str).collect::<Vec<_>>());
+    let bundle = ArdaFishkalBundleGenerator.generate(
+        &origin,
+        &targets.iter().map(String::as_str).collect::<Vec<_>>(),
+    );
     let injection = inject_arda_runtime(&html, &bundle);
     let strip_codes: Vec<&str> = bundle.locales.iter().map(String::as_str).collect();
     let strip = render_product_flag_strip(&origin, &strip_codes[1..]).unwrap_or_default();
 
     // mechanical balance of the unified 6-domain catalog — a 100% gate.
-    let parity = validate_catalog_parity(&kian_hermes::arda_fishkal_engine::default_planetary_catalog());
+    let parity =
+        validate_catalog_parity(&kian_hermes::arda_fishkal_engine::default_planetary_catalog());
     let parity_view = ArdaParityReportView {
         base_locale: parity.base_locale.clone(),
         total_keys: u32::try_from(parity.total_keys).unwrap_or(u32::MAX),
@@ -171,7 +181,8 @@ pub async fn localize_now(
             .stamp_product_arda(
                 pid,
                 &origin,
-                &serde_json::to_string(&supported).unwrap_or_else(|_| "[\"en\",\"fa\",\"ar\"]".to_owned()),
+                &serde_json::to_string(&supported)
+                    .unwrap_or_else(|_| "[\"en\",\"fa\",\"ar\"]".to_owned()),
                 None,
                 None,
                 &stamp,
@@ -256,10 +267,7 @@ mod tests {
             parse_supported_locales("[\"en\",\"fa\",\"ar\"]"),
             ["en", "fa", "ar"]
         );
-        assert_eq!(
-            parse_supported_locales("not json"),
-            ["en", "fa", "ar"]
-        );
+        assert_eq!(parse_supported_locales("not json"), ["en", "fa", "ar"]);
     }
 
     #[test]
@@ -292,9 +300,19 @@ mod tests {
         assert_eq!(fa["dir"], "rtl");
         assert_eq!(fa["intlLocale"], "fa-IR");
         // Fishkal verbatim SVG — the Iran flag with green `#239f40`.
-        assert!(fa["svg"].as_str().unwrap().contains("viewBox=\"0 0 20 14\""));
+        assert!(
+            fa["svg"]
+                .as_str()
+                .unwrap()
+                .contains("viewBox=\"0 0 20 14\"")
+        );
         assert!(fa["svg"].as_str().unwrap().contains("#239f40"));
-        assert!(fa["circularBadgeHtml"].as_str().unwrap().contains("border-radius:50%"));
+        assert!(
+            fa["circularBadgeHtml"]
+                .as_str()
+                .unwrap()
+                .contains("border-radius:50%")
+        );
         let ur = locales.iter().find(|l| l["code"] == "ur").unwrap();
         assert_eq!(ur["strCode"], "UR");
         let en = locales.iter().find(|l| l["code"] == "en").unwrap();
@@ -384,7 +402,10 @@ mod tests {
         );
         // catalog mechanical balance — 100%.
         assert_eq!(body["parityReport"]["fullyParity"], true);
-        assert_eq!(body["parityReport"]["coverageScore"], serde_json::json!(1.0));
+        assert_eq!(
+            body["parityReport"]["coverageScore"],
+            serde_json::json!(1.0)
+        );
         assert_eq!(body["parityReport"]["totalKeys"], 7);
         // sha256 seal — 64 hex digits.
         let sha = body["contentSha256"].as_str().unwrap();
@@ -445,7 +466,8 @@ mod tests {
                     .uri("/api/v1/arda/localize-now")
                     .header("authorization", format!("Bearer {seller}"))
                     .body(Body::from(
-                        json!({ "productId": pid, "targetLocales": ["en", "ar", "tr"] }).to_string(),
+                        json!({ "productId": pid, "targetLocales": ["en", "ar", "tr"] })
+                            .to_string(),
                     ))
                     .unwrap(),
             )

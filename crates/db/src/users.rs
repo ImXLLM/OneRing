@@ -12,7 +12,7 @@
 //! with `?`) — so per sqlx's own guidance they are marked as audited with
 //! `AssertSqlSafe`.
 use crate::error::{DbError, DbResult};
-use crate::store::{now_iso, V3Store};
+use crate::store::{V3Store, now_iso};
 
 /// Citizen account prefix — the Telegram identity is tied to this ledger account.
 pub const CITIZEN_PREFIX: &str = "citizen:";
@@ -63,7 +63,8 @@ pub struct TonDepositRow {
     pub confirmed_by: Option<String>,
 }
 
-const USER_SELECT: &str = r#"SELECT "id","telegramId","username","tonAddress","accountId","createdAt" FROM "User""#;
+const USER_SELECT: &str =
+    r#"SELECT "id","telegramId","username","tonAddress","accountId","createdAt" FROM "User""#;
 
 #[allow(clippy::needless_pass_by_value)] // sqlx pattern: Row ownership comes from the fetch result and is consumed
 fn user_row_from(row: sqlx::sqlite::SqliteRow) -> UserRow {
@@ -125,8 +126,10 @@ impl V3Store {
         .bind(now_iso())
         .execute(self.pool_ref())
         .await?;
-        self.audit_ext("server", "user.upsert", Some(&id), None).await?;
-        self.get_user(&id).await?
+        self.audit_ext("server", "user.upsert", Some(&id), None)
+            .await?;
+        self.get_user(&id)
+            .await?
             .ok_or_else(|| DbError::Config(format!("user {id} vanished after upsert")))
     }
 
@@ -160,7 +163,8 @@ impl V3Store {
                 format!("User {user_id} does not exist"),
             )));
         }
-        self.audit_ext("server", "user.ton_address", Some(user_id), None).await?;
+        self.audit_ext("server", "user.ton_address", Some(user_id), None)
+            .await?;
         Ok(())
     }
 
@@ -168,7 +172,12 @@ impl V3Store {
     ///
     /// # Errors
     /// SQL error.
-    pub async fn create_session(&self, token: &str, user_id: &str, expires_at: &str) -> DbResult<()> {
+    pub async fn create_session(
+        &self,
+        token: &str,
+        user_id: &str,
+        expires_at: &str,
+    ) -> DbResult<()> {
         sqlx::query(
             r#"INSERT INTO "Session" ("token","userId","createdAt","expiresAt") VALUES (?,?,?,?)"#,
         )
@@ -242,7 +251,8 @@ impl V3Store {
         .bind(&d.created_at)
         .execute(self.pool_ref())
         .await?;
-        self.audit_ext("server", "ton_deposit.create", Some(&d.id), None).await?;
+        self.audit_ext("server", "ton_deposit.create", Some(&d.id), None)
+            .await?;
         Ok(())
     }
 
@@ -253,8 +263,10 @@ impl V3Store {
     pub async fn get_ton_deposit_by_hash(&self, tx_hash: &str) -> DbResult<Option<TonDepositRow>> {
         // audited: const prefix + bind — no user input in the string
         let sql = format!("{DEPOSIT_SELECT} WHERE \"txHash\" = ?");
-        let row =
-            sqlx::query(sqlx::AssertSqlSafe(sql)).bind(tx_hash).fetch_optional(self.pool_ref()).await?;
+        let row = sqlx::query(sqlx::AssertSqlSafe(sql))
+            .bind(tx_hash)
+            .fetch_optional(self.pool_ref())
+            .await?;
         Ok(row.map(deposit_row_from))
     }
 
@@ -264,9 +276,8 @@ impl V3Store {
     /// SQL error.
     pub async fn list_ton_deposits_for(&self, user_id: &str) -> DbResult<Vec<TonDepositRow>> {
         // audited: const prefix + bind — no user input in the string
-        let sql = format!(
-            r#"{DEPOSIT_SELECT} WHERE "userId" = ? ORDER BY "createdAt" DESC LIMIT 50"#
-        );
+        let sql =
+            format!(r#"{DEPOSIT_SELECT} WHERE "userId" = ? ORDER BY "createdAt" DESC LIMIT 50"#);
         let rows = sqlx::query(sqlx::AssertSqlSafe(sql))
             .bind(user_id)
             .fetch_all(self.pool_ref())
@@ -321,8 +332,15 @@ impl V3Store {
                 )),
             });
         }
-        self.audit_ext("server", format!("ton_deposit.{status}").as_str(), Some(id), None).await?;
-        self.get_ton_deposit(id).await?
+        self.audit_ext(
+            "server",
+            format!("ton_deposit.{status}").as_str(),
+            Some(id),
+            None,
+        )
+        .await?;
+        self.get_ton_deposit(id)
+            .await?
             .ok_or_else(|| DbError::Config(format!("deposit {id} vanished after update")))
     }
 }
@@ -341,15 +359,32 @@ mod tests {
     #[tokio::test]
     async fn ensure_telegram_user_is_idempotent_and_renames() {
         let store = fresh_store().await;
-        let first = store.ensure_telegram_user("123", Some("ali")).await.unwrap();
+        let first = store
+            .ensure_telegram_user("123", Some("ali"))
+            .await
+            .unwrap();
         assert_eq!(first.id, "citizen:123");
         assert_eq!(first.account_id, "citizen:123");
-        let again = store.ensure_telegram_user("123", Some("ali_new")).await.unwrap();
-        assert_eq!(again.created_at, first.created_at, "same row — not duplicated");
-        assert_eq!(again.username.as_deref(), Some("ali_new"), "username refreshed");
+        let again = store
+            .ensure_telegram_user("123", Some("ali_new"))
+            .await
+            .unwrap();
+        assert_eq!(
+            again.created_at, first.created_at,
+            "same row — not duplicated"
+        );
+        assert_eq!(
+            again.username.as_deref(),
+            Some("ali_new"),
+            "username refreshed"
+        );
         // a login without a username (raw dev-login) never wipes a migrated username
         let anonymous = store.ensure_telegram_user("123", None).await.unwrap();
-        assert_eq!(anonymous.username.as_deref(), Some("ali_new"), "None preserves username");
+        assert_eq!(
+            anonymous.username.as_deref(),
+            Some("ali_new"),
+            "None preserves username"
+        );
         // the ledger account is actually created — zero balance
         assert_eq!(store.balance_of("citizen:123").await.unwrap(), Some(0));
     }
@@ -364,16 +399,38 @@ mod tests {
             .await
             .unwrap();
         store
-            .create_session(&"tok_expired".repeat(8), &user.id, "2000-01-01T00:00:00.000Z")
+            .create_session(
+                &"tok_expired".repeat(8),
+                &user.id,
+                "2000-01-01T00:00:00.000Z",
+            )
             .await
             .unwrap();
 
-        assert!(store.session_user(&"tok_valid".repeat(8)).await.unwrap().is_some());
-        assert!(store.session_user(&"tok_expired".repeat(8)).await.unwrap().is_none());
+        assert!(
+            store
+                .session_user(&"tok_valid".repeat(8))
+                .await
+                .unwrap()
+                .is_some()
+        );
+        assert!(
+            store
+                .session_user(&"tok_expired".repeat(8))
+                .await
+                .unwrap()
+                .is_none()
+        );
         assert!(store.session_user("unknown-token").await.unwrap().is_none());
 
         store.delete_session(&"tok_valid".repeat(8)).await.unwrap();
-        assert!(store.session_user(&"tok_valid".repeat(8)).await.unwrap().is_none());
+        assert!(
+            store
+                .session_user(&"tok_valid".repeat(8))
+                .await
+                .unwrap()
+                .is_none()
+        );
     }
 
     #[tokio::test]
@@ -409,6 +466,11 @@ mod tests {
         assert_eq!(confirmed.confirmed_by.as_deref(), Some("admin"));
 
         // a second transition from PENDING is impossible
-        assert!(store.set_ton_deposit_status("dep:1", "REJECTED", "admin").await.is_err());
+        assert!(
+            store
+                .set_ton_deposit_status("dep:1", "REJECTED", "admin")
+                .await
+                .is_err()
+        );
     }
 }

@@ -44,12 +44,20 @@ impl BudgetEnvelope {
         let used = used_today.max(0);
         let est = estimate.max(0);
         if used >= self.daily_cap_tokens {
-            return BudgetDecision::Exhausted { used, cap: self.daily_cap_tokens };
+            return BudgetDecision::Exhausted {
+                used,
+                cap: self.daily_cap_tokens,
+            };
         }
         if used + est <= self.daily_cap_tokens {
-            BudgetDecision::Allowed { remaining_after: self.daily_cap_tokens - used - est }
+            BudgetDecision::Allowed {
+                remaining_after: self.daily_cap_tokens - used - est,
+            }
         } else {
-            BudgetDecision::Exhausted { used, cap: self.daily_cap_tokens }
+            BudgetDecision::Exhausted {
+                used,
+                cap: self.daily_cap_tokens,
+            }
         }
     }
 
@@ -68,24 +76,47 @@ mod tests {
     #[test]
     fn hard_envelope_refuses_when_estimate_exceeds_room() {
         let env = BudgetEnvelope::new(1_000).expect("positive cap");
-        assert_eq!(env.precheck(900, 200), BudgetDecision::Exhausted { used: 900, cap: 1_000 });
+        assert_eq!(
+            env.precheck(900, 200),
+            BudgetDecision::Exhausted {
+                used: 900,
+                cap: 1_000
+            }
+        );
     }
 
     /// Inside the envelope → allowed with the exact remainder; usage equal to the cap → exhausted.
     #[test]
     fn inside_envelope_is_allowed_with_exact_remaining() {
         let env = BudgetEnvelope::new(1_000).expect("positive cap");
-        assert_eq!(env.precheck(300, 200), BudgetDecision::Allowed { remaining_after: 500 });
+        assert_eq!(
+            env.precheck(300, 200),
+            BudgetDecision::Allowed {
+                remaining_after: 500
+            }
+        );
         // used == cap → gate closed (same rule as a zero cap — today's usage is spent)
-        assert_eq!(env.precheck(1_000, 0), BudgetDecision::Exhausted { used: 1_000, cap: 1_000 });
+        assert_eq!(
+            env.precheck(1_000, 0),
+            BudgetDecision::Exhausted {
+                used: 1_000,
+                cap: 1_000
+            }
+        );
     }
 
     /// A zero cap rejects everything — fail-closed.
     #[test]
     fn zero_cap_refuses_everything() {
         let env = BudgetEnvelope::new(0).expect("zero is valid");
-        assert!(matches!(env.precheck(0, 1), BudgetDecision::Exhausted { .. }));
-        assert!(matches!(env.precheck(0, 0), BudgetDecision::Exhausted { .. }));
+        assert!(matches!(
+            env.precheck(0, 1),
+            BudgetDecision::Exhausted { .. }
+        ));
+        assert!(matches!(
+            env.precheck(0, 0),
+            BudgetDecision::Exhausted { .. }
+        ));
     }
 
     /// A negative cap is never created; negative consumption clamps to zero.
@@ -93,7 +124,12 @@ mod tests {
     fn negative_inputs_fail_closed() {
         assert!(BudgetEnvelope::new(-1).is_none());
         let env = BudgetEnvelope::new(100).expect("cap");
-        assert_eq!(env.precheck(-50, 10), BudgetDecision::Allowed { remaining_after: 90 });
+        assert_eq!(
+            env.precheck(-50, 10),
+            BudgetDecision::Allowed {
+                remaining_after: 90
+            }
+        );
         assert_eq!(env.remaining(-999), 100);
     }
 }

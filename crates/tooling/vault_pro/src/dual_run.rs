@@ -173,11 +173,26 @@ pub fn parity_gate(green: usize, total: usize, has_financial_diff: bool) -> Gate
 #[must_use]
 pub fn rollout_plan() -> [(u8, &'static str); 5] {
     [
-        (0, "shadow — \u{67e}\u{627}\u{633}\u{62e} \u{641}\u{642}\u{637} \u{627}\u{632} TS\u{60c} Rust \u{62b}\u{628}\u{62a} \u{645}\u{6cc}‌\u{6a9}\u{646}\u{62f}"),
-        (1, "\u{6f1}\u{66a} — \u{622}\u{63a}\u{627}\u{632} \u{62a}\u{631}\u{627}\u{641}\u{6cc}\u{6a9} \u{648}\u{627}\u{642}\u{639}\u{6cc} (\u{6f4}\u{6f8} \u{633}\u{627}\u{639}\u{62a} \u{67e}\u{627}\u{6cc}\u{62f}\u{627}\u{631}\u{6cc})"),
-        (10, "\u{6f1}\u{6f0}\u{66a} — \u{67e}\u{633} \u{627}\u{632} \u{633}\u{628}\u{632}\u{6cc} parity \u{648} p95 \u{67e}\u{644}\u{647}\u{654} \u{642}\u{628}\u{644}"),
-        (50, "\u{6f5}\u{6f0}\u{66a} — \u{647}\u{645}\u{627}\u{646} \u{6af}\u{6cc}\u{62a}"),
-        (100, "\u{6f1}\u{6f0}\u{6f0}\u{66a} — \u{633}\u{67e}\u{631} HITL \u{62a}\u{627} \u{6f3} \u{631}\u{648}\u{632} \u{67e}\u{627}\u{6cc}\u{62f}\u{627}\u{631}\u{6cc} \u{628}\u{627}\u{642}\u{6cc} \u{627}\u{633}\u{62a}"),
+        (
+            0,
+            "shadow — \u{67e}\u{627}\u{633}\u{62e} \u{641}\u{642}\u{637} \u{627}\u{632} TS\u{60c} Rust \u{62b}\u{628}\u{62a} \u{645}\u{6cc}‌\u{6a9}\u{646}\u{62f}",
+        ),
+        (
+            1,
+            "\u{6f1}\u{66a} — \u{622}\u{63a}\u{627}\u{632} \u{62a}\u{631}\u{627}\u{641}\u{6cc}\u{6a9} \u{648}\u{627}\u{642}\u{639}\u{6cc} (\u{6f4}\u{6f8} \u{633}\u{627}\u{639}\u{62a} \u{67e}\u{627}\u{6cc}\u{62f}\u{627}\u{631}\u{6cc})",
+        ),
+        (
+            10,
+            "\u{6f1}\u{6f0}\u{66a} — \u{67e}\u{633} \u{627}\u{632} \u{633}\u{628}\u{632}\u{6cc} parity \u{648} p95 \u{67e}\u{644}\u{647}\u{654} \u{642}\u{628}\u{644}",
+        ),
+        (
+            50,
+            "\u{6f5}\u{6f0}\u{66a} — \u{647}\u{645}\u{627}\u{646} \u{6af}\u{6cc}\u{62a}",
+        ),
+        (
+            100,
+            "\u{6f1}\u{6f0}\u{6f0}\u{66a} — \u{633}\u{67e}\u{631} HITL \u{62a}\u{627} \u{6f3} \u{631}\u{648}\u{632} \u{67e}\u{627}\u{6cc}\u{62f}\u{627}\u{631}\u{6cc} \u{628}\u{627}\u{642}\u{6cc} \u{627}\u{633}\u{62a}",
+        ),
     ]
 }
 
@@ -209,12 +224,19 @@ mod tests {
         let b = stable_bucket(&m);
         assert_eq!(a, b);
         // a different body → a different bucket (equal probability 2⁻⁶⁴ — practically impossible)
-        assert_ne!(stable_bucket(&meta("POST", "/api/v1/escrows", br#"{"amount":11}"#)), a);
+        assert_ne!(
+            stable_bucket(&meta("POST", "/api/v1/escrows", br#"{"amount":11}"#)),
+            a
+        );
     }
 
     #[test]
     fn pct_zero_sends_everything_to_ts() {
-        let cfg = DualRunConfig { rust_traffic_pct: 0, shadow: false, ..DualRunConfig::default() };
+        let cfg = DualRunConfig {
+            rust_traffic_pct: 0,
+            shadow: false,
+            ..DualRunConfig::default()
+        };
         for i in 0..64 {
             let path = format!("/api/v1/r{i}");
             let m = meta(GET, &path, b"");
@@ -224,8 +246,11 @@ mod tests {
 
     #[test]
     fn pct_hundred_sends_everything_to_rust() {
-        let cfg =
-            DualRunConfig { rust_traffic_pct: 100, shadow: false, ..DualRunConfig::default() };
+        let cfg = DualRunConfig {
+            rust_traffic_pct: 100,
+            shadow: false,
+            ..DualRunConfig::default()
+        };
         for i in 0..64 {
             let path = format!("/api/v1/r{i}");
             let m = meta(GET, &path, b"");
@@ -253,28 +278,47 @@ mod tests {
         };
         assert_eq!(cfg.decide(&m), Decision::ToTs);
         // day 2 — shield still on
-        let cfg2 = DualRunConfig { stability_days: 2, ..cfg };
+        let cfg2 = DualRunConfig {
+            stability_days: 2,
+            ..cfg
+        };
         assert_eq!(cfg2.decide(&m), Decision::ToTs);
         // day 3 — shield lifted → 100% Rust
-        let cfg3 = DualRunConfig { stability_days: 3, ..cfg };
+        let cfg3 = DualRunConfig {
+            stability_days: 3,
+            ..cfg
+        };
         assert_eq!(cfg3.decide(&m), Decision::ToRust);
     }
 
     #[test]
     fn release_route_is_shielded_until_three_days() {
-        let cfg =
-            DualRunConfig { rust_traffic_pct: 100, shadow: false, ..DualRunConfig::default() };
-        let m = meta("POST", "/api/v1/escrows/e9/release", br#"{"approvedByAdmin":true}"#);
+        let cfg = DualRunConfig {
+            rust_traffic_pct: 100,
+            shadow: false,
+            ..DualRunConfig::default()
+        };
+        let m = meta(
+            "POST",
+            "/api/v1/escrows/e9/release",
+            br#"{"approvedByAdmin":true}"#,
+        );
         // escrow settlement — HITL path; goes to TS until day 3 even at 100%
         assert_eq!(cfg.decide(&m), Decision::ToTs);
-        let cfg3 = DualRunConfig { stability_days: 3, ..cfg };
+        let cfg3 = DualRunConfig {
+            stability_days: 3,
+            ..cfg
+        };
         assert_eq!(cfg3.decide(&m), Decision::ToRust);
     }
 
     #[test]
     fn mint_is_not_shielded_but_refund_is() {
-        let cfg =
-            DualRunConfig { rust_traffic_pct: 100, shadow: false, ..DualRunConfig::default() };
+        let cfg = DualRunConfig {
+            rust_traffic_pct: 100,
+            shadow: false,
+            ..DualRunConfig::default()
+        };
         let m = meta("POST", "/api/v1/wallet/mint", br#"{"amount":50000}"#);
         // mint is not a shielded path (only hitl and release/refund are)
         assert_eq!(cfg.decide(&m), Decision::ToRust);
@@ -293,9 +337,17 @@ mod tests {
     fn config_validation_rejects_shadow_with_traffic() {
         let ok = DualRunConfig::default();
         assert!(ok.validate().is_ok());
-        let bad = DualRunConfig { rust_traffic_pct: 101, shadow: false, ..ok };
+        let bad = DualRunConfig {
+            rust_traffic_pct: 101,
+            shadow: false,
+            ..ok
+        };
         assert!(bad.validate().is_err());
-        let mixed = DualRunConfig { rust_traffic_pct: 10, shadow: true, ..ok };
+        let mixed = DualRunConfig {
+            rust_traffic_pct: 10,
+            shadow: true,
+            ..ok
+        };
         assert!(mixed.validate().is_err());
     }
 

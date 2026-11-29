@@ -6,30 +6,30 @@
 //! The HITL "approve ⇒ settle" decision is atomic — the 90/10 funds move exactly once
 //! (`approve_hitl_and_settle`).
 
+use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::http::HeaderMap;
-use axum::Json;
 use std::collections::HashMap;
 use std::sync::Arc;
 
 use kian_contracts::{
     AdminAuditEntry, AdminAuditListResponse, AdminDepositListResponse, AdminDepositView,
-    AdminExportTrainingDatasetRequest, AdminExportTrainingDatasetResponse,
-    AdminHitlListResponse, AdminHitlView, AdminLabDashboardView, AdminLabTelemetryResponse,
-    AdminOverviewResponse, AdminProductListResponse, CohortHealthView, HitlDecisionRequest,
-    HitlDecisionResponse, HttpFailure, LabTelemetryEntryView, ProductSalesView, ProductView,
-    RevenuePoint, SellerSalesView,
+    AdminExportTrainingDatasetRequest, AdminExportTrainingDatasetResponse, AdminHitlListResponse,
+    AdminHitlView, AdminLabDashboardView, AdminLabTelemetryResponse, AdminOverviewResponse,
+    AdminProductListResponse, CohortHealthView, HitlDecisionRequest, HitlDecisionResponse,
+    HttpFailure, LabTelemetryEntryView, ProductSalesView, ProductView, RevenuePoint,
+    SellerSalesView,
 };
 
 use crate::error::{ApiFailure, ApiResult};
+use crate::handlers::hermes::load_lab_telemetry_entries;
 use crate::handlers::safe_wire_id;
 use crate::middleware::require_admin;
 use crate::state::AppState;
 use crate::views::wire_din;
 use kian_hermes::grok_ux_and_lab_engine::{
-    build_admin_telemetry_dashboard, export_rlhf_training_dataset_jsonl, GROK_LAB_SIGNATURE,
+    GROK_LAB_SIGNATURE, build_admin_telemetry_dashboard, export_rlhf_training_dataset_jsonl,
 };
-use crate::handlers::hermes::load_lab_telemetry_entries;
 
 /// `GET /admin/overview` — overview — every number comes from live ledger queries.
 ///
@@ -52,13 +52,28 @@ pub async fn overview(
     let by_seller = s.sales_by_seller().await.map_err(ApiFailure::from)?;
     let by_product = s.sales_by_product().await.map_err(ApiFailure::from)?;
 
-    let revenue_series = series.into_iter().map(|(day, din)| RevenuePoint { day, din: wire_din(din) }).collect();
-    let sales_by_seller =
-        by_seller.into_iter().map(|(seller_id, din)| SellerSalesView { seller_id, din: wire_din(din) }).collect();
+    let revenue_series = series
+        .into_iter()
+        .map(|(day, din)| RevenuePoint {
+            day,
+            din: wire_din(din),
+        })
+        .collect();
+    let sales_by_seller = by_seller
+        .into_iter()
+        .map(|(seller_id, din)| SellerSalesView {
+            seller_id,
+            din: wire_din(din),
+        })
+        .collect();
     let mut sales_by_product = Vec::new();
     for (product_id, din) in by_product {
         let title = s.product_title(Some(&product_id)).await.unwrap_or(None);
-        sales_by_product.push(ProductSalesView { product_id, title, din: wire_din(din) });
+        sales_by_product.push(ProductSalesView {
+            product_id,
+            title,
+            din: wire_din(din),
+        });
     }
 
     Ok(Json(AdminOverviewResponse {
@@ -90,7 +105,11 @@ pub async fn hitl_list(
 ) -> ApiResult<Json<AdminHitlListResponse>> {
     require_admin(&headers, state.config.admin_key.as_deref())?;
     let status = q.get("status").map(|s| s.trim()).filter(|s| !s.is_empty());
-    let rows = state.store.list_hitl(status).await.map_err(ApiFailure::from)?;
+    let rows = state
+        .store
+        .list_hitl(status)
+        .await
+        .map_err(ApiFailure::from)?;
     Ok(Json(AdminHitlListResponse {
         items: rows
             .into_iter()
@@ -159,7 +178,11 @@ pub async fn hitl_reject(
     require_admin(&headers, state.config.admin_key.as_deref())?;
     let req: HitlDecisionRequest = crate::handlers::parse_body(&bytes)?;
     let note = req.note.as_deref().map(str::trim).filter(|n| !n.is_empty());
-    let row = state.store.reject_hitl(&id, "admin", note).await.map_err(ApiFailure::from)?;
+    let row = state
+        .store
+        .reject_hitl(&id, "admin", note)
+        .await
+        .map_err(ApiFailure::from)?;
     Ok(Json(HitlDecisionResponse {
         id: safe_wire_id(row.id, "hitl"),
         status: row.status,
@@ -189,7 +212,11 @@ pub async fn audit_tail(
         .and_then(|l| l.parse::<i64>().ok())
         .unwrap_or(50)
         .clamp(1, 200);
-    let rows = state.store.list_audit(limit).await.map_err(ApiFailure::from)?;
+    let rows = state
+        .store
+        .list_audit(limit)
+        .await
+        .map_err(ApiFailure::from)?;
     Ok(Json(AdminAuditListResponse {
         items: rows
             .into_iter()
@@ -220,7 +247,11 @@ pub async fn deposits_list(
 ) -> ApiResult<Json<AdminDepositListResponse>> {
     require_admin(&headers, state.config.admin_key.as_deref())?;
     let status = q.get("status").map(|s| s.trim()).filter(|s| !s.is_empty());
-    let rows = state.store.list_ton_deposits_all(status, 100).await.map_err(ApiFailure::from)?;
+    let rows = state
+        .store
+        .list_ton_deposits_all(status, 100)
+        .await
+        .map_err(ApiFailure::from)?;
     Ok(Json(AdminDepositListResponse {
         items: rows
             .into_iter()
@@ -243,11 +274,19 @@ pub async fn deposits_list(
 ///
 /// # Errors
 /// 401/503 admin, 500 db.
-pub async fn products_list(State(state): State<Arc<AppState>>, headers: HeaderMap) -> ApiResult<Json<AdminProductListResponse>> {
+pub async fn products_list(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+) -> ApiResult<Json<AdminProductListResponse>> {
     require_admin(&headers, state.config.admin_key.as_deref())?;
     let rows = state
         .store
-        .list_products(&kian_db::ProductFilter { active_only: false, limit: 200, offset: 0, q: None })
+        .list_products(&kian_db::ProductFilter {
+            active_only: false,
+            limit: 200,
+            offset: 0,
+            q: None,
+        })
         .await
         .map_err(ApiFailure::from)?;
     Ok(Json(AdminProductListResponse {
@@ -282,14 +321,21 @@ pub async fn product_delete(
     Path(id): Path<String>,
 ) -> ApiResult<axum::http::StatusCode> {
     require_admin(&headers, state.config.admin_key.as_deref())?;
-    let existing = state.store.get_product(&id).await.map_err(ApiFailure::from)?;
+    let existing = state
+        .store
+        .get_product(&id)
+        .await
+        .map_err(ApiFailure::from)?;
     if existing.is_none() {
         return Err(HttpFailure::product_not_found(&id).into());
     }
-    state.store.delete_product(&id).await.map_err(ApiFailure::from)?;
+    state
+        .store
+        .delete_product(&id)
+        .await
+        .map_err(ApiFailure::from)?;
     Ok(axum::http::StatusCode::NO_CONTENT)
 }
-
 
 // ── Wave 9 (Commit #29): 10-DNA lab observatory + RLHF/SFT export ─────
 //
@@ -410,7 +456,10 @@ mod tests {
         store.ensure_system_accounts().await.unwrap();
         let mut cfg = crate::config::ServerConfig::base();
         cfg.admin_key = admin_key.map(str::to_owned);
-        cfg.ai = AiConfig { slots: vec![], daily_cap_tokens: 1_000 };
+        cfg.ai = AiConfig {
+            slots: vec![],
+            daily_cap_tokens: 1_000,
+        };
         crate::routes::build_router(
             crate::state::AppState::with_gateway(store, cfg, Arc::new(UnavailableClient)).shared(),
         )
@@ -442,7 +491,13 @@ mod tests {
         assert_eq!(body_json(res).await["error"]["code"], "ADMIN_DISABLED");
 
         let app_on = app(Some(ADMIN)).await;
-        for path in ["/admin/overview", "/admin/hitl", "/admin/audit", "/admin/deposits", "/admin/products"] {
+        for path in [
+            "/admin/overview",
+            "/admin/hitl",
+            "/admin/audit",
+            "/admin/deposits",
+            "/admin/products",
+        ] {
             let res = app_on
                 .clone()
                 .oneshot(
@@ -542,7 +597,6 @@ mod tests {
         assert_eq!(body_json(res).await["error"]["code"], "PRODUCT_NOT_FOUND");
     }
 
-
     /// Lab observatory — 401 without key; with key: the 10-cohort entries +
     /// aggregate dashboard (simulation fallback on an empty store).
     #[tokio::test]
@@ -587,17 +641,27 @@ mod tests {
         let body = body_json(res).await;
         assert_eq!(body["signature"], "KIA-GROK-UX-LAB-W9");
         let entries = body["entries"].as_array().unwrap();
-        assert!(entries.len() >= 30, "30+ telemetry entries, got {}", entries.len());
+        assert!(
+            entries.len() >= 30,
+            "30+ telemetry entries, got {}",
+            entries.len()
+        );
         let dashboard = &body["dashboard"];
         assert_eq!(dashboard["cohortHealth"].as_array().unwrap().len(), 10);
         assert_eq!(dashboard["totalEntries"], entries.len());
         let models = dashboard["byModel"].as_object().unwrap();
         assert_eq!(
-            models.values().map(|v| v.as_u64().unwrap_or(0)).sum::<u64>(),
+            models
+                .values()
+                .map(|v| v.as_u64().unwrap_or(0))
+                .sum::<u64>(),
             u64::try_from(entries.len()).unwrap_or(0),
             "model distribution partitions entries"
         );
-        assert!(dashboard["avgReaScore"].as_u64().unwrap_or(0) >= 85, "REA gate >= 85");
+        assert!(
+            dashboard["avgReaScore"].as_u64().unwrap_or(0) >= 85,
+            "REA gate >= 85"
+        );
     }
 
     /// RLHF export — 401 without key; with key: valid SFT/DPO JSONL with

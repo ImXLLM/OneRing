@@ -13,8 +13,11 @@
  * Every error maps to `{ code, message }` — kernel messages stay honest.
  */
 
+// Seal v5 — in the browser the admin panel talks to its own origin (the
+// Next.js proxy); the 127.0.0.1 kernel default only makes sense server-side.
 export const KERNEL_URL =
-  process.env.NEXT_PUBLIC_KERNEL_URL ?? "http://127.0.0.1:8088";
+  process.env.NEXT_PUBLIC_KERNEL_URL ??
+  (typeof window === "undefined" ? "http://127.0.0.1:8088" : "");
 
 const KEY_STORAGE = "kian.adminKey";
 const SESSION_STORAGE = "mairon.operatorSession";

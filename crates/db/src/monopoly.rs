@@ -108,8 +108,13 @@ impl V3Store {
         .bind(&row.created_at)
         .execute(self.pool_ref())
         .await?;
-        self.audit_ext("server", "monopoly.simulate-split", Some(row.id.as_str()), None)
-            .await?;
+        self.audit_ext(
+            "server",
+            "monopoly.simulate-split",
+            Some(row.id.as_str()),
+            None,
+        )
+        .await?;
         Ok(())
     }
 
@@ -117,7 +122,10 @@ impl V3Store {
     ///
     /// # Errors
     /// SQL error.
-    pub async fn list_sovereign_splits(&self, limit: u32) -> DbResult<Vec<SovereignTreasurySplitRow>> {
+    pub async fn list_sovereign_splits(
+        &self,
+        limit: u32,
+    ) -> DbResult<Vec<SovereignTreasurySplitRow>> {
         let cap = i64::from(limit.clamp(1, 200));
         let sql = format!(
             r#"SELECT {SPLIT_COLS} FROM "sovereign_treasury_splits"
@@ -182,12 +190,21 @@ mod tests {
     async fn sovereign_split_roundtrip_and_list_order() {
         let store = fresh_store().await;
         assert_eq!(store.count_sovereign_splits().await.unwrap(), 0);
-        store.create_sovereign_split(&sample_row("split:a", true)).await.unwrap();
-        store.create_sovereign_split(&sample_row("split:b", false)).await.unwrap();
+        store
+            .create_sovereign_split(&sample_row("split:a", true))
+            .await
+            .unwrap();
+        store
+            .create_sovereign_split(&sample_row("split:b", false))
+            .await
+            .unwrap();
         assert_eq!(store.count_sovereign_splits().await.unwrap(), 2);
         let listed = store.list_sovereign_splits(10).await.unwrap();
         assert_eq!(listed.len(), 2);
-        assert_eq!(listed[0].id, "split:b", "\u{646}\u{648}\u{62a}\u{631}\u{6cc}\u{646} \u{627}\u{648}\u{644}");
+        assert_eq!(
+            listed[0].id, "split:b",
+            "\u{646}\u{648}\u{62a}\u{631}\u{6cc}\u{646} \u{627}\u{648}\u{644}"
+        );
         // Direct referral-free sale rule: treasury 20%, referrer zero, builder 80%.
         let direct = &listed[0];
         assert!(direct.referrer_user_id.is_none());
@@ -219,7 +236,11 @@ mod tests {
     async fn sovereign_list_respects_limit_cap() {
         let store = fresh_store().await;
         for i in 0..5 {
-            let id = if i % 2 == 0 { format!("split:{i}-r") } else { format!("split:{i}") };
+            let id = if i % 2 == 0 {
+                format!("split:{i}-r")
+            } else {
+                format!("split:{i}")
+            };
             let row = sample_row(&id, i % 2 == 0);
             store.create_sovereign_split(&row).await.unwrap();
         }

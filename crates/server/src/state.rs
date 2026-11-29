@@ -32,6 +32,11 @@ pub struct AppState {
     pub ai: Arc<AiGateway>,
     /// Bot runtime (M6) — `None` means the webhook is honestly disabled.
     pub bot: Option<BotRuntime>,
+    /// Per-user AI budget locks (Seal v5) — serialize each user's
+    /// precheck→record window so two concurrent chats for one account can
+    /// never both pass the daily-cap precheck. One Mutex per user id.
+    pub budget_locks:
+        std::sync::Mutex<std::collections::HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
 }
 
 impl std::fmt::Debug for AppState {
@@ -62,7 +67,18 @@ impl AppState {
             config,
             started_at: Instant::now(),
             bot,
+            budget_locks: std::sync::Mutex::new(std::collections::HashMap::new()),
         }
+    }
+
+    /// Get-or-create the per-user budget lock — users never block each other.
+    #[must_use]
+    pub fn budget_lock_for(&self, user_id: &str) -> Arc<tokio::sync::Mutex<()>> {
+        let mut map = self
+            .budget_locks
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        Arc::clone(map.entry(user_id.to_owned()).or_default())
     }
 
     /// Production bot runtime — only with both secrets (token + webhook secret ≥ 16 chars).
@@ -74,7 +90,12 @@ impl AppState {
             tracing::warn!("KIAN_BOT_WEBHOOK_SECRET too short (<16) — webhook disabled");
             return None;
         }
-        match BotRuntime::production(store.clone(), token, config.session_ttl_hours, &config.miniapp_url) {
+        match BotRuntime::production(
+            store.clone(),
+            token,
+            config.session_ttl_hours,
+            &config.miniapp_url,
+        ) {
             Ok(rt) => Some(rt),
             Err(e) => {
                 tracing::warn!(error = %e, "telegram sender init failed — webhook disabled");
@@ -100,10 +121,11 @@ impl AppState {
     /// Client construction failure → always-rejecting client (gateway `Disabled`).
     #[must_use]
     pub fn new(store: V3Store, config: ServerConfig) -> Self {
-        let client: Arc<dyn ModelClient> = match HttpModelClient::new(std::time::Duration::from_secs(90)) {
-            Ok(c) => Arc::new(c),
-            Err(_) => Arc::new(UnavailableClient),
-        };
+        let client: Arc<dyn ModelClient> =
+            match HttpModelClient::new(std::time::Duration::from_secs(90)) {
+                Ok(c) => Arc::new(c),
+                Err(_) => Arc::new(UnavailableClient),
+            };
         Self::with_gateway(store, config, client)
     }
 

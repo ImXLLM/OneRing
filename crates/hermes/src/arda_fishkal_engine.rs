@@ -70,7 +70,8 @@ pub const FISHKAL_TOUCH_TARGET_PX: u32 = 44;
 pub const ARDA_CRON_INTERVAL_SECS: u64 = 86_400;
 
 /// Skill-forge REA gate — the same threshold as marketplace forging (`kian-domain`).
-pub const SKILL_FORGE_REA_GATE: u8 = kian_domain::mairon_rea_and_reviews::MARKETPLACE_APPROVAL_THRESHOLD;
+pub const SKILL_FORGE_REA_GATE: u8 =
+    kian_domain::mairon_rea_and_reviews::MARKETPLACE_APPROVAL_THRESHOLD;
 
 // ── 1A: the Fishkal vector-flag dictionary — 20 planetary languages ────────────────────
 
@@ -326,7 +327,10 @@ pub fn fishkal_locale(code: &str) -> Option<&'static FishkalLocale> {
 /// Counts verbatim-derived pattern occurrences across all SVGs — the dictionary health gate.
 #[must_use]
 pub fn count_flags_with(pattern: &str) -> usize {
-    FISHKAL_VECTOR_FLAGS.iter().filter(|l| l.svg.contains(pattern)).count()
+    FISHKAL_VECTOR_FLAGS
+        .iter()
+        .filter(|l| l.svg.contains(pattern))
+        .count()
 }
 
 /// All codes in dictionary order — for the cron loop and the catalog response.
@@ -440,7 +444,10 @@ pub fn detect_origin_locale(html: &str) -> &'static str {
 fn detected_lang_attribute(html: &str) -> Option<&'static str> {
     for attr in ["lang=\"", "data-lang=\""] {
         for segment in html.split(attr).skip(1) {
-            let value: String = segment.chars().take_while(|c| c.is_alphanumeric() || *c == '-').collect();
+            let value: String = segment
+                .chars()
+                .take_while(|c| c.is_alphanumeric() || *c == '-')
+                .collect();
             let short = value.split('-').next().unwrap_or("").to_ascii_lowercase();
             if let Some(l) = fishkal_locale(&short) {
                 return Some(l.code);
@@ -458,7 +465,9 @@ fn detected_lang_attribute(html: &str) -> Option<&'static str> {
 fn script_vote_winner(text: &str) -> Option<&'static str> {
     // Urdu — the Urdu-specific letters (U+0679 U+0688 U+0691 U+06BA U+06D2 U+06BE U+06C1) come before Persian; Persian speakers
     // never write these glyphs.
-    const URDU_SPECIFIC: [char; 7] = ['\u{679}', '\u{688}', '\u{691}', '\u{6ba}', '\u{6d2}', '\u{6be}', '\u{6c1}'];
+    const URDU_SPECIFIC: [char; 7] = [
+        '\u{679}', '\u{688}', '\u{691}', '\u{6ba}', '\u{6d2}', '\u{6be}', '\u{6c1}',
+    ];
     // Persian — U+067E U+0686 U+0698 U+06AF U+06A9 (the Persian `U+06A9` is distinct from the Arabic kaf `U+0643`).
     const PERSIAN_SPECIFIC: [char; 5] = ['\u{67e}', '\u{686}', '\u{698}', '\u{6af}', '\u{6a9}'];
     if text.chars().any(|c| URDU_SPECIFIC.contains(&c)) {
@@ -501,7 +510,9 @@ fn count_in_range(text: &str, lo: char, hi: char) -> usize {
 
 /// Vietnamese detection — extended-Latin-specific letters.
 fn has_vietnamese_markers(text: &str) -> bool {
-    const MARKS: [char; 15] = ['ă', 'â', 'đ', 'ê', 'ô', 'ơ', 'ư', 'ạ', 'ả', 'ấ', 'ầ', 'ế', 'ỗ', 'ộ', 'ự'];
+    const MARKS: [char; 15] = [
+        'ă', 'â', 'đ', 'ê', 'ô', 'ơ', 'ư', 'ạ', 'ả', 'ấ', 'ầ', 'ế', 'ỗ', 'ộ', 'ự',
+    ];
     text.chars().any(|c| MARKS.contains(&c))
 }
 
@@ -542,7 +553,14 @@ impl ArdaCatalogScope {
     /// All domains in deterministic order.
     #[must_use]
     pub fn all() -> [Self; 6] {
-        [Self::Core, Self::Business, Self::Records, Self::Share, Self::Tools, Self::Content]
+        [
+            Self::Core,
+            Self::Business,
+            Self::Records,
+            Self::Share,
+            Self::Tools,
+            Self::Content,
+        ]
     }
 }
 
@@ -606,14 +624,22 @@ impl ArdaLocaleCatalogBuilder {
     /// A fresh builder on the base language.
     #[must_use]
     pub fn new(base: &str) -> Self {
-        Self { base: base.to_owned(), entries: Vec::new(), duplicates: Vec::new() }
+        Self {
+            base: base.to_owned(),
+            entries: Vec::new(),
+            duplicates: Vec::new(),
+        }
     }
 
     /// Adds an entry — translations as `(code, text)`; the base translation is not required
     /// but parity is measured against the base.
     pub fn add(&mut self, scope: ArdaCatalogScope, key: &str, translations: &[(&str, &str)]) {
         let id = format!("{}.{}", scope.as_str(), key);
-        if self.entries.iter().any(|e| e.scope == scope && e.key == key) {
+        if self
+            .entries
+            .iter()
+            .any(|e| e.scope == scope && e.key == key)
+        {
             self.duplicates.push(id);
             return;
         }
@@ -621,13 +647,20 @@ impl ArdaLocaleCatalogBuilder {
         for (code, value) in translations {
             map.insert((*code).to_owned(), (*value).to_owned());
         }
-        self.entries.push(ArdaCatalogEntry { scope, key: key.to_owned(), translations: map });
+        self.entries.push(ArdaCatalogEntry {
+            scope,
+            key: key.to_owned(),
+            translations: map,
+        });
     }
 
     /// Finalizes — the complete catalog with the duplicates list.
     #[must_use]
     pub fn build(self) -> ArdaLocaleCatalog {
-        ArdaLocaleCatalog { base_locale: self.base, entries: self.entries }
+        ArdaLocaleCatalog {
+            base_locale: self.base,
+            entries: self.entries,
+        }
     }
 
     /// Duplicates recorded at build time.
@@ -658,7 +691,11 @@ pub fn validate_catalog_parity(catalog: &ArdaLocaleCatalog) -> ArdaParityReport 
                 / f64::from(u32::try_from(total_keys).unwrap_or(u32::MAX))
         };
         worst = worst.min(coverage);
-        locales.push(LocaleParity { locale: l.code.to_owned(), missing_keys: missing, coverage_score: coverage });
+        locales.push(LocaleParity {
+            locale: l.code.to_owned(),
+            missing_keys: missing,
+            coverage_score: coverage,
+        });
     }
     let duplicates = catalog_duplicates(catalog);
     let fully = locales.iter().all(|p| p.missing_keys.is_empty()) && duplicates.is_empty();
@@ -704,30 +741,76 @@ pub fn default_planetary_catalog() -> ArdaLocaleCatalog {
         ("he", "סטודיו הריבוני של קיאן"), ("ur", "\u{6a9}\u{626}\u{6cc}\u{646} \u{62e}\u{648}\u{62f}\u{645}\u{62e}\u{62a}\u{627}\u{631} \u{627}\u{633}\u{679}\u{648}\u{688}\u{6cc}\u{648}"),
         ("vi", "Xưởng Kian Có Chủ quyền"), ("th", "สตูดิโอเคียนอธิปไตย"),
     ]);
-    b.add(ArdaCatalogScope::Core, "ui_language", &[
-        ("en", "UI language"), ("ar", "\u{644}\u{63a}\u{629} \u{627}\u{644}\u{648}\u{627}\u{62c}\u{647}\u{629}"),
-        ("fa", "\u{632}\u{628}\u{627}\u{646}\u{650} \u{631}\u{627}\u{628}\u{637}"), ("tr", "Arayüz dili"),
-        ("fr", "Langue de l'interface"), ("es", "Idioma de la interfaz"),
-        ("pt", "Idioma da interface"), ("nl", "Interfacetaal"),
-        ("ja", "インターフェース言語"), ("hi", "इंटरफ़ेस भाषा"),
-        ("zh", "界面语言"), ("id", "Bahasa antarmuka"),
-        ("ko", "인터페이스 언어"), ("de", "Oberflächensprache"),
-        ("ru", "Язык интерфейса"), ("it", "Lingua interfaccia"),
-        ("he", "שפת הממשק"), ("ur", "\u{627}\u{646}\u{679}\u{631}\u{641}\u{6cc}\u{633} \u{632}\u{628}\u{627}\u{646}"),
-        ("vi", "Ngôn ngữ giao diện"), ("th", "ภาษาอินเทอร์เฟซ"),
-    ]);
-    b.add(ArdaCatalogScope::Business, "price_stars", &[
-        ("en", "Price (Stars)"), ("ar", "\u{627}\u{644}\u{633}\u{639}\u{631} (\u{646}\u{62c}\u{648}\u{645})"),
-        ("fa", "\u{642}\u{6cc}\u{645}\u{62a} (\u{633}\u{62a}\u{627}\u{631}\u{647})"), ("tr", "Fiyat (Yıldız)"),
-        ("fr", "Prix (étoiles)"), ("es", "Precio (estrellas)"),
-        ("pt", "Preço (estrelas)"), ("nl", "Prijs (sterren)"),
-        ("ja", "価格（スター）"), ("hi", "कीमत (स्टार)"),
-        ("zh", "价格（星星）"), ("id", "Harga (Bintang)"),
-        ("ko", "가격(스타)"), ("de", "Preis (Sterne)"),
-        ("ru", "Цена (звёзды)"), ("it", "Prezzo (stelle)"),
-        ("he", "מחיר (כוכבים)"), ("ur", "\u{642}\u{6cc}\u{645}\u{62a} (\u{633}\u{62a}\u{627}\u{631}\u{6d2})"),
-        ("vi", "Giá (sao)"), ("th", "ราคา (ดาว)"),
-    ]);
+    b.add(
+        ArdaCatalogScope::Core,
+        "ui_language",
+        &[
+            ("en", "UI language"),
+            (
+                "ar",
+                "\u{644}\u{63a}\u{629} \u{627}\u{644}\u{648}\u{627}\u{62c}\u{647}\u{629}",
+            ),
+            (
+                "fa",
+                "\u{632}\u{628}\u{627}\u{646}\u{650} \u{631}\u{627}\u{628}\u{637}",
+            ),
+            ("tr", "Arayüz dili"),
+            ("fr", "Langue de l'interface"),
+            ("es", "Idioma de la interfaz"),
+            ("pt", "Idioma da interface"),
+            ("nl", "Interfacetaal"),
+            ("ja", "インターフェース言語"),
+            ("hi", "इंटरफ़ेस भाषा"),
+            ("zh", "界面语言"),
+            ("id", "Bahasa antarmuka"),
+            ("ko", "인터페이스 언어"),
+            ("de", "Oberflächensprache"),
+            ("ru", "Язык интерфейса"),
+            ("it", "Lingua interfaccia"),
+            ("he", "שפת הממשק"),
+            (
+                "ur",
+                "\u{627}\u{646}\u{679}\u{631}\u{641}\u{6cc}\u{633} \u{632}\u{628}\u{627}\u{646}",
+            ),
+            ("vi", "Ngôn ngữ giao diện"),
+            ("th", "ภาษาอินเทอร์เฟซ"),
+        ],
+    );
+    b.add(
+        ArdaCatalogScope::Business,
+        "price_stars",
+        &[
+            ("en", "Price (Stars)"),
+            (
+                "ar",
+                "\u{627}\u{644}\u{633}\u{639}\u{631} (\u{646}\u{62c}\u{648}\u{645})",
+            ),
+            (
+                "fa",
+                "\u{642}\u{6cc}\u{645}\u{62a} (\u{633}\u{62a}\u{627}\u{631}\u{647})",
+            ),
+            ("tr", "Fiyat (Yıldız)"),
+            ("fr", "Prix (étoiles)"),
+            ("es", "Precio (estrellas)"),
+            ("pt", "Preço (estrelas)"),
+            ("nl", "Prijs (sterren)"),
+            ("ja", "価格（スター）"),
+            ("hi", "कीमत (स्टार)"),
+            ("zh", "价格（星星）"),
+            ("id", "Harga (Bintang)"),
+            ("ko", "가격(스타)"),
+            ("de", "Preis (Sterne)"),
+            ("ru", "Цена (звёзды)"),
+            ("it", "Prezzo (stelle)"),
+            ("he", "מחיר (כוכבים)"),
+            (
+                "ur",
+                "\u{642}\u{6cc}\u{645}\u{62a} (\u{633}\u{62a}\u{627}\u{631}\u{6d2})",
+            ),
+            ("vi", "Giá (sao)"),
+            ("th", "ราคา (ดาว)"),
+        ],
+    );
     b.add(ArdaCatalogScope::Records, "empty_state", &[
         ("en", "No records yet"), ("ar", "\u{644}\u{627} \u{633}\u{62c}\u{644}\u{627}\u{62a} \u{628}\u{639}\u{62f}"),
         ("fa", "\u{647}\u{646}\u{648}\u{632} \u{633}\u{627}\u{628}\u{642}\u{647}‌\u{627}\u{6cc} \u{646}\u{6cc}\u{633}\u{62a}"), ("tr", "Henüz kayıt yok"),
@@ -752,30 +835,61 @@ pub fn default_planetary_catalog() -> ArdaLocaleCatalog {
         ("he", "העתק קישור"), ("ur", "\u{644}\u{646}\u{6a9} \u{6a9}\u{627}\u{67e}\u{6cc} \u{6a9}\u{631}\u{6cc}\u{6ba}"),
         ("vi", "Sao chép liên kết"), ("th", "คัดลอกลิงก์"),
     ]);
-    b.add(ArdaCatalogScope::Tools, "calculate", &[
-        ("en", "Calculate"), ("ar", "\u{627}\u{62d}\u{633}\u{628}"),
-        ("fa", "\u{645}\u{62d}\u{627}\u{633}\u{628}\u{647}"), ("tr", "Hesapla"),
-        ("fr", "Calculer"), ("es", "Calcular"),
-        ("pt", "Calcular"), ("nl", "Berekenen"),
-        ("ja", "計算する"), ("hi", "गणना करें"),
-        ("zh", "计算"), ("id", "Hitung"),
-        ("ko", "계산"), ("de", "Berechnen"),
-        ("ru", "Рассчитать"), ("it", "Calcola"),
-        ("he", "חשב"), ("ur", "\u{62d}\u{633}\u{627}\u{628} \u{6a9}\u{631}\u{6cc}\u{6ba}"),
-        ("vi", "Tính toán"), ("th", "คำนวณ"),
-    ]);
-    b.add(ArdaCatalogScope::Content, "description", &[
-        ("en", "Description"), ("ar", "\u{627}\u{644}\u{648}\u{635}\u{641}"),
-        ("fa", "\u{62a}\u{648}\u{636}\u{6cc}\u{62d}"), ("tr", "Açıklama"),
-        ("fr", "Description"), ("es", "Descripción"),
-        ("pt", "Descrição"), ("nl", "Beschrijving"),
-        ("ja", "説明"), ("hi", "विवरण"),
-        ("zh", "描述"), ("id", "Deskripsi"),
-        ("ko", "설명"), ("de", "Beschreibung"),
-        ("ru", "Описание"), ("it", "Descrizione"),
-        ("he", "תיאור"), ("ur", "\u{62a}\u{641}\u{635}\u{6cc}\u{644}"),
-        ("vi", "Mô tả"), ("th", "คำอธิบาย"),
-    ]);
+    b.add(
+        ArdaCatalogScope::Tools,
+        "calculate",
+        &[
+            ("en", "Calculate"),
+            ("ar", "\u{627}\u{62d}\u{633}\u{628}"),
+            ("fa", "\u{645}\u{62d}\u{627}\u{633}\u{628}\u{647}"),
+            ("tr", "Hesapla"),
+            ("fr", "Calculer"),
+            ("es", "Calcular"),
+            ("pt", "Calcular"),
+            ("nl", "Berekenen"),
+            ("ja", "計算する"),
+            ("hi", "गणना करें"),
+            ("zh", "计算"),
+            ("id", "Hitung"),
+            ("ko", "계산"),
+            ("de", "Berechnen"),
+            ("ru", "Рассчитать"),
+            ("it", "Calcola"),
+            ("he", "חשב"),
+            (
+                "ur",
+                "\u{62d}\u{633}\u{627}\u{628} \u{6a9}\u{631}\u{6cc}\u{6ba}",
+            ),
+            ("vi", "Tính toán"),
+            ("th", "คำนวณ"),
+        ],
+    );
+    b.add(
+        ArdaCatalogScope::Content,
+        "description",
+        &[
+            ("en", "Description"),
+            ("ar", "\u{627}\u{644}\u{648}\u{635}\u{641}"),
+            ("fa", "\u{62a}\u{648}\u{636}\u{6cc}\u{62d}"),
+            ("tr", "Açıklama"),
+            ("fr", "Description"),
+            ("es", "Descripción"),
+            ("pt", "Descrição"),
+            ("nl", "Beschrijving"),
+            ("ja", "説明"),
+            ("hi", "विवरण"),
+            ("zh", "描述"),
+            ("id", "Deskripsi"),
+            ("ko", "설명"),
+            ("de", "Beschreibung"),
+            ("ru", "Описание"),
+            ("it", "Descrizione"),
+            ("he", "תיאור"),
+            ("ur", "\u{62a}\u{641}\u{635}\u{6cc}\u{644}"),
+            ("vi", "Mô tả"),
+            ("th", "คำอธิบาย"),
+        ],
+    );
     b.build()
 }
 
@@ -800,7 +914,11 @@ fn font_stack(code: &str) -> &'static str {
 /// breaks (upgraded from L389–390).
 fn css_locale_block(l: &FishkalLocale) -> String {
     let (track_body, track_display, indent) = if l.is_rtl() {
-        (ARDA_TRACK_BODY_RTL, ARDA_TRACK_DISPLAY_RTL, ARDA_TRACK_DISPLAY_RTL)
+        (
+            ARDA_TRACK_BODY_RTL,
+            ARDA_TRACK_DISPLAY_RTL,
+            ARDA_TRACK_DISPLAY_RTL,
+        )
     } else {
         (FISHKAL_TRACK_BODY_LTR, FISHKAL_TRACK_DISPLAY_LTR, "0em")
     };
@@ -1012,7 +1130,9 @@ impl ArdaFishkalBundleGenerator {
         }
         let data = Self::data_json(&codes, origin);
         let js = JS_TEMPLATE.replace("__ARDA_DATA__", &data);
-        let combined = format!("<style data-arda-runtime=\"on\">{css}</style>\n<script data-arda-runtime=\"on\">{js}</script>");
+        let combined = format!(
+            "<style data-arda-runtime=\"on\">{css}</style>\n<script data-arda-runtime=\"on\">{js}</script>"
+        );
         ArdaRuntimeBundle {
             origin: origin.to_owned(),
             locales: codes.iter().map(|c| (*c).to_owned()).collect(),
@@ -1041,7 +1161,10 @@ impl ArdaFishkalBundleGenerator {
             let mut m = serde_json::Map::new();
             for code in codes {
                 if let Some(l) = fishkal_locale(code) {
-                    m.insert((*code).to_owned(), serde_json::Value::String(f(l).to_owned()));
+                    m.insert(
+                        (*code).to_owned(),
+                        serde_json::Value::String(f(l).to_owned()),
+                    );
                 }
             }
             m
@@ -1076,7 +1199,11 @@ pub struct ArdaInjectionReport {
 #[must_use]
 pub fn inject_arda_runtime(html: &str, bundle: &ArdaRuntimeBundle) -> ArdaInjectionReport {
     if html.contains(ARDA_RUNTIME_MARKUP_MARKER) {
-        return ArdaInjectionReport { html: html.to_owned(), injected: false, anchor: "head" };
+        return ArdaInjectionReport {
+            html: html.to_owned(),
+            injected: false,
+            anchor: "head",
+        };
     }
     let lower = html.to_lowercase();
     if let Some(idx) = lower.rfind("</head>") {
@@ -1084,7 +1211,11 @@ pub fn inject_arda_runtime(html: &str, bundle: &ArdaRuntimeBundle) -> ArdaInject
         out.push_str(&html[..idx]);
         out.push_str(&bundle.combined);
         out.push_str(&html[idx..]);
-        return ArdaInjectionReport { html: out, injected: true, anchor: "head" };
+        return ArdaInjectionReport {
+            html: out,
+            injected: true,
+            anchor: "head",
+        };
     }
     if let Some(tag_idx) = lower.find("<html")
         && let Some(gt) = lower[tag_idx..].find('>')
@@ -1094,12 +1225,20 @@ pub fn inject_arda_runtime(html: &str, bundle: &ArdaRuntimeBundle) -> ArdaInject
         out.push_str(&html[..=idx]);
         out.push_str(&bundle.combined);
         out.push_str(&html[idx + 1..]);
-        return ArdaInjectionReport { html: out, injected: true, anchor: "html" };
+        return ArdaInjectionReport {
+            html: out,
+            injected: true,
+            anchor: "html",
+        };
     }
     let mut out = String::with_capacity(html.len() + bundle.combined.len());
     out.push_str(&bundle.combined);
     out.push_str(html);
-    ArdaInjectionReport { html: out, injected: true, anchor: "prepend" }
+    ArdaInjectionReport {
+        html: out,
+        injected: true,
+        anchor: "prepend",
+    }
 }
 
 /// Content SHA-256 — the cron delta guard and the localize-response content stamp.
@@ -1173,7 +1312,11 @@ impl ArdaPlanetaryCronDaemon {
         };
         for item in items {
             let digest = arda_content_sha256(&item.html);
-            if self.last_digests.get(&item.id).is_some_and(|d| *d == digest) {
+            if self
+                .last_digests
+                .get(&item.id)
+                .is_some_and(|d| *d == digest)
+            {
                 report.skipped_unchanged += 1;
                 continue;
             }
@@ -1208,7 +1351,10 @@ impl std::fmt::Display for SkillForgeError {
                 write!(f, "REA score {score} is below the Mairon forge gate {gate}")
             }
             Self::InvalidOriginLocale(code) => {
-                write!(f, "origin locale `{code}` is not a planetary Fishkal locale")
+                write!(
+                    f,
+                    "origin locale `{code}` is not a planetary Fishkal locale"
+                )
             }
         }
     }
@@ -1367,7 +1513,10 @@ impl MaironSkillForge {
             ],
         })
         .to_string();
-        Ok(SkillPackage { skill_md, skill_json })
+        Ok(SkillPackage {
+            skill_md,
+            skill_json,
+        })
     }
 }
 
@@ -1388,8 +1537,12 @@ pub fn skill_slug(title: &str, product_id: &str) -> String {
     if base.is_empty() {
         base.push_str("sovereign-skill");
     }
-    let tail: String =
-        product_id.chars().filter(char::is_ascii_alphanumeric).skip(6).take(6).collect();
+    let tail: String = product_id
+        .chars()
+        .filter(char::is_ascii_alphanumeric)
+        .skip(6)
+        .take(6)
+        .collect();
     if tail.is_empty() {
         base
     } else {
@@ -1425,11 +1578,20 @@ mod tests {
     fn original_13_svgs_are_verbatim_fishkal() {
         // verbatim from L2690–2704 — rejected so any later-audit change fails.
         let fa = fishkal_locale("fa").unwrap();
-        assert_eq!(fa.svg, "<svg viewBox=\"0 0 20 14\"><rect width=\"20\" height=\"4.7\" fill=\"#239f40\"/><rect y=\"4.7\" width=\"20\" height=\"4.7\" fill=\"#fff\"/><rect y=\"9.3\" width=\"20\" height=\"4.7\" fill=\"#da0000\"/><path d=\"M10 5.7c-.95 0-1.7.8-1.7 1.8S9.05 9.3 10 9.3s1.7-.8 1.7-1.8S10.95 5.7 10 5.7zm0 .9c.5 0 .8.4.8.9s-.3.9-.8.9-.8-.4-.8-.9.3-.9.8-.9z\" fill=\"#da0000\"/></svg>");
+        assert_eq!(
+            fa.svg,
+            "<svg viewBox=\"0 0 20 14\"><rect width=\"20\" height=\"4.7\" fill=\"#239f40\"/><rect y=\"4.7\" width=\"20\" height=\"4.7\" fill=\"#fff\"/><rect y=\"9.3\" width=\"20\" height=\"4.7\" fill=\"#da0000\"/><path d=\"M10 5.7c-.95 0-1.7.8-1.7 1.8S9.05 9.3 10 9.3s1.7-.8 1.7-1.8S10.95 5.7 10 5.7zm0 .9c.5 0 .8.4.8.9s-.3.9-.8.9-.8-.4-.8-.9.3-.9.8-.9z\" fill=\"#da0000\"/></svg>"
+        );
         let ar = fishkal_locale("ar").unwrap();
-        assert_eq!(ar.svg, "<svg viewBox=\"0 0 20 14\"><rect width=\"20\" height=\"14\" fill=\"#fff\"/><rect width=\"20\" height=\"4.7\" fill=\"#00732F\"/><rect y=\"9.3\" width=\"20\" height=\"4.7\" fill=\"#000\"/><rect width=\"6\" height=\"14\" fill=\"#FF0000\"/></svg>");
+        assert_eq!(
+            ar.svg,
+            "<svg viewBox=\"0 0 20 14\"><rect width=\"20\" height=\"14\" fill=\"#fff\"/><rect width=\"20\" height=\"4.7\" fill=\"#00732F\"/><rect y=\"9.3\" width=\"20\" height=\"4.7\" fill=\"#000\"/><rect width=\"6\" height=\"14\" fill=\"#FF0000\"/></svg>"
+        );
         let en = fishkal_locale("en").unwrap();
-        assert_eq!(en.svg, "<svg viewBox=\"0 0 20 14\"><rect width=\"20\" height=\"14\" fill=\"#012169\"/><path d=\"M0 0l20 14M20 0L0 14\" stroke=\"#fff\" stroke-width=\"2.6\"/><path d=\"M0 0l20 14M20 0L0 14\" stroke=\"#C8102E\" stroke-width=\"1\"/><path d=\"M10 0v14M0 7h20\" stroke=\"#fff\" stroke-width=\"4\"/><path d=\"M10 0v14M0 7h20\" stroke=\"#C8102E\" stroke-width=\"2.2\"/></svg>");
+        assert_eq!(
+            en.svg,
+            "<svg viewBox=\"0 0 20 14\"><rect width=\"20\" height=\"14\" fill=\"#012169\"/><path d=\"M0 0l20 14M20 0L0 14\" stroke=\"#fff\" stroke-width=\"2.6\"/><path d=\"M0 0l20 14M20 0L0 14\" stroke=\"#C8102E\" stroke-width=\"1\"/><path d=\"M10 0v14M0 7h20\" stroke=\"#fff\" stroke-width=\"4\"/><path d=\"M10 0v14M0 7h20\" stroke=\"#C8102E\" stroke-width=\"2.2\"/></svg>"
+        );
         // All 20 flags carry the same authentic Fishkal viewBox.
         assert_eq!(count_flags_with("viewBox=\"0 0 20 14\""), 20);
     }
@@ -1438,7 +1600,13 @@ mod tests {
     fn native_script_glyphs_and_directions_are_locked() {
         let cases = [
             ("fa", "FA", "Farsi", TextDirection::Rtl, "fa-IR"),
-            ("ar", "\u{639}", "\u{627}\u{644}\u{639}\u{631}\u{628}\u{64a}\u{629}", TextDirection::Rtl, "ar-AE"),
+            (
+                "ar",
+                "\u{639}",
+                "\u{627}\u{644}\u{639}\u{631}\u{628}\u{64a}\u{629}",
+                TextDirection::Rtl,
+                "ar-AE",
+            ),
             ("ur", "UR", "Urdu", TextDirection::Rtl, "ur-PK"),
             ("he", "עב", "עברית", TextDirection::Rtl, "he-IL"),
             ("en", "EN", "English", TextDirection::Ltr, "en-US"),
@@ -1455,7 +1623,10 @@ mod tests {
             assert_eq!(l.intl_locale, intl, "Intl subtag of {code}");
         }
         // Exactly 4 RTL languages — the architecture lock.
-        assert_eq!(FISHKAL_VECTOR_FLAGS.iter().filter(|l| l.is_rtl()).count(), 4);
+        assert_eq!(
+            FISHKAL_VECTOR_FLAGS.iter().filter(|l| l.is_rtl()).count(),
+            4
+        );
     }
 
     #[test]
@@ -1542,17 +1713,27 @@ mod tests {
     #[test]
     fn parity_validator_detects_missing_keys_and_duplicates() {
         let mut b = ArdaLocaleCatalogBuilder::new("en");
-        b.add(ArdaCatalogScope::Business, "price_stars", &[
-            ("en", "Price (Stars)"),
-            ("fa", "\u{642}\u{6cc}\u{645}\u{62a} (\u{633}\u{62a}\u{627}\u{631}\u{647})"),
-            // tr..ko intentionally missing — the cured `unitFt` defect class.
-        ]);
+        b.add(
+            ArdaCatalogScope::Business,
+            "price_stars",
+            &[
+                ("en", "Price (Stars)"),
+                (
+                    "fa",
+                    "\u{642}\u{6cc}\u{645}\u{62a} (\u{633}\u{62a}\u{627}\u{631}\u{647})",
+                ),
+                // tr..ko intentionally missing — the cured `unitFt` defect class.
+            ],
+        );
         b.add(ArdaCatalogScope::Tools, "calculate", &[("en", "Calculate")]);
         let catalog = b.build();
         let report = validate_catalog_parity(&catalog);
         assert!(!report.fully_parity);
         let tr = report.locales.iter().find(|p| p.locale == "tr").unwrap();
-        assert_eq!(tr.missing_keys, vec!["business.price_stars", "tools.calculate"]);
+        assert_eq!(
+            tr.missing_keys,
+            vec!["business.price_stars", "tools.calculate"]
+        );
         assert!((tr.coverage_score - 0.0).abs() < f64::EPSILON);
         let fa = report.locales.iter().find(|p| p.locale == "fa").unwrap();
         assert_eq!(fa.missing_keys, vec!["tools.calculate"]);
@@ -1579,7 +1760,11 @@ mod tests {
         let generator = ArdaFishkalBundleGenerator;
         let a = generator.generate("fa", &["en", "ar"]);
         let b = generator.generate("fa", &["en", "ar"]);
-        assert_eq!(a.content_sha256(), b.content_sha256(), "same input, same bundle");
+        assert_eq!(
+            a.content_sha256(),
+            b.content_sha256(),
+            "same input, same bundle"
+        );
         assert_eq!(a.origin, "fa");
         assert_eq!(a.locales, ["fa", "en", "ar"]);
         // Unknown codes are rejected; the origin always comes first.
@@ -1599,10 +1784,18 @@ mod tests {
         assert!(a.css.contains("--track-body:.34em"));
         // (3) the unified 6-domain catalog inside the data.
         for key in [
-            "core.app_title", "core.ui_language", "business.price_stars", "records.empty_state",
-            "share.copy_link", "tools.calculate", "content.description",
+            "core.app_title",
+            "core.ui_language",
+            "business.price_stars",
+            "records.empty_state",
+            "share.copy_link",
+            "tools.calculate",
+            "content.description",
         ] {
-            assert!(a.js.contains(key), "unified catalog key {key} missing from bundle");
+            assert!(
+                a.js.contains(key),
+                "unified catalog key {key} missing from bundle"
+            );
         }
         // (4) the cached Intl engine + marketplace currencies.
         assert!(a.js.contains("new Intl.NumberFormat"));
@@ -1619,7 +1812,10 @@ mod tests {
         assert!(a.js.contains("[data-arda-latin]"));
         assert!(a.js.contains("dir\",\"auto\""));
         // (6) the WAI-ARIA listbox switcher with the D-1..D-8 fixes.
-        assert!(a.css.contains("inset-inline-start"), "D-1 logical positioning");
+        assert!(
+            a.css.contains("inset-inline-start"),
+            "D-1 logical positioning"
+        );
         assert!(!a.css.contains(" left:"), "D-1 no physical left anywhere");
         assert!(a.js.contains("aria-haspopup"));
         assert!(a.js.contains("role\",\"listbox\""));
@@ -1630,7 +1826,10 @@ mod tests {
         assert!(a.js.contains("pointerdown"));
         assert!(a.js.contains("\u{2713}"), "visible check glyph (D-6)");
         assert!(a.js.contains("--gold"));
-        assert!(a.css.contains("min-height:44px"), "coarse-pointer 44px target");
+        assert!(
+            a.css.contains("min-height:44px"),
+            "coarse-pointer 44px target"
+        );
         assert!(a.css.contains("width:40px"), "40px glass pill geometry");
         // Idempotence guard — re-injection is a no-op.
         assert!(a.js.contains("__fishkalSignature"));
@@ -1647,8 +1846,18 @@ mod tests {
         let head_idx = report.html.to_lowercase().find("</head>").unwrap();
         let style_idx = report.html.find("<style").unwrap();
         assert!(style_idx < head_idx, "bundle must land inside <head>");
-        assert!(report.html.starts_with("<!DOCTYPE html><html lang=\"fa\"><head>"), "prefix intact");
-        assert!(report.html.contains("<title>\u{645}\u{62d}\u{627}\u{633}\u{628}\u{647}‌\u{6af}\u{631}</title>"), "original head preserved");
+        assert!(
+            report
+                .html
+                .starts_with("<!DOCTYPE html><html lang=\"fa\"><head>"),
+            "prefix intact"
+        );
+        assert!(
+            report.html.contains(
+                "<title>\u{645}\u{62d}\u{627}\u{633}\u{628}\u{647}‌\u{6af}\u{631}</title>"
+            ),
+            "original head preserved"
+        );
         // Idempotency: re-injection changes nothing.
         let second = inject_arda_runtime(&report.html, &bundle);
         assert!(!second.injected);
@@ -1673,9 +1882,18 @@ mod tests {
         assert_eq!(daemon.interval_secs(), 86_400);
         let page = "<html><body>\u{645}\u{62d}\u{627}\u{633}\u{628}\u{647}‌\u{6af}\u{631} \u{645}\u{627}\u{644}\u{6cc}</body></html>";
         let items = vec![
-            ArdaCronItem { id: "prod:one".to_owned(), html: page.to_owned() },
-            ArdaCronItem { id: "prod:two".to_owned(), html: "<p>x</p>".to_owned() },
-            ArdaCronItem { id: "view:home".to_owned(), html: "<main>0xKIA</main>".to_owned() },
+            ArdaCronItem {
+                id: "prod:one".to_owned(),
+                html: page.to_owned(),
+            },
+            ArdaCronItem {
+                id: "prod:two".to_owned(),
+                html: "<p>x</p>".to_owned(),
+            },
+            ArdaCronItem {
+                id: "view:home".to_owned(),
+                html: "<main>0xKIA</main>".to_owned(),
+            },
         ];
         let tick1 = daemon.run_tick(&items);
         assert_eq!(tick1.scanned, 3);
@@ -1690,8 +1908,14 @@ mod tests {
         assert_eq!(tick2.skipped_unchanged, 3);
         // A product change → only that one is localized.
         let updated = vec![
-            ArdaCronItem { id: "prod:one".to_owned(), html: format!("{page}<!-- updated -->") },
-            ArdaCronItem { id: "prod:two".to_owned(), html: "<p>x</p>".to_owned() },
+            ArdaCronItem {
+                id: "prod:one".to_owned(),
+                html: format!("{page}<!-- updated -->"),
+            },
+            ArdaCronItem {
+                id: "prod:two".to_owned(),
+                html: "<p>x</p>".to_owned(),
+            },
         ];
         let tick3 = daemon.run_tick(&updated);
         assert_eq!(tick3.localized, 1);
@@ -1734,7 +1958,9 @@ mod tests {
     fn skill_forge_emits_certified_md_and_registry_json() {
         let req = SkillForgeRequest {
             product_id: "prod:018f3c2e-7b1a-7f2e-9c3d-4b5a6c7d8e9f".to_owned(),
-            product_title: "\u{62d}\u{633}\u{627}\u{628}\u{62f}\u{627}\u{631} — Persian Accounting Calculator".to_owned(),
+            product_title:
+                "\u{62d}\u{633}\u{627}\u{628}\u{62f}\u{627}\u{631} — Persian Accounting Calculator"
+                    .to_owned(),
             rea_score: 92,
             origin_locale: "fa".to_owned(),
             translated_locales: vec!["fa".to_owned(), "en".to_owned(), "ar".to_owned()],
@@ -1757,7 +1983,10 @@ mod tests {
             "## Verification Gates",
             "scored 92/100",
         ] {
-            assert!(pkg.skill_md.contains(fragment), "SKILL.md missing {fragment}");
+            assert!(
+                pkg.skill_md.contains(fragment),
+                "SKILL.md missing {fragment}"
+            );
         }
         assert!(pkg.skill_md.starts_with("---\n"));
         // The circular flag strip in the document — origin + 2 translations.
@@ -1766,14 +1995,25 @@ mod tests {
         let manifest: serde_json::Value = serde_json::from_str(&pkg.skill_json).unwrap();
         assert_eq!(manifest["mairon_certified"], serde_json::Value::Bool(true));
         assert_eq!(manifest["rea_score"], serde_json::json!(92));
-        assert_eq!(manifest["forge_gate"], serde_json::json!(SKILL_FORGE_REA_GATE));
+        assert_eq!(
+            manifest["forge_gate"],
+            serde_json::json!(SKILL_FORGE_REA_GATE)
+        );
         assert_eq!(manifest["origin_locale"], serde_json::json!("fa"));
-        assert_eq!(manifest["translated_locales"], serde_json::json!(["fa", "en", "ar"]));
-        assert_eq!(manifest["registry"]["compatible"], serde_json::json!(["hermes", "mcp", "opencode"]));
-        assert!(manifest["invocation"]["skill_endpoint"]
-            .as_str()
-            .unwrap()
-            .ends_with("/skill"));
+        assert_eq!(
+            manifest["translated_locales"],
+            serde_json::json!(["fa", "en", "ar"])
+        );
+        assert_eq!(
+            manifest["registry"]["compatible"],
+            serde_json::json!(["hermes", "mcp", "opencode"])
+        );
+        assert!(
+            manifest["invocation"]["skill_endpoint"]
+                .as_str()
+                .unwrap()
+                .ends_with("/skill")
+        );
         assert!(manifest["verification_gates"].as_array().unwrap().len() >= 4);
         // Determinism — same input, same output.
         let again = MaironSkillForge::forge_skill_package(&req).unwrap();
@@ -1782,10 +2022,22 @@ mod tests {
 
     #[test]
     fn skill_slug_is_deterministic_and_sanitized() {
-        assert_eq!(skill_slug("Persian Calculator", "prod:018f-7b1a"), "persian-calculator-8f7b1a");
+        assert_eq!(
+            skill_slug("Persian Calculator", "prod:018f-7b1a"),
+            "persian-calculator-8f7b1a"
+        );
         assert_eq!(skill_slug("  !!!  ", "prod:abc"), "sovereign-skill-c");
-        let a = skill_slug("\u{62d}\u{633}\u{627}\u{628}\u{62f}\u{627}\u{631}", "prod:xyz123");
-        assert_eq!(a, skill_slug("\u{62d}\u{633}\u{627}\u{628}\u{62f}\u{627}\u{631}", "prod:xyz123"));
+        let a = skill_slug(
+            "\u{62d}\u{633}\u{627}\u{628}\u{62f}\u{627}\u{631}",
+            "prod:xyz123",
+        );
+        assert_eq!(
+            a,
+            skill_slug(
+                "\u{62d}\u{633}\u{627}\u{628}\u{62f}\u{627}\u{631}",
+                "prod:xyz123"
+            )
+        );
         assert!(!a.starts_with('-') && !a.ends_with('-'));
     }
 }

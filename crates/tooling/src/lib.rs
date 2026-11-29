@@ -62,7 +62,10 @@ mod fuzz_ai_chat {
             if let Ok(req) = parsed {
                 // A correct signature on every successful parse — even weird mutations:
                 // The role is a free-form string (contract), so the only deterministic invariant is non-emptiness
-                assert!(!req.messages.is_empty(), "iter {i}: messages \u{62e}\u{627}\u{644}\u{6cc} \u{646}\u{645}\u{6cc}‌\u{62a}\u{648}\u{627}\u{646}\u{62f} \u{67e}\u{627}\u{631}\u{633} \u{634}\u{648}\u{62f}");
+                assert!(
+                    !req.messages.is_empty(),
+                    "iter {i}: messages \u{62e}\u{627}\u{644}\u{6cc} \u{646}\u{645}\u{6cc}‌\u{62a}\u{648}\u{627}\u{646}\u{62f} \u{67e}\u{627}\u{631}\u{633} \u{634}\u{648}\u{62f}"
+                );
             }
         }
     }
@@ -73,7 +76,10 @@ mod fuzz_ai_chat {
         for s in INJECTION_STRINGS {
             // 1) the contract parser — the raw body and inside JSON
             let _ = serde_json::from_slice::<AiChatRequest>(s.as_bytes());
-            let embedded = format!(r#"{{"messages":[{{"role":"user","content":{}}}]}}"#, serde_json::to_string(s).unwrap());
+            let embedded = format!(
+                r#"{{"messages":[{{"role":"user","content":{}}}]}}"#,
+                serde_json::to_string(s).unwrap()
+            );
             if let Ok(req) = serde_json::from_str::<AiChatRequest>(&embedded) {
                 // 2) the Hermes shield — injection must be BLOCKED or REDACTED, never a panic
                 let verdict = kian_hermes::screen_input(&req.messages[0].content);
@@ -94,7 +100,9 @@ mod fuzz_ai_chat {
         for i in 0..40 {
             let payloads = [
                 format!("\u{202D}{{{{ }}\u{202E}{i}"),
-                format!("\u{645}\u{62a}\u{646} \u{641}\u{627}\u{631}\u{633}\u{6cc} \u{200b}\u{200c}{i} normal"),
+                format!(
+                    "\u{645}\u{62a}\u{646} \u{641}\u{627}\u{631}\u{633}\u{6cc} \u{200b}\u{200c}{i} normal"
+                ),
                 format!("\u{1}\u{2}{i}\u{7f}"),
                 format!("\u{647}\u{647}\u{647}\u{647}\u{647}\u{647}\u{647}\u{647} {i}"), // Like the Hermes bot's garbled pattern
             ];
@@ -120,7 +128,10 @@ mod fuzz_create_escrow {
     use super::*;
     use crate::mutation::Rng;
     use kian_contracts::CreateEscrowRequest;
-    use kian_domain::{create_escrow_with_affiliate, open_ledger, open_registry, Account, AccountKind, CreateEscrowCommand, LedgerState};
+    use kian_domain::{
+        Account, AccountKind, CreateEscrowCommand, LedgerState, create_escrow_with_affiliate,
+        open_ledger, open_registry,
+    };
 
     fn valid_seed() -> Vec<u8> {
         r#"{"buyerId":"citizen:1","sellerId":"citizen:2","amount":500000000,"productRef":"prod:trinity-sc-workbench","affiliateBps":null,"ttlHours":72}"#
@@ -144,17 +155,24 @@ mod fuzz_create_escrow {
     fn boundary_amounts_fail_closed_in_domain() {
         let ledger = ledger_with_buyer_seller();
         for amount in [
-            0i64, 1, -1, i64::MAX, i64::MIN,
-            300_000_000, // Trinity flagship floor
-            1_200_000_000, // Flagship ceiling
-            50_000_000_000, // HITL threshold
+            0i64,
+            1,
+            -1,
+            i64::MAX,
+            i64::MIN,
+            300_000_000,           // Trinity flagship floor
+            1_200_000_000,         // Flagship ceiling
+            50_000_000_000,        // HITL threshold
             9_007_199_254_740_991, // MAX_DIN
         ] {
             let din = match kian_domain::Din::new(amount) {
                 Ok(d) => d,
                 Err(err) => {
                     // Negative/unbounded — typed rejection at the source (zero is allowed)
-                    assert!(!(0..=kian_domain::MAX_DIN).contains(&amount), "\u{645}\u{628}\u{644}\u{63a} {amount} \u{628}\u{627}\u{6cc}\u{62f} Din \u{634}\u{648}\u{62f}");
+                    assert!(
+                        !(0..=kian_domain::MAX_DIN).contains(&amount),
+                        "\u{645}\u{628}\u{644}\u{63a} {amount} \u{628}\u{627}\u{6cc}\u{62f} Din \u{634}\u{648}\u{62f}"
+                    );
                     // Negative → NegativeAmount; above the cap → AmountOutOfRange
                     let expected = if amount < 0 {
                         kian_domain::DomainErrorCode::NegativeAmount
@@ -177,7 +195,10 @@ mod fuzz_create_escrow {
             // Positives (and zero) are either OK or a typed domain error — never a panic, never unbounded
             let outcome = create_escrow_with_affiliate(&ledger, &open_registry(), &cmd, None, 2500);
             if let Ok(out) = outcome {
-                assert!(out.escrow.amount.as_i64() == amount, "\u{645}\u{628}\u{644}\u{63a} \u{627}\u{633}\u{6a9}\u{631}\u{648} \u{639}\u{6cc}\u{646} \u{645}\u{628}\u{644}\u{63a} \u{641}\u{631}\u{645}\u{627}\u{646} \u{627}\u{633}\u{62a}");
+                assert!(
+                    out.escrow.amount.as_i64() == amount,
+                    "\u{645}\u{628}\u{644}\u{63a} \u{627}\u{633}\u{6a9}\u{631}\u{648} \u{639}\u{6cc}\u{646} \u{645}\u{628}\u{644}\u{63a} \u{641}\u{631}\u{645}\u{627}\u{646} \u{627}\u{633}\u{62a}"
+                );
             }
         }
     }
@@ -220,10 +241,19 @@ mod fuzz_create_escrow {
             at: None,
         };
         let total_before: i64 = ledger.balances.values().sum();
-        let res = create_escrow_with_affiliate(&ledger, &open_registry(), &cmd, Some("citizen:buyer".to_owned()), 2500);
+        let res = create_escrow_with_affiliate(
+            &ledger,
+            &open_registry(),
+            &cmd,
+            Some("citizen:buyer".to_owned()),
+            2500,
+        );
         // Accepted or a typed rejection — only panic-free with a balanced ledger
         let total_after: i64 = ledger.balances.values().sum();
-        assert_eq!(total_before, total_after, "\u{62f}\u{641}\u{62a}\u{631} \u{648}\u{631}\u{648}\u{62f}\u{6cc} \u{62f}\u{633}\u{62a}‌\u{646}\u{62e}\u{648}\u{631}\u{62f}\u{647}");
+        assert_eq!(
+            total_before, total_after,
+            "\u{62f}\u{641}\u{62a}\u{631} \u{648}\u{631}\u{648}\u{62f}\u{6cc} \u{62f}\u{633}\u{62a}‌\u{646}\u{62e}\u{648}\u{631}\u{62f}\u{647}"
+        );
         let _ = res;
     }
 
@@ -250,17 +280,29 @@ mod fuzz_create_escrow {
         let base = open_ledger();
         let with_mint = kian_domain::add_account(
             &base,
-            Account { id: kian_domain::MINT_ACCOUNT_ID.to_owned(), kind: AccountKind::Mint, label: None },
+            Account {
+                id: kian_domain::MINT_ACCOUNT_ID.to_owned(),
+                kind: AccountKind::Mint,
+                label: None,
+            },
         )
         .unwrap();
         let with_buyer = kian_domain::add_account(
             &with_mint,
-            Account { id: "citizen:buyer".to_owned(), kind: AccountKind::User, label: None },
+            Account {
+                id: "citizen:buyer".to_owned(),
+                kind: AccountKind::User,
+                label: None,
+            },
         )
         .unwrap();
         let with_seller = kian_domain::add_account(
             &with_buyer,
-            Account { id: "citizen:seller".to_owned(), kind: AccountKind::User, label: None },
+            Account {
+                id: "citizen:seller".to_owned(),
+                kind: AccountKind::User,
+                label: None,
+            },
         )
         .unwrap();
         let minted = kian_domain::post(
@@ -335,7 +377,10 @@ mod fuzz_mint_request {
                     (0..=kian_contracts::DIN_MAX).contains(&raw),
                     "iter {i}: \u{67e}\u{627}\u{631}\u{633}\u{631} \u{639}\u{62f}\u{62f} \u{62e}\u{627}\u{631}\u{62c} \u{627}\u{632} \u{642}\u{6cc}\u{62f} \u{67e}\u{630}\u{6cc}\u{631}\u{641}\u{62a} — {raw}"
                 );
-                assert!(kian_domain::Din::new(raw).is_ok(), "iter {i}: \u{639}\u{62f}\u{62f} \u{642}\u{631}\u{627}\u{631}\u{62f}\u{627}\u{62f} \u{628}\u{627}\u{6cc}\u{62f} \u{62f}\u{631} \u{62f}\u{627}\u{645}\u{646}\u{647} \u{647}\u{645} \u{645}\u{639}\u{62a}\u{628}\u{631} \u{628}\u{627}\u{634}\u{62f}");
+                assert!(
+                    kian_domain::Din::new(raw).is_ok(),
+                    "iter {i}: \u{639}\u{62f}\u{62f} \u{642}\u{631}\u{627}\u{631}\u{62f}\u{627}\u{62f} \u{628}\u{627}\u{6cc}\u{62f} \u{62f}\u{631} \u{62f}\u{627}\u{645}\u{646}\u{647} \u{647}\u{645} \u{645}\u{639}\u{62a}\u{628}\u{631} \u{628}\u{627}\u{634}\u{62f}"
+                );
             }
         }
     }

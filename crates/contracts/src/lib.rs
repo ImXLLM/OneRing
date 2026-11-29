@@ -29,9 +29,9 @@ pub mod studio;
 pub mod supremacy;
 pub mod system;
 pub mod trinity;
+pub mod wallet;
 pub mod wave10;
 pub mod wave9;
-pub mod wallet;
 
 /// Crate ID — for the smoke test and logs.
 pub const NAME: &str = "kian-contracts";
@@ -44,15 +44,10 @@ pub use arda::{
     ArdaFlagView, ArdaFlagsCatalogResponse, ArdaLocaleParityView, ArdaLocalizeRequest,
     ArdaLocalizeResponse, ArdaParityReportView, ProductSkillPackageResponse,
 };
-pub use quant::{
-    QuantGateView, QuantMetricsView, QuantStrategiesResponse, QuantStrategyView,
-    QuantSwarmNodeView, QuantTickSelftestView, QuantVibeBacktestRequest,
-    QuantVibeBacktestResponse, QuantVenueEndpointView, QuantVenueView, QuantVenuesResponse,
-};
 pub use auth::{
-    AuthResponse, DevLoginRequest, FaucetRequest, MeResponse, SetTonAddressRequest,
-    TelegramAuthRequest, TonDepositCreateRequest, TonDepositListResponse, TonDepositView, UserView,
-    WalletTxView, FAUCET_DEFAULT_MICRO, FAUCET_MAX_MICRO,
+    AuthResponse, DevLoginRequest, FAUCET_DEFAULT_MICRO, FAUCET_MAX_MICRO, FaucetRequest,
+    MeResponse, SetTonAddressRequest, TelegramAuthRequest, TonDepositCreateRequest,
+    TonDepositListResponse, TonDepositView, UserView, WalletTxView,
 };
 pub use brain::{
     A2aInboxResponse, A2aMessageView, A2aSendRequest, AdminAuditEntry, AdminAuditListResponse,
@@ -63,6 +58,11 @@ pub use brain::{
     HermesRunResponse, HermesRunView, HermesSkillListResponse, HermesSkillView,
     HitlDecisionRequest, HitlDecisionResponse, McpInvokeRequest, McpInvokeResponse, McpToolView,
     ProductSalesView, RevenuePoint, SellerSalesView, ShieldView,
+};
+pub use builder::{
+    BuilderChatRequest, BuilderChatResponse, BuilderMessageView, BuilderSessionListResponse,
+    BuilderSessionSummary, BuilderSessionView, CreateBuilderSessionRequest, PublishBuilderRequest,
+    PublishBuilderResponse,
 };
 pub use chains::{
     ChainView, ChainsResponse, DepositAddressView, MyAddressesResponse, SetDepositAddressRequest,
@@ -81,8 +81,8 @@ pub use escrows::{
     RefundEscrowRequest, ReleaseEscrowRequest,
 };
 pub use market::{
-    CreateProductRequest, EscrowDeliveryView, MaironConfirmResponse, MAX_DELIVERY_PAYLOAD_BYTES,
-    MAX_PREVIEW_HTML_BYTES, MyMarketResponse, ProductListResponse, ProductRatingSummaryResponse,
+    CreateProductRequest, EscrowDeliveryView, MAX_DELIVERY_PAYLOAD_BYTES, MAX_PREVIEW_HTML_BYTES,
+    MaironConfirmResponse, MyMarketResponse, ProductListResponse, ProductRatingSummaryResponse,
     ProductReviewSubmitRequest, ProductReviewView, ProductView, PurchaseRequest, PurchaseResponse,
 };
 pub use monopoly::{
@@ -91,36 +91,13 @@ pub use monopoly::{
     MonopolyRouteModelRequest, MonopolyRouteModelResponse, MonopolyRoutingRuleView,
     MonopolySimulateSplitRequest, MonopolySimulateSplitResponse, MonopolySplitLegView,
 };
-pub use supremacy::{
-    SupremacyCheckpointForkRequest, SupremacyCheckpointForkResponse, SupremacyMaironSealView,
-    SupremacyMcpErrorView, SupremacyMcpRequest, SupremacyMcpResponse,
-    SupremacySandboxBundleView, SupremacySweCheckView, SupremacySweVerifyRequest,
-    SupremacySweVerifyResponse, SupremacyWorkflowExecuteRequest, SupremacyWorkflowExecuteResponse,
-    SupremacyWorkflowNodeDto, SupremacyWorkflowNodeResultView, SupremacyWorkflowSpecDto,
-    SupremacySurgicalPatchRequest, SupremacySurgicalPatchResponse,
-};
-pub use wave9::{
-    AdminExportTrainingDatasetRequest, AdminExportTrainingDatasetResponse,
-    AdminLabDashboardView, AdminLabTelemetryResponse, CohortHealthView,
-    GrokChatTurnRequest, GrokChatTurnResponse, GrokCitationView, GrokThinkStepView,
-    GrokUiBundleQuery, GrokUiBundleResponse, HudPresetView, HudPresetsResponse,
-    HudSynthesizeRequest, HudSynthesizeResponse, I18nApplyPatchRequest,
-    I18nApplyPatchResponse, I18nLocaleView, I18nMatrixResponse, I18nPatchEntryDto,
-    LabTelemetryEntryView,
-};
-pub use builder::{
-    BuilderChatRequest, BuilderChatResponse, BuilderMessageView, BuilderSessionListResponse,
-    BuilderSessionSummary, BuilderSessionView, CreateBuilderSessionRequest, PublishBuilderRequest,
-    PublishBuilderResponse,
-};
-pub use trinity::{
-    TrinityAdvisoryView, TrinityAlleleView, TrinityAlphaRequest, TrinityAlphaResponse,
-    TrinityBlueprintModuleView, TrinityBlueprintView, TrinityOrchestrateRequest,
-    TrinityOrchestrateResponse, TrinityPillarsView, TrinityRepairDirectiveView,
-    TrinityRepairRoundView, TrinitySlotsState, TrinitySubAgentDnaView, TrinityMasterPromptView,
-};
 pub use nation::{
     BillKind, BillListResponse, BillView, CastVoteRequest, CreateBillRequest, EscrowResolution,
+};
+pub use quant::{
+    QuantGateView, QuantMetricsView, QuantStrategiesResponse, QuantStrategyView,
+    QuantSwarmNodeView, QuantTickSelftestView, QuantVenueEndpointView, QuantVenueView,
+    QuantVenuesResponse, QuantVibeBacktestRequest, QuantVibeBacktestResponse,
 };
 pub use security::{
     INIT_DATA_MAX_AGE_SECS, INIT_DATA_MAX_FUTURE_SECS, RATE_SHARD_COUNT, RateLimiter,
@@ -132,10 +109,32 @@ pub use studio::{
     PortfolioSafetyFixView, PortfolioSafetyReportView, StorefrontProjectCardView,
     StudioGenerateRequest, StudioGenerateResponse, StudioModalityView, StudioUxProfilesResponse,
 };
+pub use supremacy::{
+    SupremacyCheckpointForkRequest, SupremacyCheckpointForkResponse, SupremacyMaironSealView,
+    SupremacyMcpErrorView, SupremacyMcpRequest, SupremacyMcpResponse, SupremacySandboxBundleView,
+    SupremacySurgicalPatchRequest, SupremacySurgicalPatchResponse, SupremacySweCheckView,
+    SupremacySweVerifyRequest, SupremacySweVerifyResponse, SupremacyWorkflowExecuteRequest,
+    SupremacyWorkflowExecuteResponse, SupremacyWorkflowNodeDto, SupremacyWorkflowNodeResultView,
+    SupremacyWorkflowSpecDto,
+};
 pub use system::{BackupCreated, HealthResponse, HealthService, HealthStatus};
+pub use trinity::{
+    TrinityAdvisoryView, TrinityAlleleView, TrinityAlphaRequest, TrinityAlphaResponse,
+    TrinityBlueprintModuleView, TrinityBlueprintView, TrinityMasterPromptView,
+    TrinityOrchestrateRequest, TrinityOrchestrateResponse, TrinityPillarsView,
+    TrinityRepairDirectiveView, TrinityRepairRoundView, TrinitySlotsState, TrinitySubAgentDnaView,
+};
 pub use wallet::{
     BurnRequest, ConfirmWithdrawalRequest, CreateWithdrawalRequest, MintRequest,
     WalletMoveResponse, WithdrawalListResponse, WithdrawalRequestView,
+};
+pub use wave9::{
+    AdminExportTrainingDatasetRequest, AdminExportTrainingDatasetResponse, AdminLabDashboardView,
+    AdminLabTelemetryResponse, CohortHealthView, GrokChatTurnRequest, GrokChatTurnResponse,
+    GrokCitationView, GrokThinkStepView, GrokUiBundleQuery, GrokUiBundleResponse, HudPresetView,
+    HudPresetsResponse, HudSynthesizeRequest, HudSynthesizeResponse, I18nApplyPatchRequest,
+    I18nApplyPatchResponse, I18nLocaleView, I18nMatrixResponse, I18nPatchEntryDto,
+    LabTelemetryEntryView,
 };
 
 #[cfg(test)]

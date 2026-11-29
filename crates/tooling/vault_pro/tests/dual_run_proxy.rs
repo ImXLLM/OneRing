@@ -4,11 +4,11 @@
 // integration test — unwrap/expect are intentional
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
+use axum::Router;
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
-use axum::Router;
 use dropagentx_tooling::dual_run::DualRunConfig;
-use dropagentx_tooling::proxy::{proxy_router, ProxyState};
+use dropagentx_tooling::proxy::{ProxyState, proxy_router};
 use http_body_util::BodyExt;
 use tokio::net::TcpListener;
 use tower::ServiceExt;
@@ -17,7 +17,10 @@ use tower::ServiceExt;
 /// with a tag prefix (TS/RUST) so response differences are visible.
 async fn spawn_upstream(tag: &'static str) -> String {
     let app: Router = Router::new()
-        .route("/api/v1/health", axum::routing::get(move || async move { format!("{tag}:health") }))
+        .route(
+            "/api/v1/health",
+            axum::routing::get(move || async move { format!("{tag}:health") }),
+        )
         .route(
             "/api/v1/echo/{what}",
             axum::routing::get(
@@ -36,7 +39,11 @@ async fn spawn_upstream(tag: &'static str) -> String {
 
 /// One GET request to the proxy — response (status, body).
 async fn send(router: &Router, uri: &str) -> (StatusCode, String) {
-    let req = Request::builder().method("GET").uri(uri).body(Body::empty()).unwrap();
+    let req = Request::builder()
+        .method("GET")
+        .uri(uri)
+        .body(Body::empty())
+        .unwrap();
     let res = router.clone().oneshot(req).await.unwrap();
     let status = res.status();
     let bytes = res.into_body().collect().await.unwrap().to_bytes();
@@ -67,7 +74,10 @@ async fn proxy_full_cycle_shadow_pct_rollback() {
     assert_eq!(body, "TS:health");
     let snap = state.stats.snapshot();
     assert_eq!(snap["shadow"], 1);
-    assert_eq!(snap["parityDiff"], 1, "\u{62a}\u{6af} \u{622}\u{67e}‌\u{627}\u{633}\u{62a}\u{631}\u{6cc}\u{645}‌\u{647}\u{627} \u{645}\u{62a}\u{641}\u{627}\u{648}\u{62a} \u{627}\u{633}\u{62a} — \u{646}\u{631}\u{645}\u{627}\u{644}‌\u{633}\u{627}\u{632} \u{628}\u{627}\u{6cc}\u{62f} \u{645}\u{63a}\u{627}\u{6cc}\u{631}\u{62a} \u{631}\u{627} \u{628}\u{634}\u{645}\u{627}\u{631}\u{62f}");
+    assert_eq!(
+        snap["parityDiff"], 1,
+        "\u{62a}\u{6af} \u{622}\u{67e}‌\u{627}\u{633}\u{62a}\u{631}\u{6cc}\u{645}‌\u{647}\u{627} \u{645}\u{62a}\u{641}\u{627}\u{648}\u{62a} \u{627}\u{633}\u{62a} — \u{646}\u{631}\u{645}\u{627}\u{644}‌\u{633}\u{627}\u{632} \u{628}\u{627}\u{6cc}\u{62f} \u{645}\u{63a}\u{627}\u{6cc}\u{631}\u{62a} \u{631}\u{627} \u{628}\u{634}\u{645}\u{627}\u{631}\u{62f}"
+    );
 
     // same-response path — the parity match is counted
     let (status, body) = send(&router, "/api/v1/same").await;
@@ -77,7 +87,10 @@ async fn proxy_full_cycle_shadow_pct_rollback() {
     assert_eq!(snap["parityMatch"], 1, "{snap}");
 
     // step 2 — step promotion: pct=100 → everything to Rust
-    assert_eq!(post(&router, "/_dualrun/pct", r#"{"pct":100}"#).await, StatusCode::OK);
+    assert_eq!(
+        post(&router, "/_dualrun/pct", r#"{"pct":100}"#).await,
+        StatusCode::OK
+    );
     let (status, body) = send(&router, "/api/v1/health").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body, "RUST:health");
@@ -91,11 +104,17 @@ async fn proxy_full_cycle_shadow_pct_rollback() {
     );
 
     // step 3 — instant rollback: rollback → everything to TS
-    assert_eq!(post(&router, "/_dualrun/rollback", "").await, StatusCode::OK);
+    assert_eq!(
+        post(&router, "/_dualrun/rollback", "").await,
+        StatusCode::OK
+    );
     let (_, body) = send(&router, "/api/v1/health").await;
     assert_eq!(body, "TS:health");
     let snap = state.stats.snapshot();
-    assert_eq!(snap["ts"], 1, "{snap} — \u{628}\u{631}\u{6af}\u{634}\u{62a} \u{6cc}\u{639}\u{646}\u{6cc} TS \u{62e}\u{627}\u{644}\u{635} (\u{628}\u{62f}\u{648}\u{646} \u{633}\u{627}\u{6cc}\u{647})");
+    assert_eq!(
+        snap["ts"], 1,
+        "{snap} — \u{628}\u{631}\u{6af}\u{634}\u{62a} \u{6cc}\u{639}\u{646}\u{6cc} TS \u{62e}\u{627}\u{644}\u{635} (\u{628}\u{62f}\u{648}\u{646} \u{633}\u{627}\u{6cc}\u{647})"
+    );
 }
 
 #[tokio::test]
@@ -103,7 +122,11 @@ async fn pct_split_is_deterministic_and_bounded() {
     let ts = spawn_upstream("TS").await;
     let rust = spawn_upstream("RUST").await;
     let state = ProxyState::new(
-        DualRunConfig { rust_traffic_pct: 50, shadow: false, ..DualRunConfig::default() },
+        DualRunConfig {
+            rust_traffic_pct: 50,
+            shadow: false,
+            ..DualRunConfig::default()
+        },
         ts,
         rust,
     );
@@ -129,7 +152,11 @@ async fn dead_upstream_is_fail_closed_502() {
     let ts = spawn_upstream("TS").await;
     let rust = "http://127.0.0.1:1".to_string(); // closed
     let state = ProxyState::new(
-        DualRunConfig { rust_traffic_pct: 100, shadow: false, ..DualRunConfig::default() },
+        DualRunConfig {
+            rust_traffic_pct: 100,
+            shadow: false,
+            ..DualRunConfig::default()
+        },
         ts,
         rust,
     );

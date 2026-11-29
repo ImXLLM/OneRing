@@ -12,7 +12,7 @@
 //!    the internal generator builds a real interactive HTML application (with `localStorage`) so
 //!    the build → preview → publish flow always works 100%.
 
-use kian_ai::gateway::{AiGateway, PacketMessage, BUILDER_MAX_TOKENS};
+use kian_ai::gateway::{AiGateway, BUILDER_MAX_TOKENS, PacketMessage};
 use kian_ai::redaction::redact;
 use kian_db::{BuilderMessageRow, BuilderSessionRow};
 use serde::Deserialize;
@@ -170,7 +170,10 @@ fn extract_fenced_block(raw: &str, lang: &str) -> Option<(String, (usize, usize)
         let end_rel = raw[content_start..].find("```")?;
         let content_end = content_start + end_rel;
         let block_end = content_end + 3;
-        return Some((raw[content_start..content_end].trim().to_owned(), (start, block_end)));
+        return Some((
+            raw[content_start..content_end].trim().to_owned(),
+            (start, block_end),
+        ));
     }
     None
 }
@@ -178,7 +181,9 @@ fn extract_fenced_block(raw: &str, lang: &str) -> Option<(String, (usize, usize)
 /// Directly extract the `<!DOCTYPE html>...</html>` or `<html...</html>` document if it came without a fence.
 fn extract_raw_html_document(raw: &str) -> Option<(String, (usize, usize))> {
     let lower = raw.to_ascii_lowercase();
-    let start = lower.find("<!doctype html").or_else(|| lower.find("<html"))?;
+    let start = lower
+        .find("<!doctype html")
+        .or_else(|| lower.find("<html"))?;
     let end_rel = lower[start..].rfind("</html>")?;
     let end = start + end_rel + "</html>".len();
     Some((raw[start..end].trim().to_owned(), (start, end)))
@@ -254,7 +259,14 @@ pub fn extract_html_and_metadata(raw: &str) -> ExtractedArtifact {
         None => (None, None, None, None),
     };
 
-    ExtractedArtifact { reply_text, html, title, description, suggested_price, affiliate_bps }
+    ExtractedArtifact {
+        reply_text,
+        html,
+        title,
+        description,
+        suggested_price,
+        affiliate_bps,
+    }
 }
 
 /// Produce the safe HTML preview version with the «Live preview on KIAN Market» banner
@@ -326,7 +338,9 @@ fn looks_like_build_request(msg: &str) -> bool {
         "create",
         "make it",
     ];
-    explicit_verbs.iter().any(|k| lower.contains(k) || msg.contains(k))
+    explicit_verbs
+        .iter()
+        .any(|k| lower.contains(k) || msg.contains(k))
         || msg.chars().count() >= 90
 }
 
@@ -638,7 +652,11 @@ fn synthesize_fallback_turn(
             FallbackKind::StudioTool => 200,
         }
     };
-    let affiliate_bps = if session.affiliate_bps > 0 { session.affiliate_bps } else { 1_500 };
+    let affiliate_bps = if session.affiliate_bps > 0 {
+        session.affiliate_bps
+    } else {
+        1_500
+    };
     let next_stage = if session.published_product_id.is_some() {
         "published".to_owned()
     } else {
@@ -700,22 +718,28 @@ impl BuilderEngine {
             } else {
                 m.content.clone()
             };
-            packets.push(PacketMessage { role: m.role.clone(), content });
+            packets.push(PacketMessage {
+                role: m.role.clone(),
+                content,
+            });
         }
 
         // aligned with the system prompt's mode_hint: generation/upgrade = builder gate; discovery = chat gate
         let is_builder = force_generate || session.stage != "discovery";
-        match gateway.chat_with_quality(packets, Some(BUILDER_MAX_TOKENS), is_builder).await {
+        match gateway
+            .chat_with_quality(packets, Some(BUILDER_MAX_TOKENS), is_builder)
+            .await
+        {
             Ok(res) => {
                 let extracted = extract_html_and_metadata(&res.content);
                 let generated_html = extracted
                     .html
                     .unwrap_or_else(|| session.generated_html.clone());
                 let title = extracted.title.unwrap_or_else(|| session.title.clone());
-                let description =
-                    extracted.description.unwrap_or_else(|| session.description.clone());
-                let suggested_price =
-                    extracted.suggested_price.unwrap_or(session.suggested_price);
+                let description = extracted
+                    .description
+                    .unwrap_or_else(|| session.description.clone());
+                let suggested_price = extracted.suggested_price.unwrap_or(session.suggested_price);
                 let affiliate_bps = extracted.affiliate_bps.unwrap_or(session.affiliate_bps);
                 let stage = if session.published_product_id.is_some() {
                     "published".to_owned()
@@ -808,7 +832,8 @@ mod tests {
         assert!(out.reply_text.contains("Excellent!"));
         assert!(!out.reply_text.contains("<!DOCTYPE html>"));
 
-        let preview = build_preview_html(out.html.as_deref().unwrap(), out.title.as_deref().unwrap());
+        let preview =
+            build_preview_html(out.html.as_deref().unwrap(), out.title.as_deref().unwrap());
         assert!(preview.contains("Live preview on KIAN Market"));
         assert!(preview.len() <= BUILDER_MAX_PREVIEW_BYTES);
     }
@@ -821,7 +846,6 @@ mod tests {
         assert!(preview.len() <= BUILDER_MAX_PREVIEW_BYTES);
         assert!(preview.contains("big app"));
         assert!(preview.contains("Live preview on KIAN Market"));
-
     }
     /// Builder quality gate (port of brain.py): a broken reply with no HTML document anywhere
     /// in the pool → typed error → local deterministic synthesis (usedFallback=true) — the
@@ -870,7 +894,10 @@ mod tests {
             std::sync::Arc::new(scripted),
         );
         let out = BuilderEngine::run_turn(&gw, &s, &h, "\u{6cc}\u{6a9} \u{645}\u{627}\u{634}\u{6cc}\u{646} \u{62d}\u{633}\u{627}\u{628} \u{628}\u{633}\u{627}\u{632}", true).await;
-        assert!(out.used_fallback, "broken generation must reach the local synthesizer");
+        assert!(
+            out.used_fallback,
+            "broken generation must reach the local synthesizer"
+        );
         assert!(out.generated_html.contains("<!DOCTYPE html>"));
         assert_eq!(out.stage, "ready");
     }
@@ -885,7 +912,12 @@ mod tests {
             content: "\u{633}\u{644}\u{627}\u{645} \u{645}\u{6cc}‌\u{62e}\u{648}\u{627}\u{645} \u{6cc}\u{6a9} \u{627}\u{628}\u{632}\u{627}\u{631} \u{628}\u{641}\u{631}\u{648}\u{634}\u{645}".into(),
             created_at: 1,
         }];
-        let t1 = synthesize_fallback_turn(&s, &h1, "\u{633}\u{644}\u{627}\u{645} \u{645}\u{6cc}‌\u{62e}\u{648}\u{627}\u{645} \u{6cc}\u{6a9} \u{627}\u{628}\u{632}\u{627}\u{631} \u{628}\u{641}\u{631}\u{648}\u{634}\u{645}", false);
+        let t1 = synthesize_fallback_turn(
+            &s,
+            &h1,
+            "\u{633}\u{644}\u{627}\u{645} \u{645}\u{6cc}‌\u{62e}\u{648}\u{627}\u{645} \u{6cc}\u{6a9} \u{627}\u{628}\u{632}\u{627}\u{631} \u{628}\u{641}\u{631}\u{648}\u{634}\u{645}",
+            false,
+        );
         assert_eq!(t1.stage, "discovery");
         assert_eq!(t1.generated_html, "");
         assert!(t1.used_fallback);
