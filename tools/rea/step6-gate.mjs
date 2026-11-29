@@ -144,7 +144,14 @@ say("════ 4) whole-workspace tests green ════");
   const failed = [...t.out.matchAll(/test result: FAILED/g)].length;
   const err = /error\[E|error: could not compile/.test(t.out);
   check("cargo test --workspace", !err && failed === 0, `${passed} tests passed, ${failed} failing suites`);
-  check("server integration surface covers M6 flows", /138 passed/.test(t.out), "kian-server lib = 138 tests");
+  // kian-server surface = lib unit tests (131) + m2_gateway_tests integration (7) = 138.
+  // The suite is split across two test binaries, so the count must be summed — no
+  // single `test result` line ever reads "138 passed".
+  const ks = run("cargo", ["test", "-p", "kian-server"], { timeout: 300_000 });
+  const ksTotal = [...ks.out.matchAll(/test result: (?:ok|FAILED)\. (\d+) passed/g)].reduce((a, m) => a + Number(m[1]), 0);
+  const ksFailed = [...ks.out.matchAll(/test result: FAILED/g)].length;
+  check("server integration surface covers M6 flows",
+    ksFailed === 0 && ksTotal === 138, `kian-server lib + integration = ${ksTotal} tests`);
 }
 say("");
 

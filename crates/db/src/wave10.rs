@@ -476,7 +476,10 @@ mod tests {
     /// Gate 5 — the named `WarRoomState` singleton round-trips via upsert and
     /// the append-only `WarRoomTickEvent` ledger stays idempotent; reset clears
     /// all four war-room tables in one transaction.
+    // One narrative round-trip (upsert → ledger idempotency → reset sweep) kept
+    // in a single auditable test unit.
     #[tokio::test]
+    #[allow(clippy::too_many_lines)]
     async fn war_room_named_state_and_tick_event_ledger_roundtrip() {
         let store = V3Store::connect_in_memory().await.expect("store");
         store.migrate().await.expect("migrate");

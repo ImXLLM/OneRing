@@ -909,6 +909,9 @@ const PATCH_READY_META: [LocaleMeta; 18] = [
 ];
 
 /// The day-one full Persian dictionary — 9 modules × 4 keys.
+// Seal v5: the day-one dictionary is one mechanical pair list (9 modules x 4 keys),
+// kept in a single auditable unit (data, not logic).
+#[allow(clippy::too_many_lines)]
 #[must_use]
 pub fn fa_dictionary() -> BTreeMap<String, String> {
     let pairs: [(&str, &str); 36] = [

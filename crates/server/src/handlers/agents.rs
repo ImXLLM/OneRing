@@ -235,6 +235,9 @@ pub async fn mcp_tools(State(state): State<Arc<AppState>>) -> ApiResult<Json<Vec
 ///
 /// # Errors
 /// 401/503 admin, 404 unknown tool, 422 defective argument, 500 db.
+// Seal v5: the MCP invoke handler is one fail-closed sequence (admin gate, tool
+// allowlist, argument validation, dispatch, audit) kept in a single auditable unit.
+#[allow(clippy::too_many_lines)]
 pub async fn mcp_invoke(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,

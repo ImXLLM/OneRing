@@ -32,13 +32,13 @@ use std::{path::Path, time::Duration};
 /// Safe grace period before rejection due to the SQLite writer lock.
 const BUSY_TIMEOUT: Duration = Duration::from_secs(10);
 
-/// The v3 store adapter — the single point where the domain touches SQLite.
-#[derive(Debug, Clone)]
 /// Seal v5 — opt-in switch for the destructive pre-migration checksum
 /// overwrite (env `KIAN_RECONCILE_MIGRATION_CHECKSUMS=true` or the test setter).
 static RECONCILE_MIGRATION_CHECKSUMS: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
+/// The v3 store adapter — the single point where the domain touches SQLite.
+#[derive(Debug, Clone)]
 pub struct V3Store {
     pool: SqlitePool,
     /// Database file path — `None` means in-memory (the VACUUM INTO backup does not apply).
@@ -348,19 +348,18 @@ pub(crate) async fn resolve_replay_escrow(
     {
         return Ok(Some(e));
     }
-    if let Some(tx) = tx_id {
-        if let Some(r) = sqlx::query(
+    if let Some(tx) = tx_id
+        && let Some(r) = sqlx::query(
             r#"SELECT * FROM "Escrow" WHERE "fundedTxId" = ? ORDER BY "createdAt" DESC LIMIT 1"#,
         )
         .bind(tx)
         .fetch_optional(&mut *exec)
         .await?
-        {
-            return Ok(Some(row_to_escrow(&r)?));
-        }
+    {
+        return Ok(Some(row_to_escrow(&r)?));
     }
-    if let Some(product_ref) = opts.target.as_deref() {
-        if let Some(r) = sqlx::query(
+    if let Some(product_ref) = opts.target.as_deref()
+        && let Some(r) = sqlx::query(
             r#"SELECT * FROM "Escrow" WHERE "productRef" = ? AND "buyerId" = ?
                ORDER BY "createdAt" DESC, "id" DESC LIMIT 1"#,
         )
@@ -368,9 +367,8 @@ pub(crate) async fn resolve_replay_escrow(
         .bind(&opts.actor)
         .fetch_optional(&mut *exec)
         .await?
-        {
-            return Ok(Some(row_to_escrow(&r)?));
-        }
+    {
+        return Ok(Some(row_to_escrow(&r)?));
     }
     Ok(None)
 }
@@ -706,6 +704,11 @@ impl V3Store {
         Ok(())
     }
 
+    /// Enable the destructive pre-migration checksum reconciliation (tests).
+    pub fn set_reconcile_migration_checksums(enabled: bool) {
+        RECONCILE_MIGRATION_CHECKSUMS.store(enabled, std::sync::atomic::Ordering::Relaxed);
+    }
+
     /// Pre-migration checksum reconciliation for `_sqlx_migrations`.
     ///
     /// `sqlx::migrate!` validates the recorded checksum blob of every migration
@@ -718,11 +721,6 @@ impl V3Store {
     ///
     /// # Errors
     /// SQL error.
-    /// Enable the destructive pre-migration checksum reconciliation (tests).
-    pub fn set_reconcile_migration_checksums(enabled: bool) {
-        RECONCILE_MIGRATION_CHECKSUMS.store(enabled, std::sync::atomic::Ordering::Relaxed);
-    }
-
     pub async fn reconcile_sqlx_checksums(pool: &sqlx::SqlitePool) -> DbResult<()> {
         let tables: i64 = sqlx::query_scalar(
             "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = '_sqlx_migrations'",

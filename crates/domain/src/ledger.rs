@@ -195,6 +195,9 @@ pub const fn is_overdraft_violation(kind: AccountKind, balance: i64) -> bool {
 /// # Errors
 /// Domain codes: `TOO_FEW_POSTINGS`, `NON_INTEGER_AMOUNT`,
 /// `UNKNOWN_ACCOUNT`, `UNBALANCED_TRANSACTION`, `ACCOUNT_OVERDRAFT`.
+// Seal v5: the replay precheck grew the happy path past the 100-line style cap; the
+// four steps are deliberately kept in one auditable unit (no refactor of the core).
+#[allow(clippy::too_many_lines)]
 pub fn post(state: &LedgerState, cmd: &PostCommand) -> DomainResult<PostOutcome> {
     // 1) Idempotent replay — returning the original transaction is allowed, not an error.
     if let Some(key) = &cmd.idempotency_key

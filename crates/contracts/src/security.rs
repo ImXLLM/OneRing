@@ -609,8 +609,13 @@ mod tests {
             lim.check("active-user").is_err(),
             "active bucket must never be reset"
         );
-        // active buckets retained (here all are active — only idle ones would have been evicted)
-        assert!(lim.windows.len() > 10_000);
+        // active buckets retained (here all are active — only idle ones would have been
+        // evicted): 1 "active-user" + 5,000 storm keys — not a single one may be swept
+        assert_eq!(
+            lim.windows.len(),
+            5_001,
+            "no active bucket may be evicted by the sweep"
+        );
         lim.reset();
     }
 

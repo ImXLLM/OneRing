@@ -120,6 +120,9 @@ pub async fn reconcile(store: &V3Store, expected_products: i64) -> DbResult<Reco
 ///
 /// # Errors
 /// SQL error, an invariant violation in the domain (fail-closed), or unreadable legacy data.
+// Seal v5: the legacy migration is deliberately one linear, auditable sequence of
+// inserts + invariant checks (127 lines) — splitting it would scatter the fail-closed order.
+#[allow(clippy::too_many_lines)]
 #[allow(clippy::cast_possible_truncation)] // floor() before cast — the ADR-002 explicit rounding
 pub async fn migrate_legacy(
     store: &V3Store,

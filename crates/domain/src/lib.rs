@@ -89,7 +89,10 @@ mod tests {
 
     /// Migration integration test cluster — the full money journey in one test:
     /// mint → escrow → settlement with 10% tax → the sacred trial balance.
+    // The end-to-end journey is deliberately one narrative assertion chain —
+    // splitting it would weaken the conservation proof.
     #[test]
+    #[allow(clippy::too_many_lines)]
     fn end_to_end_money_journey_conserved() {
         let l0 = open_ledger();
         let l = add_account(

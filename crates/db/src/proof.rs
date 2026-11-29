@@ -29,6 +29,9 @@ pub struct ProofReport {
 /// # Errors
 /// The file was missing or SQLite failed to open (the violated expectations themselves are not errors —
 /// they come back in `problems`).
+// Seal v5: the proof report grew past the 100-line style cap — one linear read-only
+// audit sequence (expectation after expectation) is kept in a single auditable unit.
+#[allow(clippy::too_many_lines)]
 pub async fn genesis_proof(db_path: &str) -> DbResult<ProofReport> {
     let file = db_path.strip_prefix("file:").unwrap_or(db_path);
     let store = crate::store::V3Store::connect_read_only(file).await?;

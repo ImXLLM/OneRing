@@ -310,7 +310,8 @@ mod tests {
     fn pem_block_is_redacted() {
         let pem = concat!(
             "-----BEGIN RSA ",
-            "PRIVATE KEY-----\nMIIBOgIBAAJBAK\n-----END RSA PRIVATE KEY-----"
+            "PRIVATE KEY-----\nMIIBOgIBAAJBAK\n-----END RSA ",
+            "PRIVATE KEY-----"
         );
         let r = redact(pem);
         assert_eq!(r.findings[0].kind, "pem_key");

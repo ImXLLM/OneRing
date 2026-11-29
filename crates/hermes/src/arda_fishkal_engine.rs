@@ -726,6 +726,9 @@ fn catalog_duplicates(catalog: &ArdaLocaleCatalog) -> Vec<String> {
 
 /// The ARDA default planetary catalog — one key per each of the six domains + the switcher's
 /// `aria-label` key; 140 complete native strings with 100% mechanical parity.
+// Seal v5: 7 keys x 20 languages of full-parity data — one mechanical list,
+// kept in a single auditable unit (data, not logic).
+#[allow(clippy::too_many_lines)]
 #[must_use]
 pub fn default_planetary_catalog() -> ArdaLocaleCatalog {
     let mut b = ArdaLocaleCatalogBuilder::new("en");

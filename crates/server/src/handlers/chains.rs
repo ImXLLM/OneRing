@@ -102,6 +102,10 @@ pub struct BoostQuoteResponse {
 /// (`KiaBaseEscrowTreasury::tierPriceForAsset` / `KianSovereignTreasury::minBoostGross`):
 /// USDC carries 6 decimals (micro-USDC base units: $5 / $2 / $10); $0xKIA and
 /// native ETH carry 18 decimals (5e18/2e18/10e18 and 0.002/0.0008/0.004 ether).
+// The arms intentionally mirror the Solidity charter row-by-row — the KiaToken
+// FastTrack (2e18) and the NativeEth FeaturedSlot (0.002 ether) coincide at 2e18
+// by design, so the identical bodies stay separate for the 1:1 audit trail.
+#[allow(clippy::match_same_arms)]
 pub(crate) fn boost_quote_table(
     tier: &str,
     asset: &str,
@@ -137,8 +141,8 @@ pub(crate) fn boost_quote_table(
 ///
 /// # Errors
 /// 400 malformed body or unknown tier/asset.
-pub(crate) async fn boost_quote_response(
-    state: &Arc<AppState>,
+pub(crate) fn boost_quote_response(
+    _state: &Arc<AppState>,
     buyer: &str,
     body: &axum::body::Bytes,
 ) -> ApiResult<BoostQuoteResponse> {
@@ -168,7 +172,7 @@ pub async fn treasury_base_boost(
     body: axum::body::Bytes,
 ) -> ApiResult<Json<BoostQuoteResponse>> {
     let user = require_session(&state, &headers).await?;
-    let quote = boost_quote_response(&state, &user.account_id, &body).await?;
+    let quote = boost_quote_response(&state, &user.account_id, &body)?;
     Ok(Json(quote))
 }
 

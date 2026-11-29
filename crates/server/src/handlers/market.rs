@@ -401,7 +401,7 @@ pub async fn marketplace_boost(
     body: axum::body::Bytes,
 ) -> ApiResult<Json<super::chains::BoostQuoteResponse>> {
     let user = require_session(&state, &headers).await?;
-    let quote = super::chains::boost_quote_response(&state, &user.account_id, &body).await?;
+    let quote = super::chains::boost_quote_response(&state, &user.account_id, &body)?;
     Ok(Json(quote))
 }
 
@@ -603,6 +603,9 @@ pub async fn delivery(
 /// # Errors
 /// 401 session; 404 unknown escrow; 403 wrong side; 422 invalid transition or the
 /// 50,000 Đ threshold without admin approval (`REQUIRES_HUMAN_APPROVAL`).
+// Seal v5: the escrow release handler folds instant delivery + atomic release + the
+// HITL threshold into one transaction — kept in a single auditable unit.
+#[allow(clippy::too_many_lines)]
 pub async fn release(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,

@@ -1263,6 +1263,9 @@ impl StorefrontProjectCard {
 }
 
 /// The seed storefront catalog — 8 flagship creations with the 12 canonical keys.
+// Seal v5: 8 flagship creations with the 12 canonical keys — one mechanical seed
+// list, kept in a single auditable unit (data, not logic).
+#[allow(clippy::too_many_lines)]
 #[must_use]
 pub fn seed_storefront_catalog() -> Vec<StorefrontProjectCard> {
     let mk = |slug: &str,

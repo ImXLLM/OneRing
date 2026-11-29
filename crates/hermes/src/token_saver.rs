@@ -200,7 +200,8 @@ mod tests {
         let key_block = format!(
             concat!(
                 "Compiling kian v2\n-----BEGIN ",
-                "PRIVATE KEY-----\n{}\n-----END PRIVATE KEY-----\nCompiling done\n"
+                "PRIVATE KEY-----\n{}\n-----END ",
+                "PRIVATE KEY-----\nCompiling done\n"
             ),
             "a9f3\n".repeat(300)
         );

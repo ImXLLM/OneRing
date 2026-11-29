@@ -16,4 +16,4 @@ jobs:
       - name: REA 10/10 gate
         run: rea audit-release-exposure apps/web/.next/standalone --fail_on low
       - name: REA endpoint parity + step gate
-        run: node tools/rea/release-exposure.mjs && node tools/rea/step6-gate.mjs
+        run: node tools/rea/release-exposure.mjs apps/web/.next/standalone && node tools/rea/step6-gate.mjs
