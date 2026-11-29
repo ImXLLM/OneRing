@@ -503,4 +503,133 @@ mod tests {
         let list = json_body(res).await;
         assert_eq!(list["items"][0]["status"], "PENDING");
     }
+
+    #[test]
+    fn deposit_field_validation_is_fail_closed() {
+        // happy paths — TON base64url-style hash + friendly / raw wallet addresses
+        assert!(validate_deposit_fields("abcd1234abcd1234", "UQ12345678").is_ok());
+        assert!(
+            validate_deposit_fields(
+                "0xdeadbeefcafebabe0123456789abcdefdeadbeef",
+                "0:abcdef0123456789abcdef0123456789abcdef01"
+            )
+            .is_ok()
+        );
+
+        // hash bounds — 7 chars is too short, 128 is the ceiling, 129 is over
+        assert!(
+            validate_deposit_fields("abcd123", "UQ12345678").is_err(),
+            "7-char hash must be rejected"
+        );
+        let ceiling = "a".repeat(128);
+        let over = "a".repeat(129);
+        assert!(
+            validate_deposit_fields(&ceiling, "UQ12345678").is_ok(),
+            "128-char hash is the accepted ceiling"
+        );
+        assert!(
+            validate_deposit_fields(&over, "UQ12345678").is_err(),
+            "129-char hash must be rejected"
+        );
+
+        // hostile characters never reach the ledger — spaces, punctuation, quotes, angle brackets
+        for hostile in [
+            "ab cd1234",
+            "abcd1234;",
+            "abcd1234'",
+            "abcd1234\"",
+            "<script>abcd12",
+            "abcd1234--",
+        ] {
+            assert!(
+                validate_deposit_fields(hostile, "UQ12345678").is_err(),
+                "hostile hash {hostile} must be rejected"
+            );
+        }
+
+        // wallet side — ':' and '_' are TON-legal, hyphens and short junk are not
+        assert!(validate_deposit_fields("abcd1234abcd1234", "UQ12345678_9").is_ok());
+        assert!(
+            validate_deposit_fields("abcd1234abcd1234", "UQ-12345678").is_err(),
+            "hyphenated wallet must be rejected"
+        );
+        assert!(
+            validate_deposit_fields("abcd1234abcd1234", "short").is_err(),
+            "7-char wallet must be rejected"
+        );
+        assert!(
+            validate_deposit_fields("abcd1234abcd1234", "").is_err(),
+            "empty wallet must be rejected"
+        );
+        assert!(
+            validate_deposit_fields("", "UQ12345678").is_err(),
+            "empty hash must be rejected"
+        );
+    }
+
+    #[tokio::test]
+    async fn deposit_api_rejects_malformed_proof_before_persisting() {
+        let app = app().await;
+        let init_data = make_test_init_data(BOT, "9", Some("validator"));
+        let res = app
+            .clone()
+            .oneshot(
+                axum::http::Request::builder()
+                    .method("POST")
+                    .uri("/api/v1/auth/telegram")
+                    .body(Body::from(json!({ "initData": init_data }).to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let token = json_body(res).await["token"].as_str().unwrap().to_owned();
+
+        // malformed proofs — whitespace-laden hash and a 7-char hash — must be 400, never 201
+        for bad_hash in ["ab cd1234", "abcd123"] {
+            let res = app
+                .clone()
+                .oneshot(
+                    axum::http::Request::builder()
+                        .method("POST")
+                        .uri("/api/v1/wallet/ton-deposits")
+                        .header("authorization", format!("Bearer {token}"))
+                        .body(Body::from(
+                            json!({
+                                "txHash": bad_hash,
+                                "walletAddress": "UQ12345678",
+                                "amountTon": "0.5"
+                            })
+                            .to_string(),
+                        ))
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(
+                res.status(),
+                400,
+                "malformed txHash {bad_hash} must be fail-closed"
+            );
+            assert_eq!(json_body(res).await["error"]["code"], "INVALID_REQUEST");
+        }
+
+        // nothing leaked into the ledger for the rejected proofs
+        let res = app
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/v1/wallet/ton-deposits")
+                    .header("authorization", format!("Bearer {token}"))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), 200);
+        let list = json_body(res).await;
+        assert_eq!(
+            list["items"].as_array().map(Vec::len),
+            Some(0),
+            "no malformed proof may persist"
+        );
+    }
 }

@@ -1,45 +1,34 @@
 ===============================================================================
  MAIRON — Sovereign Intelligence, Quantitative Execution & Autonomous Capital OS
- Remediation Seal v2: 7 zero-trust runtime defects fixed + 3-pillar test suite
+ Remediation Seal v3: test-count truth sync 826 -> 828 + fail-closed proof tests
 ===============================================================================
- Packaged: 2026-11-29 · base 6d532cf — surgical patch on Seal v2: syncs the
- FounderWarRoomTick tick-1 message_fa test count to the verified 826 total,
- unifies every scripts/* header comment block to the canonical MAIRON banner
- and repairs the probe_hermes_lanes.py quote-syntax defect; re-seals every
- tracked file (no Rust rebuild — cargo test --workspace remains 826 passed
- / 0 failed).
+ Packaged: 2026-11-29 · base ab0f129 — surgical patch on Seal v2: adds two
+ fail-closed deposit-proof unit tests to crates/server (proof length ceiling,
+ hostile-character rejection, malformed txHash -> 400 before any ledger write),
+ re-verifies the whole workspace live at exactly 828 passed / 0 failed and
+ syncs every shipped test-count reference from 826 to 828 — README badge,
+ prose and per-crate table, MAIRON alignment audit, hermes war-room simulation
+ engine constants, db wave10 seed row, FounderWarRoomTick +
+ WarRoomTickEvent seed cells and the rendered war-room deck — then re-seals
+ every tracked file.
  1) SCOPE OF THE SEAL
-    Fix 1   README test-sum table (badge = prose = per-crate rows = total)
-    Fix 2   scripts/* KIAN gateway descriptions -> MAIRON Sovereign Gateway
-    Gate 2  Cargo.toml description + 112 war-room Persian lines -> [FA-PATCH-SLOT]
-            English; locales dayOneBps 0; live GET /locales/fa.patch.json + Dockerfile
-    Gate 3  8x z.unknown() -> strict JsonObject/JsonValue; @/lib/utils -> relative;
-            tsc --noEmit exit 0 on admin, miniapp and web
-    Gate 5  _sqlx_migrations checksum reconciliation before sqlx::migrate!;
-            WarRoomState/WarRoomTickEvent read/step/reset wiring + CHECK-guard tests
-    Gate 6  INSTANT_BOOST 0/10000 bps; mini-app featured-slot-24h 200 OK;
-            KiaBaseEscrowTreasury.sol Solidity enum syntax + chainid 8453 guard
-            (all contracts/base/*.sol compile clean under solc 0.8.30)
-    Gate 7  war-room + seed DB test counts synced to the exact verified total
-    Pillar 1  proptest property suites (domain/wallet/hermes — 8 tests)
-    Pillar 2  Playwright Chromium suite (390px viewport, tab lifecycle,
-              kernel artifacts, API contracts — 11 tests, workers: 2)
-    Pillar 3  k6 hotpath suite (Telegram HMAC race, 429 limiter, WAL durability)
+    Fix 1   crates/server deposits proof validation: 2 new unit tests
+            (136 -> 138) — 128-char ceiling, hostile characters rejected,
+            400 INVALID_REQUEST with zero ledger persistence
+    Fix 2   README test-sum table (badge = prose = per-crate rows = total)
+    Fix 3   crates/hermes war-room simulation engine + crates/db wave10
+            constants synced to the verified 828 total
+    Fix 4   seed/kian-production.db FounderWarRoomTick (0000/0001/0005/0022)
+            + WarRoomTickEvent (0000/0001/0022) counts synced to 828
+    Fix 5   tools/war-room/render_war_room.py template + regenerated
+            byte-identical tools/war-room/war_room.html (828 everywhere)
 
  2) VERIFICATION RESULTS (this seal)
-    cargo test --workspace                 -> 826 passed / 0 failed (exit 0)
-    cargo clippy --workspace --all-targets -D warnings -> 0 warnings (exit 0)
-    per-crate rows sum (README table)      -> 265+103+77+136+55+55+42+23+14+13+43 = 826
-    tsc --noEmit (admin / miniapp / web)   -> exit 0 / exit 0 / exit 0
-    playwright test (chromium, workers 2)  -> 11 passed / 0 failed
-    decoded Unicode scan (engine/render/db)-> 0 Arabic-block characters
-    solc 0.8.30 contracts/base/*.sol       -> 4/4 compile clean (exit 0)
-    SQLite 14/14 SHA-384 migration checks  -> all match; WarRoomState +
-                                             WarRoomTickEvent + FounderWarRoomTick
-                                             CHECK guards verified by tests
+    cargo test --workspace                 -> 828 passed / 0 failed (exit 0)
+    per-crate rows sum (README table)      -> 265+103+77+138+55+55+42+23+14+13+43 = 828
     render_war_room.py --check             -> exit 0 (byte-identical)
-    render_neural_hud.py --dry-run         -> exit 0
-    tools/check_env_parity.py              -> exit 0 (69 keys, index 0..68)
+    SQLite integrity_check                 -> ok; 0 '826' cells left in
+                                             FounderWarRoomTick/WarRoomTickEvent
     MANIFEST completeness                  -> 0 unlisted / 0 mismatches
 
  3) ARTIFACT SHA-256 — EVERY TRACKED FILE (grouped by area)
@@ -54,7 +43,7 @@
     f292262578d7c186a5d14dcf15cc66871e196e07e39d4ac3b93f78f285adb8d9  Dockerfile
     1cc311dd38975201babee678c416a947fde0e83487626ec8eea2de86ae8ad275  LICENSE
     269c3df6a4ec2c0cdefb214e64d9761ef504467efc1ee834393985f42aedea81  Makefile
-    e6c10bdb67df7deae5279f0a8735eae24b116f261e408795ffa8a2cda7876196  README.md
+    dea76c97199c55f65a388e3ba1b70c33f2943bd56904fba0708da1e56268f197  README.md
     cd9ac38abaa52d65130a064a7f70f655299406745313a9107751a29985c21805  REA_FINAL_VERDICT.json
     46d20fdaa7b504fe830f12a22a26ed7f9010dcd815e263e4cc44594790feadc0  clippy.toml
     ff1cf8790ffe2667b5a75c928b0093c3499f3eefbbb3471eccc1253294f552df  deny.toml
@@ -469,7 +458,7 @@
     d29a0148dba0c047a113cdcfd7bc23198eb5cbca27b9a02062e840700d443577  crates/db/src/supremacy.rs
     aa326e1696bf1c6c7adbbdffedbb2b11ca5547aeef03147bad7d0fa9358adff8  crates/db/src/users.rs
     b9a3490827eac6ee5a616035518d31556c411b2be5d9e5196088f367be558f0e  crates/db/src/wallet_chains.rs
-    9d56281e3bf7e9b880e27d580b7a2cc8c2a8d0365510a0c688865396ec29f62d  crates/db/src/wave10.rs
+    a5223b18a664bb22b65eaa8049d7c41b7e2c698b90a35d20001bebc0307af0f8  crates/db/src/wave10.rs
     83a0e06baccf04e177b3febaf5f176bfb60e67dec9aff7f83d4546d9b9eaf2ae  crates/db/src/wave9.rs
     5c0d6e929cf62c67f8413a7ce73b22cf44467d2cfa9edfea826c2c3bce58fc29  crates/db/src/wire.rs
     30c3b9c4865e17c6e99268ede07c52854691a85c336a1616fa616b1e288cde07  crates/domain/Cargo.toml
@@ -513,7 +502,7 @@
     3ae1a07a5296697cd3b4ab7eef40df6b296d8b12c0cea56f2a6fc4a345838f03  crates/hermes/src/token_saver.rs
     5d5d1de26677b79eef4bd45c1f29d6bd790b9053f3eb47e8542dbbced5c7de14  crates/hermes/src/trinity_pipeline.rs
     e2de72f3b3fc6a82520b60c47cfcd3cfa8297886647edecc3cce4702163541af  crates/hermes/src/vibe_trading_engine.rs
-    cd1ef35a745456f57e946cdb056aac7e4d2f233a6a7ead2351b1f63d572a38bf  crates/hermes/src/war_room_simulation_engine.rs
+    c3ccedbb48a77324fa25c17c110efe7d16bdc195b1f58a89ee4f4bbd1290c2d2  crates/hermes/src/war_room_simulation_engine.rs
     9120819a400c4bacd07565d16cd6ef745ec04658ee59047a33e7ddb76805c3c1  crates/hermes/tests/properties.rs
     45390b9b9cdb5d5f18486d827761d63c24b4d4891cce9ead2a0c0deb3009484c  crates/nation/Cargo.toml
     e5ce8abd99aec601a166ddc92452049ab58808f17e083e67dbbb7b5274cd9e0d  crates/nation/src/lib.rs
@@ -529,7 +518,7 @@
     9fc044e7eb961af1fa4a9082b45bffce141a018be5e399388fc63d3e555d6fad  crates/server/src/handlers/bot.rs
     5d24227074c2182c3a0fdfc3b23001e381305535326dcb34ff8c0f051b65ea76  crates/server/src/handlers/builder.rs
     3d5f4505996509fa9b73c5c893d6814f686399a96c5da53b6032416dcf1906f8  crates/server/src/handlers/chains.rs
-    febeebff0887c7634c108079623b50bc88fbe06b3a3ecb37d407f15bedbda2c9  crates/server/src/handlers/deposits.rs
+    d8f176c6381180ff06d3b881320f68f8c1d0ae0b58988bfab6b819862d6d30ea  crates/server/src/handlers/deposits.rs
     0d333e82a1cda657820722d1735f1f33f77b801f1b380da8cbf8eedaff1047ab  crates/server/src/handlers/escrows.rs
     e2fd3eea2ded3f1697c453f851a74f6311141a7a79876fdd459aa288fb8d1558  crates/server/src/handlers/grok_lab.rs
     a097b382600923ad1e40bf7c86aa17a7772dd5938111d8d88fd9783067d740c8  crates/server/src/handlers/hermes.rs
@@ -625,7 +614,7 @@
     b93eca74b1e054cc181f1728e8ddfc7505e2da905697bb255c6ff044fceb5bd6  crates/wallet/tests/properties.rs
 
     ── docs (45 files)
-    d2c32071db84bf1b4b8ccff9eca404e9271dd0cd659fce579a1338cc4a85c3be  docs/MAIRON_ALIGNMENT_AUDIT.md
+    45fa511dcba998cbce2d1d8eace16a3993d73d0f45267712b90778d00f896a84  docs/MAIRON_ALIGNMENT_AUDIT.md
     c834da58048e117ff361ab0481652fd98baca37c1e9f478fc871e91507d4dd79  docs/adr/0001-kian-foundation.md
     e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs/api/.gitkeep
     9eb6d38b986fd00781f954f55572f2388bb260d65058368cd4dd010d6dec35a8  docs/dna.md
@@ -759,7 +748,7 @@
     2e84128eb66e16e8041c71d3e405fde2e1e7123f1dd204a750bf91365c259d83  scripts/smoke_vault.sh
 
     ── seed (1 files)
-    61f4d1e1deb81806dd4681525fea67e23f08d1e942b7faa00398fded47fedfcf  seed/kian-production.db
+    fdc9ef7901c7f4833ee69e7f4ac8c1549fa42d02a4d2e2b2cc485287b345684c  seed/kian-production.db
 
     ── tests (3 files)
     e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  tests/e2e/.gitkeep
@@ -777,8 +766,8 @@
     4d9ecc53688515a77b644a014fd0a2a75f73984c2905b428c0d20e1803fd3696  tools/rea/step6-gate.mjs
     e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  tools/seeds/.gitkeep
     555b6732fbdd612b3fcec2909533f9f66018a30e62ed5115f2cadccc8b909622  tools/telegram/make-init-data.mjs
-    596a0bd4e263c9f0eb8f7397ec427fc973c590c0c3b7d2e632c90682dcb9f988  tools/war-room/render_war_room.py
-    fc83fe6ed873c81462b43999125db756766f56684bc2ccf5be2a7c74adf4ee3b  tools/war-room/war_room.html
+    7174ca85b24c518368e19899aecfb112a293ec020a880f8760d942c03829791f  tools/war-room/render_war_room.py
+    6110fac1b7e7ca99774e9aaf359a4ab37ce1a6d002685116b17ac69aa5278e79  tools/war-room/war_room.html
 
 (706 tracked files hash-sealed; MANIFEST.txt itself is finalized by this
  write — its own SHA is computed over the committed bytes and recorded
