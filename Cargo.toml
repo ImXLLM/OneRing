@@ -75,3 +75,16 @@ lto = "thin"
 codegen-units = 1
 panic = "abort"
 overflow-checks = true
+
+# Gem 14 — opt-in size-oriented profile (ZeroClaw fast boot): keeps every
+# security-relevant choice of the hardened release profile above (overflow checks,
+# abort-on-panic, stripped symbols, single codegen unit) while switching to
+# size optimization + fat LTO. Opt in with `cargo build --profile release-ultra`.
+[profile.release-ultra]
+inherits = "release"
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
+overflow-checks = true

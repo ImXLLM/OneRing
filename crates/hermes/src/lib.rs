@@ -11,16 +11,23 @@
 //! - [`faq`] — the zero-token instant FAQ answerer (port of the Hermes bot pattern)
 //! - [`identity`] — the deterministic user-identity classifier (port of `10x/engine/identity_rl.py`)
 //! - [`token_saver`] — the tool-output compressor that preserves secrets (port of `token_saver.py`)
+//! - [`era_ledger`] — the era-chunked session transcript ledger (bounded rotation + digests)
+//! - [`blind_credential_proxy`] — the blind credential proxy for `{{MAIRON_SECRET:id}}` bindings
+//! - [`skill_distiller`] — the closed-loop skill distiller (REA-gated, Beta-posterior verdicts),
+//!   cross-session BM25/trigram episodic recall + cognitive profile, and the stateful
+//!   `CodeKernelSession`
 #![forbid(unsafe_code)]
 
 pub mod ag_ui;
 pub mod approvals;
 pub mod arda_fishkal_engine;
+pub mod blind_credential_proxy;
 pub mod builder;
 pub mod competitive_supremacy_engine;
 pub mod creator_dna_contract;
 pub mod discipline_gates;
 pub mod engine;
+pub mod era_ledger;
 pub mod faq;
 pub mod fuzzy_patch;
 pub mod grok_ux_and_lab_engine;
@@ -30,6 +37,7 @@ pub mod neural_hud_studio_engine;
 pub mod prompt;
 pub mod security;
 pub mod shield;
+pub mod skill_distiller;
 pub mod skills;
 pub mod sovereign_monopoly_engine;
 pub mod studio_design_contract;
@@ -116,6 +124,12 @@ pub use security::{
     strip_shell_comments_preserving_quotes, validate_egress_url_and_ips,
 };
 pub use shield::{ShieldReport, ShieldVerdict, screen_input, screen_output};
+pub use skill_distiller::{
+    BoundArtifact, CodeKernelSession, ContextLine, DistillError, DistilledSkill, EpisodicHit,
+    EpisodicRecallIndex, ExecutionRecord, ExecutionStatus, ProceduralSkillDistiller, SkillVerdict,
+    StepRole, TrajectoryStep, TruncatedOutput, UserCognitiveProfile, beta_reliability_bps,
+    trajectory_rea_score,
+};
 pub use skills::{SKILLS, SkillDef, SkillKind, find_skill};
 pub use sovereign_monopoly_engine::{
     CANONICAL_GENOME_FILES, DistilledClonePrompt, GenomeRouterError, GenomeVerification,

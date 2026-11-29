@@ -18,6 +18,10 @@ kian-domain = { path = "../domain" }
 kian-db = { path = "../db" }
 kian-wallet = { path = "../wallet" }
 tokio = { workspace = true }
+# Gem 09 — blind credential proxy: bounded HTTP transport + secret scrubbing
+reqwest = { workspace = true }
+base64 = "0.22"
+zeroize = "1.8"
 
 [lints.rust]
 unsafe_code = "forbid"

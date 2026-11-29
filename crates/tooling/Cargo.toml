@@ -7,6 +7,8 @@ license.workspace = true
 description = "Kian audit tooling — definitive-absence fuzz over input contracts (fuzz port of folder-07 targets)"
 
 [dependencies]
+# Gem 08 — Android limb bridge: bounded UIAutomator XML hierarchy parsing
+roxmltree = "0.20"
 # Lean library — everything missing lives in the tests (dev-dependencies)
 
 [dev-dependencies]

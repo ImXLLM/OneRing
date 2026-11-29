@@ -39,6 +39,7 @@ pub mod store;
 pub mod studio;
 pub mod supremacy;
 pub mod users;
+pub mod virtual_memory_fs;
 pub mod wallet_chains;
 pub mod wave10;
 pub mod wave9;

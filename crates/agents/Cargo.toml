@@ -9,7 +9,21 @@ description = "Agent team — 7 roles, MCP, A2A, fleet orchestration"
 [dependencies]
 serde = { workspace = true }
 serde_json = { workspace = true }
+# Gem 03 — per-session MCP registry (async trait objects + authority-aware URL parsing)
+async-trait = { workspace = true }
+url = "2"
+# Gems 04/13/15 — profile hashing, Merkle checkpoints, swarm canvas digests
+sha2 = { workspace = true }
+hex = { workspace = true }
+# Gem 11 — proactive heartbeat recipes (cron schedules + UTC instants)
+chrono = { workspace = true }
+cron = "0.15"
 # thiserror/tracing are unused here — dropped so manifest warnings stay at zero.
+
+[dev-dependencies]
+# Gem 03 registry tests run on the Tokio test runtime
+# #[tokio::test] for the async registry tests
+tokio = { workspace = true }
 
 [lints.rust]
 unsafe_code = "forbid"

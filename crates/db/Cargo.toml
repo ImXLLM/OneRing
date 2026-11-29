@@ -15,6 +15,8 @@ thiserror = { workspace = true }
 tracing = { workspace = true }
 uuid = { workspace = true }
 chrono = { workspace = true }
+# Gem 10 — virtual memory FS: SHA-256 revision digests
+sha2 = { workspace = true }
 # Backup phase — tokio::fs for VACUUM INTO + pruning (same as legacy)
 tokio = { workspace = true }
 

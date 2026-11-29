@@ -22,6 +22,7 @@ pub mod compressor;
 pub mod free_llm_registry;
 pub mod gateway;
 pub mod history_repair;
+pub mod media_loop;
 pub mod omni_genome_router;
 pub mod opencode_zen;
 pub mod redaction;

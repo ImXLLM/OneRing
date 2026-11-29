@@ -20,6 +20,7 @@
 //! anywhere**. The bot token never appears in logs/responses (tested).
 
 pub mod backlog;
+pub mod channels;
 pub mod kernel_http;
 pub mod loop_guard;
 pub mod orchestrator;
@@ -28,6 +29,7 @@ pub mod shell;
 pub mod sovereign;
 pub mod telegram_api9;
 pub mod update;
+pub mod voice_dispatch;
 
 pub use backlog::{DrainOutcome, drain_backlog_offset, next_offset};
 pub use loop_guard::{BotLoopGuard, LoopGuardDecision, LoopReason, MAX_CONSECUTIVE_BOT_TURNS};

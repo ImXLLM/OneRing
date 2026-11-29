@@ -31,6 +31,18 @@ export {
 export type { MaironSdkOptions } from "./mairon-client";
 export type { MaironWorldStateT, SubsystemSyncPostureT, MaironPerspectiveT } from "@kian/contracts";
 
+// ── Gem 15 — 4-specialist swarm canvas DTOs (mirror of crates/agents swarm_canvas) ──
+export type {
+  SwarmWorkerRole,
+  SwarmCapability,
+  SwarmTaskStatus,
+  SwarmTaskNode,
+  SwarmWorker,
+  ArtifactHandoffEnvelope,
+  SwarmCanvasSnapshot,
+  SwarmDispatch,
+} from "./swarm-canvas";
+
 // ── Wire types ────────────────────────────────────────────────────────────
 
 export type UserView = {

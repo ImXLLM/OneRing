@@ -12,10 +12,12 @@
 //! - [`handlers`] — handlers (system/accounts/escrows)
 //! - [`views`] — domain → wire
 //! - [`error`] — the HTTP error envelope
+//! - [`fast_boot`] — the sub-10ms cold-start boot profiler + `LazySubsystemCell`
 #![forbid(unsafe_code)]
 
 pub mod config;
 pub mod error;
+pub mod fast_boot;
 pub mod handlers;
 pub mod middleware;
 pub mod routes;

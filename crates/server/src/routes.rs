@@ -28,8 +28,8 @@ use tower_http::cors::{AllowOrigin, CorsLayer};
 use tower_http::trace::TraceLayer;
 
 use crate::handlers::{
-    accounts, admin, agents, ai, arda, auth, bot, builder, chains, deposits, escrows, grok_lab,
-    hermes, market, monopoly, nation, quant, studio, system, wallet, war_room,
+    accounts, admin, agents, ai, arda, auth, bot, builder, chains, channels, deposits, escrows,
+    grok_lab, hermes, market, monopoly, nation, quant, studio, system, wallet, war_room,
 };
 use crate::middleware::rate_limit_middleware;
 use crate::state::AppState;
@@ -132,6 +132,13 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         // system / meta
         .route("/health", get(system::health))
         .route("/healthz", get(system::health))
+        // Gem 01 — multi-IM channel ingress: provider catalog + signed webhooks
+        // (GET on the webhook path is only WhatsApp's subscription challenge)
+        .route("/channels/catalog", get(channels::catalog))
+        .route(
+            "/channels/{provider}/webhook",
+            post(channels::webhook).get(channels::verify_subscription),
+        )
         .route("/economy", get(system::get_economy))
         .route("/system/backup", post(system::create_backup))
         // accounts — double-entry ledger (admin, or the account owner for details/balance)

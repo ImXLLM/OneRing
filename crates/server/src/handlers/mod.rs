@@ -14,6 +14,7 @@ pub mod auth;
 pub mod bot;
 pub mod builder;
 pub mod chains;
+pub mod channels;
 pub mod deposits;
 pub mod escrows;
 pub mod grok_lab;

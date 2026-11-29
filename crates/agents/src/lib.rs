@@ -7,6 +7,13 @@
 //! - [`kya`] — the Know-Your-Agent identity registry (ERC-8004/ES256) + the x402 v2 gateway
 //! - [`card`] — the A2A discovery card (`/.well-known/agent-card.json`)
 //! - [`mcp`] — the closed tool allowlist + argument validation
+//! - [`mcp_session_registry`] — the per-session hot-reloadable outgoing MCP client registry
+//! - [`execution_profiles`] — the dual Flash/Pro execution profiles with user-locked tiering
+//! - [`safety_net`] — the pre-execution safety net + the `ExecutionIncident` loop
+//! - [`action_burst`] — deterministic action bursts with state-fingerprint verification
+//! - [`proactive_recipes`] — the proactive heartbeat evaluator + the cron recipe engine
+//! - [`plan_act_checkpoints`] — the Plan/Act gate + atomic Merkle state checkpoints
+//! - [`swarm_canvas`] — the 4-specialist multi-agent swarm canvas (plan/build/review/operate)
 //!
 //! The honesty principle: no role calls itself "active" unless the kernel actually
 //! uses it — the guardian is wired with the real verification handler
@@ -14,11 +21,18 @@
 //! now 7/7 active.
 #![forbid(unsafe_code)]
 
+pub mod action_burst;
 pub mod agent_reach;
 pub mod card;
+pub mod execution_profiles;
 pub mod kya;
 pub mod mcp;
+pub mod mcp_session_registry;
+pub mod plan_act_checkpoints;
+pub mod proactive_recipes;
 pub mod roles;
+pub mod safety_net;
+pub mod swarm_canvas;
 
 /// Crate ID — for the smoke test and logs.
 pub const NAME: &str = "kian-agents";

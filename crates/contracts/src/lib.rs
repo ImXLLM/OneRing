@@ -14,6 +14,7 @@ pub mod arda;
 pub mod auth;
 pub mod brain;
 pub mod builder;
+pub mod capability_sandbox;
 pub mod chains;
 pub mod common;
 pub mod economy;

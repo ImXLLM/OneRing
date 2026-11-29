@@ -16,6 +16,7 @@
 //! * `vault_pro/` — the original project's dual-run/parity toolbox
 #![forbid(unsafe_code)]
 
+pub mod android_limb;
 pub mod mutation;
 
 /// Number of hostile inputs per target — the mission cap (100+) with margin.
