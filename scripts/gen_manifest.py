@@ -18,13 +18,23 @@ ROOT = Path(__file__).resolve().parent.parent
 
 HEADER = """===============================================================================
  MAIRON — Sovereign Intelligence, Quantitative Execution & Autonomous Capital OS
- Remediation Seal v8.1: cargo-deny green CI, self-contained rea exposure
- scanner, and the exact 45/45 fail-closed gate — infrastructure closed
+ Documentation Seal v8.2: self-contained interactive setup portal, definitive
+ engineering specification, and concat!() test-token hardening
 ===============================================================================
- Packaged: 2026-12-01 · base 3a3afe9 — full gate verification of Seal v8.1
- (cargo fmt + cargo test --workspace 1,127/0 + clippy -D warnings 0 + cargo deny
- check exit 0 against the live advisory DB + step6-gate exit 0 with 45/45 rows
- green + release-exposure 4/4 artifacts 0/0/0/0 via the in-repo scanner):
+ Packaged: 2026-12-01 · base 79c5cfc — Seal v8.2 on top of Seal v8.1
+ (cargo-deny green CI, self-contained rea exposure scanner, exact 45/45
+ fail-closed gate — infrastructure closed). Seal v8.2 delta: setup.html fully
+ rewritten as a zero-dependency interactive Sovereign Setup, Architecture &
+ Operations Portal (telemetry header 10-domain X-Ray 100.0/100 + 5 tabs);
+ README.md rewritten as the definitive engineering specification; synthetic
+ test credentials in crates/ai split into compile-time concat!() fragments
+ (byte-identical runtime values, zero contiguous AIza.../123456789:AA...
+ literals; cargo test -p kian-ai re-verified 134 passed / 0 failed);
+ REA_FINAL_VERDICT.json + rea-scorecard.json lineage re-anchored (79c5cfc
+ HISTORICAL_LINEAGE, Seal v8.2 ACTIVE_PRIMARY). Standing verification of the
+ underlying v8.1 tree (cargo fmt + cargo test --workspace 1,127/0 + clippy -D
+ warnings 0 + cargo deny check exit 0 against the live advisory DB + step6-gate
+ exit 0 with 45/45 rows green):
  1) SCOPE OF THE SEAL
     Runtime  all 16 Surgical Gems live on HTTP routes: Gem 14 cold-start boot
             profiler (4 startup phases + GET /api/v1/system/boot-profile), Gem 01
@@ -59,16 +69,19 @@ HEADER = """====================================================================
             apps/miniapp build now runs the REA clean-standalone strip (6 leaked
             server source maps removed from the release bundle)
  2) VERIFICATION RESULTS (this seal)
+    cargo test -p kian-ai (post concat!() hardening) -> 134 passed / 0 failed
+    env parity (tools/check_env_parity.py)           -> 76/76 index-locked (exit 0)
+    rea audit-release-exposure (in-repo scanner)     -> 4/4 clean, 0/0/0/0 (exit 0)
+    pnpm build (turbo typecheck+lint+3x standalone)  -> 3/3 successful (exit 0)
+    MANIFEST completeness                            -> {n_entries} entries / 0 mismatches
+ 2.b) STANDING RESULTS (Seal v8.1 verification of the underlying tree)
     cargo fmt --all -- --check                       -> clean
     cargo test --workspace                           -> 1,127 passed / 0 failed
     cargo clippy --workspace --all-targets -D warn   -> 0 errors
     cargo deny check (live advisory DB)              -> exit 0 — advisories ok,
                                                         bans ok, licenses ok,
                                                         sources ok
-    env parity (tools/check_env_parity.py)           -> 76/76 index-locked
     node tools/rea/step6-gate.mjs                    -> PASS (exit 0) — 45/45 green
-    rea audit-release-exposure (in-repo scanner)     -> 4/4 clean, 0/0/0/0
-    MANIFEST completeness                            -> {n_entries} entries / 0 mismatches
  3) ARTIFACT SHA-256 — EVERY TRACKED FILE (grouped by area)
 """
 

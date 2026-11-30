@@ -1,732 +1,2587 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KIAN — Founder &amp; Developer Setup Guide</title>
-  <style>
-    :root {
-      --bg: #09090f;
-      --surface: #12121d;
-      --surface-2: #191929;
-      --border: #282840;
-      --text: #f2f2f8;
-      --muted: #9b9db8;
-      --gold: #e8be59;
-      --gold-dim: rgba(232, 190, 89, 0.14);
-      --royal: #6e56cf;
-      --royal-dim: rgba(110, 86, 207, 0.16);
-      --ok: #34d399;
-      --ok-dim: rgba(52, 211, 153, 0.14);
-      --warn: #f59e0b;
-      --danger: #fb7185;
-      --radius: 14px;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
-    }
-    * { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      background: radial-gradient(1200px 600px at 85% -10%, rgba(110, 86, 207, 0.18), transparent 60%),
-                  radial-gradient(900px 500px at 10% 0%, rgba(232, 190, 89, 0.10), transparent 55%),
-                  var(--bg);
-      color: var(--text);
-      font-family: var(--sans);
-      line-height: 1.6;
-    }
-    .layout {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 28px 20px 80px;
-    }
-    header.hero {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 20px;
-      padding: 26px 28px;
-      border-radius: 18px;
-      border: 1px solid rgba(232, 190, 89, 0.28);
-      background: linear-gradient(135deg, rgba(25, 25, 41, 0.96), rgba(18, 18, 29, 0.92));
-      margin-bottom: 24px;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
-    .logo {
-      width: 48px;
-      height: 48px;
-      border-radius: 13px;
-      display: grid;
-      place-items: center;
-      background: linear-gradient(145deg, var(--gold), #b48625);
-      color: #0b0b12;
-      font-weight: 900;
-      font-size: 22px;
-      box-shadow: 0 10px 26px rgba(232, 190, 89, 0.24);
-      flex-shrink: 0;
-    }
-    .hero h1 {
-      margin: 0;
-      font-size: 24px;
-      letter-spacing: -0.02em;
-    }
-    .hero p {
-      margin: 4px 0 0;
-      color: var(--muted);
-      font-size: 14px;
-    }
-    .progress-box {
-      min-width: 240px;
-      background: rgba(9, 9, 15, 0.65);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px 16px;
-    }
-    .progress-top {
-      display: flex;
-      justify-content: space-between;
-      font-size: 12px;
-      color: var(--muted);
-      margin-bottom: 8px;
-    }
-    .progress-top strong { color: var(--gold); }
-    .bar {
-      height: 8px;
-      border-radius: 99px;
-      background: var(--surface-2);
-      overflow: hidden;
-    }
-    .bar-fill {
-      height: 100%;
-      width: 0%;
-      border-radius: 99px;
-      background: linear-gradient(90deg, var(--royal), var(--gold));
-      transition: width 0.25s ease;
-    }
-    nav.tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 22px;
-    }
-    .tab {
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--muted);
-      padding: 10px 15px;
-      border-radius: 11px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.16s ease;
-    }
-    .tab:hover { border-color: rgba(232, 190, 89, 0.4); color: var(--text); }
-    .tab.active {
-      background: var(--gold-dim);
-      border-color: rgba(232, 190, 89, 0.65);
-      color: var(--gold);
-    }
-    .panel { display: none; }
-    .panel.active { display: block; }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
-      gap: 16px;
-    }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px;
-      margin-bottom: 16px;
-    }
-    .card h2 {
-      margin: 0 0 8px;
-      font-size: 17px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .card h3 {
-      margin: 16px 0 6px;
-      font-size: 14px;
-      color: var(--gold);
-    }
-    .card p, .card li {
-      font-size: 13.5px;
-      color: var(--muted);
-    }
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 2px 9px;
-      border-radius: 99px;
-      font-size: 11px;
-      font-weight: 700;
-      border: 1px solid transparent;
-    }
-    .badge.gold { background: var(--gold-dim); color: var(--gold); border-color: rgba(232,190,89,0.35); }
-    .badge.royal { background: var(--royal-dim); color: #b7a6ff; border-color: rgba(110,86,207,0.4); }
-    .badge.ok { background: var(--ok-dim); color: var(--ok); border-color: rgba(52,211,153,0.35); }
-    .code-wrap {
-      position: relative;
-      margin: 10px 0 12px;
-    }
-    pre {
-      margin: 0;
-      background: #07070d;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 13px 76px 13px 14px;
-      font-family: var(--mono);
-      font-size: 12.2px;
-      color: #dbe3ff;
-      overflow-x: auto;
-      white-space: pre;
-    }
-    .copy-btn {
-      position: absolute;
-      top: 8px;
-      right: 8px;
-      background: var(--surface-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 5px 10px;
-      font-size: 11.5px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .copy-btn:hover { border-color: var(--gold); color: var(--gold); }
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 9px 14px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .btn:hover { border-color: var(--gold); color: var(--gold); }
-    .btn.primary {
-      background: linear-gradient(135deg, var(--gold), #c8962e);
-      color: #0b0b12;
-      border-color: transparent;
-      font-weight: 800;
-    }
-    .btn.primary:hover { opacity: 0.92; color: #0b0b12; }
-    .checklist {
-      list-style: none;
-      padding: 0;
-      margin: 10px 0 0;
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-    }
-    .checklist label {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      cursor: pointer;
-      font-size: 13.5px;
-      color: var(--text);
-    }
-    .checklist input[type="checkbox"] {
-      margin-top: 3px;
-      accent-color: var(--gold);
-      width: 16px;
-      height: 16px;
-      flex-shrink: 0;
-    }
-    .checklist label.done {
-      border-color: rgba(52, 211, 153, 0.35);
-      background: rgba(52, 211, 153, 0.06);
-      color: var(--muted);
-      text-decoration: line-through;
-    }
-    .form-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-    .field label {
-      display: block;
-      font-size: 12px;
-      color: var(--muted);
-      margin-bottom: 5px;
-      font-weight: 600;
-    }
-    .field input {
-      width: 100%;
-      background: #08080f;
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 9px 11px;
-      color: var(--text);
-      font-family: var(--mono);
-      font-size: 12.5px;
-      outline: none;
-    }
-    .field input:focus { border-color: var(--gold); }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin: 12px 0;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-      margin-top: 8px;
-    }
-    th, td {
-      text-align: left;
-      padding: 9px 10px;
-      border-bottom: 1px solid var(--border);
-    }
-    th { color: var(--gold); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
-    td code {
-      font-family: var(--mono);
-      font-size: 12px;
-      color: #dbe3ff;
-      background: rgba(255,255,255,0.05);
-      padding: 2px 6px;
-      border-radius: 5px;
-    }
-    .callout {
-      border-left: 3px solid var(--gold);
-      background: var(--gold-dim);
-      padding: 12px 14px;
-      border-radius: 8px;
-      font-size: 13px;
-      color: var(--text);
-      margin: 12px 0;
-    }
-    footer {
-      margin-top: 28px;
-      text-align: center;
-      color: var(--muted);
-      font-size: 12.5px;
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAIRON - Sovereign Setup, Architecture & Operations Portal - Seal v8.2</title>
+<style>
+:root{--bg:#07090E;--panel:#0C101A;--panel2:#101623;--line:#1C2534;--gold:#D4AF37;--gold-dim:#8a7420;
+--emerald:#10B981;--text:#D7DEE8;--muted:#8B95A6;--red:#EF4444;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:15px/1.55 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--gold);text-decoration:none}
+header{border-bottom:1px solid var(--line);padding:22px 26px 16px;display:flex;flex-wrap:wrap;gap:14px;align-items:baseline;justify-content:space-between;background:linear-gradient(180deg,#0A0E16,#07090E)}
+.brand{font-size:26px;font-weight:800;letter-spacing:3px;color:var(--gold)}
+.brand small{display:block;font-size:12px;font-weight:500;color:var(--muted);letter-spacing:.6px;margin-top:4px}
+.seal{font-family:var(--mono);font-size:12px;color:var(--emerald);border:1px solid rgba(16,185,129,.35);border-radius:999px;padding:5px 12px}
+#telemetry{padding:18px 26px;border-bottom:1px solid var(--line);display:flex;gap:18px;flex-wrap:wrap;align-items:stretch}
+.composite{background:var(--panel);border:1px solid var(--gold-dim);border-radius:10px;padding:10px 18px;display:flex;flex-direction:column;justify-content:center}
+.composite b{font-size:34px;color:var(--gold);font-family:var(--mono)}
+.composite b span{font-size:15px;color:var(--muted)}
+.composite i{font-style:normal;font-size:11px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase}
+#tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:8px;flex:1;min-width:280px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.tile b{color:var(--emerald);font-family:var(--mono);font-size:14px}
+.tile span{display:block;font-size:11px;color:var(--text);font-weight:600;margin-top:1px}
+.tile i{display:block;font-style:normal;font-size:10px;color:var(--muted);margin-top:2px}
+nav#tabs{display:flex;gap:6px;padding:12px 26px;border-bottom:1px solid var(--line);flex-wrap:wrap;position:sticky;top:0;background:rgba(7,9,14,.94);backdrop-filter:blur(4px);z-index:9}
+nav#tabs button{background:var(--panel);border:1px solid var(--line);color:var(--muted);padding:8px 14px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600}
+nav#tabs button.on{color:var(--gold);border-color:var(--gold-dim);background:var(--panel2)}
+main{padding:22px 26px 60px;max-width:1280px;margin:0 auto}
+.tab{display:none}.tab.on{display:block}
+h2{color:var(--gold);font-size:19px;letter-spacing:1px;border-bottom:1px solid var(--line);padding-bottom:8px;margin:26px 0 12px}
+h2:first-child{margin-top:0}
+h3{color:var(--text);font-size:15px;margin:18px 0 8px}
+p.lead{color:var(--muted);max-width:900px}
+input[type=text]{background:#0A0F18;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px 12px;font-size:13px;width:280px;font-family:var(--mono)}
+select{background:#0A0F18;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px 10px;font-size:13px;font-family:var(--mono)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.bar label{font-size:12px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{color:var(--gold);text-align:left;font-size:11px;letter-spacing:1px;text-transform:uppercase;border-bottom:1px solid var(--gold-dim);padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:7px 10px;vertical-align:top}
+tr:hover td{background:rgba(212,175,55,.04)}
+td.mono,.mono{font-family:var(--mono);font-size:12px}
+.chip{display:inline-block;font-family:var(--mono);font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.chip.gold{color:var(--gold);border-color:var(--gold-dim)}
+.chip.em{color:var(--emerald);border-color:rgba(16,185,129,.4)}
+.chip.red{color:var(--red);border-color:rgba(239,68,68,.4)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card h4{margin:0 0 6px;color:var(--gold);font-size:14px}
+.card p{margin:0;color:var(--muted);font-size:13px}
+.card .mono{color:var(--text);font-size:11.5px;display:block;margin-top:6px;color:var(--emerald)}
+pre{background:#05070B;border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow:auto;font-family:var(--mono);font-size:12px;color:#B9C4D4;position:relative}
+.btn{background:var(--panel2);border:1px solid var(--gold-dim);color:var(--gold);border-radius:8px;padding:6px 12px;cursor:pointer;font-size:12px;font-weight:600;font-family:var(--mono)}
+.btn:hover{background:#16203A}
+.btn.em{border-color:rgba(16,185,129,.4);color:var(--emerald)}
+.curlbox{margin-top:8px;display:none}
+.curlbox.on{display:block}
+.envrow td.key{font-family:var(--mono);font-size:12px;color:var(--gold);white-space:nowrap}
+.envrow input.val{background:#05070B;border:1px solid var(--line);color:var(--text);border-radius:6px;padding:5px 8px;font-family:var(--mono);font-size:11.5px;width:100%}
+.desc{color:var(--muted);font-size:12px}
+.wave{border-left:3px solid var(--gold-dim);padding:6px 12px;margin:14px 0 8px;background:var(--panel);border-radius:0 8px 8px 0}
+.wave b{color:var(--gold)}
+.layercard{display:flex;gap:10px;align-items:baseline;border-bottom:1px solid var(--line);padding:7px 4px}
+.layercard .idx{font-family:var(--mono);color:var(--emerald);font-size:13px;min-width:34px}
+.layercard .slug{font-family:var(--mono);font-size:12px;color:var(--text)}
+.layercard .d{font-size:12px;color:var(--muted)}
+.count{font-size:11px;color:var(--muted);font-family:var(--mono)}
+footer{border-top:1px solid var(--line);padding:18px 26px;color:var(--muted);font-size:11.5px;font-family:var(--mono)}
+.toast{position:fixed;bottom:18px;right:18px;background:#0C101A;border:1px solid var(--emerald);color:var(--emerald);border-radius:8px;padding:8px 14px;font-size:12px;font-family:var(--mono);opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
 </head>
 <body>
-  <div class="layout">
-    <header class="hero">
-      <div class="brand">
-        <div class="logo">K</div>
-        <div>
-          <h1>KIAN — Founder &amp; Developer Launchpad</h1>
-          <p>AI HTML Artifact Builder · Direct-Link Crypto Marketplace · 3-Way Affiliate Split · Non-Custodial TON/USDT Wallet</p>
-        </div>
-      </div>
-      <div class="progress-box">
-        <div class="progress-top">
-          <span>Launch Readiness</span>
-          <strong id="progress-label">0 / 12 done</strong>
-        </div>
-        <div class="bar"><div class="bar-fill" id="progress-bar"></div></div>
-      </div>
-    </header>
+<header>
+  <div class="brand">MAIRON<small>Sovereign Intelligence, Quantitative Execution &amp; Autonomous Capital OS</small></div>
+  <div class="seal" id="sealbadge"></div>
+</header>
 
-    <nav class="tabs" role="tablist">
-      <button class="tab active" data-tab="overview">1. Architecture &amp; Checklist</button>
-      <button class="tab" data-tab="env">2. Interactive .env Generator</button>
-      <button class="tab" data-tab="local">3. Local Development</button>
-      <button class="tab" data-tab="railway">4. Railway Production</button>
-      <button class="tab" data-tab="telegram">5. Telegram Bot &amp; Referrals</button>
-    </nav>
+<section id="telemetry">
+  <div class="composite"><b>100.0<span> / 100</span></b><i>Composite X-Ray - 10/10 domains</i></div>
+  <div id="tiles"></div>
+</section>
 
-    <!-- TAB 1: OVERVIEW -->
-    <section class="panel active" id="tab-overview">
-      <div class="grid">
-        <div class="card">
-          <h2>Kernel + Ledger <span class="badge gold">Rust / SQLite WAL</span></h2>
-          <p><code>crates/server</code> runs an Axum HTTP API on port <code>8088</code> backed by SQLite in WAL mode with <code>BEGIN IMMEDIATE</code> write serialization. Every financial mutation preserves <code>trial_balance == 0</code>.</p>
-          <ul>
-            <li>4-leg balanced escrow release (Treasury + Affiliate + Seller)</li>
-            <li>Anti-double-spend withdrawals (atomic Burn lock + atomic Refund on reject)</li>
-            <li>Privacy-locked account &amp; escrow endpoints (Admin or Owner/Party only)</li>
-            <li>Auto-enqueued HITL queue for releases &ge; 50,000 Đ</li>
-          </ul>
-        </div>
-        <div class="card">
-          <h2>MiniApp + Studio <span class="badge royal">Next.js 16 / React 19</span></h2>
-          <p><code>apps/miniapp</code> is a Telegram WebApp authenticated strictly via HMAC-SHA256 verified by the Rust kernel.</p>
-          <ul>
-            <li><strong>/builder</strong> — 3-stage AI interview &rarr; single-page HTML synthesis &rarr; sandboxed live preview &rarr; 1-click publish</li>
-            <li><strong>/market</strong> — Direct-link catalog, referral deep links, instant buyer HTML unlock, inline dispute</li>
-            <li><strong>/wallet</strong> — TON Connect, multi-chain deposits, and <code>TON</code>/<code>USDT</code> withdrawal requests</li>
-          </ul>
-        </div>
-      </div>
+<nav id="tabs">
+  <button data-tab="workspace" class="on">1 &middot; Rust Workspace</button>
+  <button data-tab="gems">2 &middot; 16 Surgical Gems</button>
+  <button data-tab="dna">3 &middot; Quantum DNA v2</button>
+  <button data-tab="env">4 &middot; 76-Key .env Builder</button>
+  <button data-tab="contracts">5 &middot; Contracts &amp; Runbooks</button>
+</nav>
 
-      <div class="card">
-        <h2>End-to-End Founder Launch Checklist</h2>
-        <p>Progress is automatically saved in your browser.</p>
-        <ul class="checklist" id="checklist">
-          <li><label><input type="checkbox" data-id="c1" /> Create Telegram Bot via @BotFather and save Bot Token &amp; username</label></li>
-          <li><label><input type="checkbox" data-id="c2" /> Generate 32-byte CSPRNG <code>KIAN_ADMIN_KEY</code> and <code>KIAN_BOT_WEBHOOK_SECRET</code></label></li>
-          <li><label><input type="checkbox" data-id="c3" /> Configure OpenAI-compatible AI provider slot (e.g. OpenRouter / OpenAI / Anthropic gateway)</label></li>
-          <li><label><input type="checkbox" data-id="c4" /> Set public non-custodial Treasury wallet addresses (TON, TRX, SOL, BSC)</label></li>
-          <li><label><input type="checkbox" data-id="c5" /> Run <code>cargo test --workspace</code> locally and confirm 100% pass</label></li>
-          <li><label><input type="checkbox" data-id="c6" /> Push repository to GitHub (private or public)</label></li>
-          <li><label><input type="checkbox" data-id="c7" /> Deploy Service 1 (<code>kian-kernel</code>) on Railway with persistent Volume mounted at <code>/data</code></label></li>
-          <li><label><input type="checkbox" data-id="c8" /> Verify <code>GET https://&lt;api&gt;/api/v1/health</code> and <code>/api/v1/economy</code> return <code>balanced: true</code></label></li>
-          <li><label><input type="checkbox" data-id="c9" /> Deploy Service 2 (<code>kian-miniapp</code>) on Railway with <code>NEXT_PUBLIC_KIAN_API</code> and <code>NEXT_PUBLIC_TELEGRAM_BOT_USERNAME</code></label></li>
-          <li><label><input type="checkbox" data-id="c10" /> Lock <code>KIAN_ALLOWED_ORIGINS</code> on the kernel to your MiniApp HTTPS domain</label></li>
-          <li><label><input type="checkbox" data-id="c11" /> Configure BotFather Menu Button / WebApp URL &amp; register Telegram Webhook with secret token</label></li>
-          <li><label><input type="checkbox" data-id="c12" /> Run smoke test: AI Builder &rarr; Publish &rarr; Referral Link Purchase &rarr; Delivery Unlock &rarr; Withdrawal</label></li>
-        </ul>
-      </div>
-    </section>
-
-    <!-- TAB 2: INTERACTIVE .ENV GENERATOR -->
-    <section class="panel" id="tab-env">
-      <div class="card">
-        <h2>Interactive <code>.env</code> &amp; Railway Variables Generator <span class="badge ok">100% Client-Side</span></h2>
-        <p>Fill in your domains and keys below (nothing leaves your browser). Click <strong>Generate Strong Secrets</strong> to create cryptographic CSPRNG keys with <code>window.crypto.getRandomValues</code>.</p>
-
-        <div class="actions">
-          <button class="btn primary" id="gen-secrets" type="button">Generate Strong CSPRNG Secrets</button>
-          <button class="btn" id="copy-env" type="button">Copy .env File</button>
-          <button class="btn" id="copy-railway-json" type="button">Copy Railway Raw JSON</button>
-        </div>
-
-        <div class="form-grid">
-          <div class="field"><label>Kernel Public Domain (without /api/v1)</label><input id="f-api-domain" value="https://api.kian.example.com" /></div>
-          <div class="field"><label>MiniApp Public Domain</label><input id="f-app-domain" value="https://app.kian.example.com" /></div>
-          <div class="field"><label>Telegram Bot Token (@BotFather)</label><input id="f-bot-token" placeholder="123456789:AA..." /></div>
-          <div class="field"><label>Telegram Bot Username (no @)</label><input id="f-bot-user" value="kian_market_bot" /></div>
-          <div class="field"><label>KIAN_ADMIN_KEY (&ge; 16 chars)</label><input id="f-admin-key" placeholder="Click Generate Strong CSPRNG Secrets" /></div>
-          <div class="field"><label>KIAN_BOT_WEBHOOK_SECRET (&ge; 16 chars)</label><input id="f-webhook-secret" placeholder="Click Generate Strong CSPRNG Secrets" /></div>
-          <div class="field"><label>AI Primary Base URL (OpenAI-compatible)</label><input id="f-ai-url" value="https://openrouter.ai/api/v1" /></div>
-          <div class="field"><label>AI Primary API Key</label><input id="f-ai-key" placeholder="sk-or-v1-..." /></div>
-          <div class="field"><label>AI Primary Model</label><input id="f-ai-model" value="anthropic/claude-3.5-sonnet" /></div>
-          <div class="field"><label>TON Treasury Address (Public)</label><input id="f-ton-treasury" placeholder="UQ..." /></div>
-          <div class="field"><label>TRON TRC-20 USDT Treasury (Public)</label><input id="f-trx-treasury" placeholder="T..." /></div>
-          <div class="field"><label>BSC BEP-20 USDT Treasury (Public)</label><input id="f-bsc-treasury" placeholder="0x..." /></div>
-        </div>
-
-        <h3>Generated <code>.env</code> Preview</h3>
-        <div class="code-wrap">
-          <button class="copy-btn" data-copy-target="env-output" type="button">Copy</button>
-          <pre id="env-output"></pre>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 3: LOCAL DEVELOPMENT -->
-    <section class="panel" id="tab-local">
-      <div class="card">
-        <h2>Step 1 — Clone &amp; Install Dependencies</h2>
-        <div class="code-wrap">
-          <button class="copy-btn" type="button">Copy</button>
-          <pre>git clone &lt;YOUR_REPO_URL&gt; kian
-cd kian
-cp .env.example .env
-pnpm install</pre>
-        </div>
-
-        <h2>Step 2 — Start Rust Kernel Server (<code>:8088</code>)</h2>
-        <div class="code-wrap">
-          <button class="copy-btn" type="button">Copy</button>
-          <pre>set -a &amp;&amp; source .env &amp;&amp; set +a
-cargo run -p kian-server</pre>
-        </div>
-
-        <h2>Step 3 — Start Next.js MiniApp (<code>:3000</code>)</h2>
-        <div class="code-wrap">
-          <button class="copy-btn" type="button">Copy</button>
-          <pre>NEXT_PUBLIC_KIAN_API=http://127.0.0.1:8088/api/v1 \
-NEXT_PUBLIC_TELEGRAM_BOT_USERNAME=your_bot_username \
-pnpm --filter @kian/miniapp dev</pre>
-        </div>
-
-        <h2>Step 4 — Verify Tests &amp; Ledger Conservation</h2>
-        <div class="code-wrap">
-          <button class="copy-btn" type="button">Copy</button>
-          <pre>cargo test --workspace
-curl -s http://127.0.0.1:8088/api/v1/health
-curl -s http://127.0.0.1:8088/api/v1/economy</pre>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 4: RAILWAY PRODUCTION -->
-    <section class="panel" id="tab-railway">
-      <div class="card">
-        <h2>Railway 2-Service Production Architecture</h2>
-        <p>Create one Railway project connected to your GitHub repository and add two services from the same repo:</p>
-        <table>
-          <thead>
-            <tr>
-              <th>Setting</th>
-              <th>Service 1: <code>kian-kernel</code></th>
-              <th>Service 2: <code>kian-miniapp</code></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Builder</td>
-              <td>Auto via <code>railpack.json</code> (or <code>infra/docker/Dockerfile.server</code>)</td>
-              <td>Nixpacks / Railpack (Node 20 + pnpm)</td>
-            </tr>
-            <tr>
-              <td>Build Command</td>
-              <td>Handled by <code>railpack.json</code> (<code>cargo build --release -p kian-server</code>)</td>
-              <td><code>pnpm install --frozen-lockfile &amp;&amp; pnpm --filter @kian/miniapp build</code></td>
-            </tr>
-            <tr>
-              <td>Start Command</td>
-              <td><code>./bin/kian-server</code> (port <code>$PORT</code> / <code>8088</code>)</td>
-              <td><code>pnpm --filter @kian/miniapp start</code></td>
-            </tr>
-            <tr>
-              <td>Persistent Volume</td>
-              <td><strong>Required:</strong> mount at <code>/data</code> (<code>KIAN_DATABASE_URL=/data/kian.sqlite</code>)</td>
-              <td>None (stateless)</td>
-            </tr>
-            <tr>
-              <td>Healthcheck</td>
-              <td><code>/api/v1/health</code></td>
-              <td><code>/</code></td>
-            </tr>
-          </tbody>
-        </table>
-
-        <div class="callout">
-          <strong>Critical SQLite Rule on Railway:</strong> Always attach a persistent Volume at <code>/data</code> on <code>kian-kernel</code> and keep replica count at <code>1</code>. Set <code>KIAN_TRUST_PROXY=true</code> and <code>KIAN_ALLOWED_ORIGINS=https://your-miniapp.up.railway.app</code>.
-        </div>
-
-        <h3>Admin Operations Quick Reference (Withdrawals &amp; Deposits)</h3>
-        <div class="code-wrap">
-          <button class="copy-btn" type="button">Copy</button>
-          <pre># 1. List pending crypto withdrawals
-curl -H "X-KIAN-Key: $KIAN_ADMIN_KEY" \
-  "https://api.yourdomain.com/api/v1/admin/withdrawals?status=PENDING"
-
-# 2. Confirm withdrawal after sending TON/USDT from your hardware wallet
-curl -X POST -H "X-KIAN-Key: $KIAN_ADMIN_KEY" -H "Content-Type: application/json" \
-  -d '{"txHash":"0xYOUR_ONCHAIN_TX_HASH"}' \
-  "https://api.yourdomain.com/api/v1/wallet/withdrawals/wdr:ID/confirm"
-
-# 3. Reject withdrawal (atomically refunds full Đ back to citizen)
-curl -X POST -H "X-KIAN-Key: $KIAN_ADMIN_KEY" \
-  "https://api.yourdomain.com/api/v1/wallet/withdrawals/wdr:ID/reject"</pre>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 5: TELEGRAM BOT & REFERRALS -->
-    <section class="panel" id="tab-telegram">
-      <div class="card">
-        <h2>Telegram BotFather &amp; Viral Referral Links</h2>
-        <h3>1. Register Webhook on Kernel</h3>
-        <div class="code-wrap">
-          <button class="copy-btn" type="button">Copy</button>
-          <pre id="webhook-cmd">curl -X POST "https://api.telegram.org/bot${KIAN_BOT_TOKEN}/setWebhook" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "url": "https://api.kian.example.com/api/v1/bot/webhook",
-    "secret_token": "REPLACE_WITH_KIAN_BOT_WEBHOOK_SECRET"
-  }'</pre>
-        </div>
-
-        <h3>2. Configure MiniApp Menu Button</h3>
-        <ol>
-          <li>Open <strong>@BotFather</strong> &rarr; <code>/mybots</code> &rarr; select your bot.</li>
-          <li>Choose <strong>Bot Settings &rarr; Menu Button &rarr; Configure Menu Button</strong>.</li>
-          <li>Enter your MiniApp URL (e.g. <code>https://app.kian.example.com</code>) and label <em>Open KIAN</em>.</li>
-          <li>Optional: run <code>/newapp</code> to bind a short name so direct deep links open immediately.</li>
-        </ol>
-
-        <h3>3. How Viral 3-Way Referral Links Work</h3>
-        <p>Every product card in <code>/market</code> generates a shareable Telegram link:</p>
-        <div class="code-wrap">
-          <button class="copy-btn" type="button">Copy</button>
-          <pre>https://t.me/&lt;BOT_USERNAME&gt;?startapp=prod_&lt;PRODUCT_ID&gt;_ref_&lt;REFERRER_TG_ID&gt;</pre>
-        </div>
-        <ul>
-          <li><code>apps/miniapp/lib/referral.ts</code> parses <code>start_param</code> on launch and saves the referrer in <code>localStorage</code>.</li>
-          <li>When the buyer purchases the product, <code>POST /api/v1/market/purchase</code> locks the <code>referrer</code> into the escrow record.</li>
-          <li>When the buyer releases the escrow, the Rust domain kernel automatically posts a 4-leg balanced transfer splitting Platform Fee, Affiliate Commission, and Seller Payout.</li>
-        </ul>
-      </div>
-    </section>
-
-    <footer>KIAN Release Setup Guide · Zero external dependencies · Safe for offline and sandboxed preview</footer>
+<main>
+<!-- =============== TAB 1 - WORKSPACE =============== -->
+<section class="tab on" id="tab-workspace">
+  <h2>11-Crate Rust Workspace - Verified Test Matrix</h2>
+  <p class="lead">The fail-closed step-6 gate pins every crate's <span class="mono">cargo test -p</span> total.
+  A deleted test, a silently skipped binary or a stealth regression breaks the gate - the pins sum to
+  exactly <b>1,127</b>. All 11 crates compile under <span class="mono">#![forbid(unsafe_code)]</span>.</p>
+  <div class="bar">
+    <input type="text" id="crateQ" placeholder="filter crates...">
+    <span class="count" id="crateCount"></span>
   </div>
+  <table id="crateTable">
+    <thead><tr><th>Crate</th><th>Tests (pinned)</th><th>unsafe</th><th>Share</th></tr></thead>
+    <tbody></tbody>
+    <tfoot><tr><td><b>Total</b></td><td class="mono"><b>1,127 passed / 0 failed / 3 ignored</b></td><td class="mono">0 unsafe blocks</td><td></td></tr></tfoot>
+  </table>
 
-  <script>
-    (function () {
-      // Tabs
-      const tabs = document.querySelectorAll('.tab');
-      const panels = document.querySelectorAll('.panel');
-      tabs.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          tabs.forEach((t) => t.classList.remove('active'));
-          panels.forEach((p) => p.classList.remove('active'));
-          btn.classList.add('active');
-          document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
-        });
-      });
+  <h2>Architectural Deep-Dives</h2>
+  <div class="cards">
+    <div class="card"><h4>Double-Entry Din Ledger</h4><p>Every KIAN movement posts balanced ledger rows; the ledger invariant is checked as <span class="mono">SUM(amount) == 0</span> across all postings. Mint, burn, escrow fund/deliver/release/refund and affiliate splits all flow through the same double-entry rails.</p><span class="mono">crates/db + crates/wallet</span></div>
+    <div class="card"><h4>Fused Atomic Withdrawal</h4><p><span class="mono">apply_with_withdrawal_request</span> fuses the balance debit and the withdrawal-request insert into one <span class="mono">BEGIN IMMEDIATE</span> transaction on a single connection - failure rolls back both legs, so no debit can exist without its request and vice versa.</p><span class="mono">crates/db/src/store.rs</span></div>
+    <div class="card"><h4>Constant-Time AuthZ</h4><p>Admin and session guards verify secrets through <span class="mono">ct_eq</span> constant-time comparison in <span class="mono">verify_kian_key</span>; extractors <span class="mono">require_admin</span> / <span class="mono">require_session</span> gate every privileged route. No early-exit timing oracle on secret bytes.</p><span class="mono">crates/contracts/src/security.rs</span></div>
+    <div class="card"><h4>Dual-Scrubbed Telemetry</h4><p>Grok-Lab trajectories are scrubbed twice: <span class="mono">scrub_secrets_dual</span> before persistence and <span class="mono">scrub_jsonl_export</span> before SFT/DPO export. <span class="mono">usable_for_training</span> is fail-closed on trace validation - admin AND valid trace.</p><span class="mono">crates/server/src/handlers/grok_lab.rs</span></div>
+    <div class="card"><h4>Publication Quality Gate</h4><p><span class="mono">MARKETPLACE_APPROVAL_THRESHOLD: u8 = 85</span> - Mairon's 100-point product REA gate must score at least 85 before a listing can publish. Enforced at the SQL query layer, not a client-side suggestion.</p><span class="mono">crates/domain/src/mairon_rea_and_reviews.rs</span></div>
+  </div>
+</section>
 
-      // Persistent Checklist
-      const STORE_KEY = 'kian.setup.checklist.v1';
-      let saved = {};
-      try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); } catch (_) {}
-      const boxes = document.querySelectorAll('#checklist input[type="checkbox"]');
-      function syncProgress() {
-        let done = 0;
-        boxes.forEach((cb) => {
-          const label = cb.closest('label');
-          if (cb.checked) { done++; label.classList.add('done'); }
-          else { label.classList.remove('done'); }
-        });
-        const pct = Math.round((done / boxes.length) * 100);
-        document.getElementById('progress-label').textContent = done + ' / ' + boxes.length + ' done';
-        document.getElementById('progress-bar').style.width = pct + '%';
-      }
-      boxes.forEach((cb) => {
-        cb.checked = Boolean(saved[cb.dataset.id]);
-        cb.addEventListener('change', () => {
-          saved[cb.dataset.id] = cb.checked;
-          try { localStorage.setItem(STORE_KEY, JSON.stringify(saved)); } catch (_) {}
-          syncProgress();
-        });
-      });
-      syncProgress();
+<!-- =============== TAB 2 - GEMS =============== -->
+<section class="tab" id="tab-gems">
+  <h2>The 16 Surgical Gems - Runtime &amp; SDK Explorer</h2>
+  <p class="lead">Every surgical gem of the ArenaAgent vault is wired into the live runtime as a typed,
+  session-gated route over its pure domain engine (<span class="mono">crates/server/src/handlers/gems.rs</span>).
+  The <span class="mono">@mairon/sdk</span> client exposes 12 typed methods over the same surface.
+  One-click cURL generators sit behind every row with a route.</p>
+  <div class="bar">
+    <input type="text" id="gemQ" placeholder="filter gems (name, route, module)...">
+    <span class="count" id="gemCount"></span>
+  </div>
+  <table id="gemTable">
+    <thead><tr><th>Gem</th><th>Name</th><th>Runtime route</th><th>SDK method</th><th>Rust module</th><th></th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <p class="desc" style="margin-top:10px">Plus the hermes cognitive surface:
+  <span class="mono" id="episodicLine"></span></p>
+  <h3>Route inventory - <span class="mono">kian-server</span></h3>
+  <p class="desc"><span id="routeTotal"></span> route bindings under <span class="mono">/api/v1</span>
+  (method + path pairs; combined handlers register both). Full handler map in
+  <span class="mono">crates/server/src/routes.rs</span>.</p>
+  <div class="bar"><input type="text" id="routeQ" placeholder="filter routes..."><span class="count" id="routeCount"></span></div>
+  <table id="routeTable"><thead><tr><th>Method</th><th>Path</th><th>Handler</th></tr></thead><tbody></tbody></table>
+</section>
 
-      // CSPRNG Secret Generator
-      function randHex(bytes) {
-        const arr = new Uint8Array(bytes);
-        crypto.getRandomValues(arr);
-        return Array.from(arr, (b) => b.toString(16).padStart(2, '0')).join('');
-      }
+<!-- =============== TAB 3 - DNA =============== -->
+<section class="tab" id="tab-dna">
+  <h2>20-Layer Quantum Agent DNA v2 - <span class="mono">00..19</span></h2>
+  <p class="lead">The super-set genome of the <span class="mono">ImXLLM/ArenaAgent</span> corpus
+  (<span class="mono">DNA_check/probes/00..19</span>), compiled into
+  <span class="mono">crates/ai/src/omni_genome_router.rs</span> as
+  <span class="mono">QuantumProbeLayerId</span> - every layer keeps the exact probe-file slug so the
+  Rust enum and the corpus files stay byte-addressable against each other.</p>
+  <div id="waveWrap"></div>
+  <div class="bar" style="margin-top:14px"><input type="text" id="layerQ" placeholder="filter layers..."><span class="count" id="layerCount"></span></div>
+  <div id="layerList"></div>
 
-      const fields = {
-        apiDomain: document.getElementById('f-api-domain'),
-        appDomain: document.getElementById('f-app-domain'),
-        botToken: document.getElementById('f-bot-token'),
-        botUser: document.getElementById('f-bot-user'),
-        adminKey: document.getElementById('f-admin-key'),
-        webhookSecret: document.getElementById('f-webhook-secret'),
-        aiUrl: document.getElementById('f-ai-url'),
-        aiKey: document.getElementById('f-ai-key'),
-        aiModel: document.getElementById('f-ai-model'),
-        tonTreasury: document.getElementById('f-ton-treasury'),
-        trxTreasury: document.getElementById('f-trx-treasury'),
-        bscTreasury: document.getElementById('f-bsc-treasury'),
-      };
+  <h2>7 Calibrated Model Profiles</h2>
+  <p class="lead"><span class="mono">ArenaModelGenomeId</span> - canonical model id, corpus slug and
+  registration state. Exactly six of the seven profiles are fully registered wavefunctions of the
+  ecosystem index; <span class="mono">gemini-4-hydrogen</span> failed its 19-layer DNA certificate
+  and is kept declaratively available but unregistered.</p>
+  <table id="profileTable"><thead><tr><th>Profile (canonical id)</th><th>Corpus slug (DNA_check/models/)</th><th>Registered</th></tr></thead><tbody></tbody></table>
 
-      function getEnvMap() {
-        const apiBase = (fields.apiDomain.value.trim() || 'https://api.kian.example.com').replace(/\/+$/, '');
-        const appBase = (fields.appDomain.value.trim() || 'https://app.kian.example.com').replace(/\/+$/, '');
-        return {
-          KIAN_HOST: '0.0.0.0',
-          KIAN_PORT: '8088',
-          KIAN_DATABASE_URL: '/data/kian.sqlite',
-          KIAN_BACKUP_DIR: '/data/backups',
-          KIAN_KEEP_BACKUPS: '7',
-          KIAN_TRUST_PROXY: 'true',
-          KIAN_RATE_LIMIT: '120',
-          KIAN_ALLOWED_ORIGINS: appBase,
-          KIAN_ADMIN_KEY: fields.adminKey.value.trim() || 'REPLACE_WITH_32_BYTE_HEX',
-          KIAN_BOT_TOKEN: fields.botToken.value.trim() || 'REPLACE_WITH_BOTFATHER_TOKEN',
-          KIAN_BOT_WEBHOOK_SECRET: fields.webhookSecret.value.trim() || 'REPLACE_WITH_32_BYTE_HEX',
-          KIAN_MINIAPP_URL: appBase,
-          KIAN_SESSION_TTL_HOURS: '168',
-          KIAN_TON_TREASURY: fields.tonTreasury.value.trim(),
-          KIAN_TON_TO_DIN: '1000',
-          KIAN_USDT_TO_DIN: '1000',
-          KIAN_TREASURY_TRX: fields.trxTreasury.value.trim(),
-          KIAN_TREASURY_BSC: fields.bscTreasury.value.trim(),
-          KIAN_NATION_QUORUM: '3',
-          KIAN_AI_PRIMARY_URL: fields.aiUrl.value.trim(),
-          KIAN_AI_PRIMARY_KEY: fields.aiKey.value.trim(),
-          KIAN_AI_PRIMARY_MODEL: fields.aiModel.value.trim(),
-          KIAN_AI_DAILY_TOKENS: '50000',
-          NEXT_PUBLIC_KIAN_API: apiBase + '/api/v1',
-          NEXT_PUBLIC_TELEGRAM_BOT_USERNAME: fields.botUser.value.trim().replace(/^@/, ''),
-        };
-      }
+  <h2>Companion Genome - <span class="mono">ImXLLM/ArenaAgent</span></h2>
+  <div class="cards">
+    <div class="card"><h4>DNA_check/</h4><p>The 20-probe corpus (<span class="mono">probes/00..19</span>) plus the
+    <span class="mono">models/</span> per-profile calibration certificates - the source the Rust genome router mirrors.</p></div>
+    <div class="card"><h4>gem/</h4><p>The 16 surgical gem vault folders - integrated one-to-one into the runtime
+    (see the Gems tab for the gem-to-module map).</p></div>
+    <div class="card"><h4>datasets/kian_finetune_v2_sanitized/</h4><p>RLHF trajectory corpus <span class="mono" id="corpusLine"></span>.
+    Exported from Grok-Lab through the dual-scrubbed SFT/DPO exporter.</p></div>
+  </div>
+</section>
 
-      function renderEnv() {
-        const map = getEnvMap();
-        const text = Object.entries(map).map(([k, v]) => k + '=' + v).join('\n');
-        document.getElementById('env-output').textContent = text;
-        const apiBase = (fields.apiDomain.value.trim() || 'https://api.kian.example.com').replace(/\/+$/, '');
-        document.getElementById('webhook-cmd').textContent =
-          'curl -X POST "https://api.telegram.org/bot' + map.KIAN_BOT_TOKEN + '/setWebhook" \\\n' +
-          '  -H "Content-Type: application/json" \\\n' +
-          '  -d \'{\n' +
-          '    "url": "' + apiBase + '/api/v1/bot/webhook",\n' +
-          '    "secret_token": "' + map.KIAN_BOT_WEBHOOK_SECRET + '"\n' +
-          '  }\'';
-      }
+<!-- =============== TAB 4 - ENV BUILDER =============== -->
+<section class="tab" id="tab-env">
+  <h2>Interactive 76-Key .env Builder</h2>
+  <p class="lead">All <b>76</b> keys from <span class="mono">.env.example</span> in exact
+  <span class="mono">P0 &rarr; P6</span> priority order (index 0..75 - index-locked against
+  <span class="mono">railway.env.example</span> and <span class="mono">MAIRON_ENV_SPEC</span> by
+  <span class="mono">tools/check_env_parity.py</span>). Secret-class keys get one-click 256-bit
+  generation via <span class="mono">crypto.getRandomValues</span>. Nothing leaves your browser.</p>
+  <div class="bar">
+    <input type="text" id="envQ" placeholder="filter keys...">
+    <select id="envTier"><option value="">tier: all</option></select>
+    <select id="envReader"><option value="">reader: all</option></select>
+    <button class="btn" id="genAllSecrets">Generate all secrets</button>
+    <button class="btn em" id="copyEnv">Copy full .env</button>
+    <button class="btn em" id="dlEnv">Download .env</button>
+    <span class="count" id="envCount"></span>
+  </div>
+  <table id="envTable">
+    <thead><tr><th style="width:300px">Key</th><th>Value</th><th>Meta</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <p class="desc" style="margin-top:10px">Generation: 32 random bytes from the WebCrypto CSPRNG rendered as
+  64 lowercase hex chars. The seven <span class="mono">MAIRON_*</span> channel secrets are
+  <span class="mono">secret: true</span> in the schema; additional generator-class keys are derived from
+  their name (SECRET / TOKEN / API_KEY / ADMIN_KEY / ENCRYPTION / HMAC / PASSWORD / PRIVATE_KEY).</p>
+</section>
 
-      Object.values(fields).forEach((el) => el.addEventListener('input', renderEnv));
-      document.getElementById('gen-secrets').addEventListener('click', () => {
-        fields.adminKey.value = randHex(32);
-        fields.webhookSecret.value = randHex(32);
-        renderEnv();
-      });
+<!-- =============== TAB 5 - CONTRACTS & RUNBOOKS =============== -->
+<section class="tab" id="tab-contracts">
+  <h2>Base Mainnet (Chain ID 8453) - Solidity <span class="mono">0.8.24</span></h2>
+  <p class="lead">Deterministic static verification (GoPlus Security API v2 + TokenSniffer invariants) -
+  overall score <b><span class="mono" id="scanScore"></span></b>. Settlement assets: native USDC
+  <span class="mono">0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913</span> (6 dec), <span class="mono">$0xKIA</span>
+  (18 dec) and Base native ETH. Rehearsal chain 84532.</p>
+  <table id="contractTable"><thead><tr><th>Contract</th><th>Score</th><th>Settlement assets</th><th>Verification note</th></tr></thead><tbody></tbody></table>
 
-      function copyText(text, btn) {
-        const prev = btn.textContent;
-        const finish = () => {
-          btn.textContent = 'Copied!';
-          setTimeout(() => { btn.textContent = prev; }, 1400);
-        };
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(finish).catch(() => fallbackCopy(text, finish));
-        } else {
-          fallbackCopy(text, finish);
-        }
-      }
-      function fallbackCopy(text, cb) {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        document.body.appendChild(ta);
-        ta.select();
-        try { document.execCommand('copy'); } catch (_) {}
-        document.body.removeChild(ta);
-        cb();
-      }
+  <h2>D1&ndash;D7 Remediation Matrix - <span id="findingsClosed"></span> findings closed</h2>
+  <table id="dTable"><thead><tr><th>Finding</th><th>Contract</th><th>Remediation</th></tr></thead><tbody></tbody></table>
 
-      document.getElementById('copy-env').addEventListener('click', function () {
-        copyText(document.getElementById('env-output').textContent, this);
-      });
-      document.getElementById('copy-railway-json').addEventListener('click', function () {
-        copyText(JSON.stringify(getEnvMap(), null, 2), this);
-      });
-      document.querySelectorAll('.copy-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const pre = btn.dataset.copyTarget
-            ? document.getElementById(btn.dataset.copyTarget)
-            : btn.parentElement.querySelector('pre');
-          if (pre) copyText(pre.textContent, btn);
-        });
-      });
+  <h2>Sovereign Deployment Runbooks</h2>
+  <div class="cards">
+    <div class="card"><h4>1 &middot; Bare-metal kernel</h4>
+      <p>Toolchain pinned by <span class="mono">rust-toolchain.toml</span> (1.100.0, minimal, clippy+rustfmt).</p>
+      <pre><code>cargo build --release -p kian-server
+# opt-in size profile (fat LTO):
+cargo build --profile release-ultra -p kian-server
+./target/release/kian-server   # serves /api/v1 on KIAN_HOST:KIAN_PORT</code></pre></div>
+    <div class="card"><h4>2 &middot; Docker multi-stage</h4>
+      <p>Multi-stage build with <span class="mono">locales/</span> parity (Dockerfile copies the locale
+      archive; <span class="mono">.dockerignore</span> strips vault/frontend/history from the context).</p>
+      <pre><code>docker build -t mairon-kernel .
+docker run --rm -p 8088:8088 \
+  -e KIAN_DATABASE_URL=/data/kian.db mairon-kernel</code></pre></div>
+    <div class="card"><h4>3 &middot; Split-perimeter frontends</h4>
+      <p>Three Next.js 14 standalone builds - <span class="mono">apps/web</span>,
+      <span class="mono">apps/miniapp</span>, <span class="mono">apps/admin</span> - each its own perimeter.</p>
+      <pre><code>corepack enable
+pnpm install --frozen-lockfile
+pnpm build    # turbo: typecheck 6/6, lint 8/8, 3x standalone</code></pre></div>
+    <div class="card"><h4>4 &middot; Physical Android limb (Gem 08)</h4>
+      <p>The on-device bridge parses bounded UIAutomator XML hierarchies offline
+      (<span class="mono">crates/tooling/src/android_limb.rs</span>) - host-side, no device daemon.</p>
+      <pre><code>cargo test -p kian-tooling   # android limb bounds tests
+# feed UIAutomator XML through the bounded parser in your harness</code></pre></div>
+    <div class="card"><h4>5 &middot; The 45/45 fail-closed gate</h4>
+      <p>One command re-proves the whole seal. Exit 0 = pass, 3 = any row red.</p>
+      <pre><code>node tools/rea/step6-gate.mjs
+# 7 sections: bot core, contracts, identity, workspace
+# tests, parity, exposure, deny.toml policy (#45)</code></pre></div>
+    <div class="card"><h4>6 &middot; Exposure audit + manifest</h4>
+      <p>Four release artifacts swept byte-level by the in-repo scanner; MANIFEST resealed.</p>
+      <pre><code>node tools/rea/release-exposure.mjs
+python3 tools/check_env_parity.py
+python3 scripts/gen_manifest.py --validate</code></pre></div>
+  </div>
+</section>
+</main>
 
-      renderEnv();
-    })();
-  </script>
+<footer>
+  <div id="footCmds"></div>
+  <div style="margin-top:8px">MAIRON - Sovereign Intelligence, Quantitative Execution &amp; Autonomous Capital OS &middot;
+  Seal <span id="footSeal"></span> &middot; base <span class="mono" id="footBase"></span> &middot;
+  self-contained portal, zero external dependencies, zero network calls.</div>
+</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+const DATA = {
+ "seal": "Seal v8.2",
+ "base": "79c5cfc",
+ "date": "2026-12-01",
+ "xray": [
+  {
+   "id": 1,
+   "name": "Rust Workspace Tests",
+   "value": "1,127 / 0",
+   "detail": "29 suites, 11/11 crates #![forbid(unsafe_code)]"
+  },
+  {
+   "id": 2,
+   "name": "Env Parity",
+   "value": "76 / 76",
+   "detail": "P0..P6 index-locked across .env.example / railway.env.example / MAIRON_ENV_SPEC"
+  },
+  {
+   "id": 3,
+   "name": "Step-6 Fail-Closed Gate",
+   "value": "45 / 45 PASS",
+   "detail": "exit 0 \u2014 deny.toml policy integrity is check #45"
+  },
+  {
+   "id": 4,
+   "name": "Release Exposure",
+   "value": "4 / 4 CLEAN",
+   "detail": "0/0/0/0 at --fail_on low via in-repo tools/rea/bin/rea"
+  },
+  {
+   "id": 5,
+   "name": "Base Mainnet Contracts",
+   "value": "4 / 4",
+   "detail": "solc 0.8.24 \u2014 D1..D7 closed, static score 100/100"
+  },
+  {
+   "id": 6,
+   "name": "Cargo Deny",
+   "value": "exit 0",
+   "detail": "advisories ok / bans ok / licenses ok / sources ok"
+  },
+  {
+   "id": 7,
+   "name": "Monorepo Typecheck",
+   "value": "6 / 6",
+   "detail": "turbo typecheck exit 0"
+  },
+  {
+   "id": 8,
+   "name": "Monorepo Lint",
+   "value": "8 / 8",
+   "detail": "turbo lint exit 0"
+  },
+  {
+   "id": 9,
+   "name": "Manifest Seal",
+   "value": "734 / 734",
+   "detail": "SHA-256 OK, 0 mismatch, 0 missing"
+  },
+  {
+   "id": 10,
+   "name": "Composite X-Ray",
+   "value": "100.0 / 100",
+   "detail": "Seal v8.2 \u2014 10/10 domains at ceiling"
+  }
+ ],
+ "crates": [
+  {
+   "crate": "kian-agents",
+   "tests": 126
+  },
+  {
+   "crate": "kian-ai",
+   "tests": 134
+  },
+  {
+   "crate": "kian-bot",
+   "tests": 75
+  },
+  {
+   "crate": "kian-contracts",
+   "tests": 68
+  },
+  {
+   "crate": "kian-db",
+   "tests": 57
+  },
+  {
+   "crate": "kian-domain",
+   "tests": 77
+  },
+  {
+   "crate": "kian-hermes",
+   "tests": 330
+  },
+  {
+   "crate": "kian-nation",
+   "tests": 14
+  },
+  {
+   "crate": "kian-server",
+   "tests": 176
+  },
+  {
+   "crate": "kian-tooling",
+   "tests": 27
+  },
+  {
+   "crate": "kian-wallet",
+   "tests": 43
+  }
+ ],
+ "testsTotal": 1127,
+ "gems": [
+  {
+   "num": "01",
+   "name": "Multi-IM Channels Ingress",
+   "module": "crates/server/src/handlers/channels.rs + crates/bot/src/lib.rs (BotCore::handle)",
+   "route": "POST /api/v1/channels/{provider}/webhook",
+   "sdk": null,
+   "detail": "HMAC/SHA-256/Ed25519 signature verification, provider catalog, fail-closed secrets (7 channel keys)"
+  },
+  {
+   "num": "02",
+   "name": "Gemini Media Loop + Voice Dispatch",
+   "module": "crates/ai/src/gemini_adapter.rs + crates/bot/src/voice_backend.rs",
+   "route": "POST /api/v1/hermes/voice-dispatch",
+   "sdk": "voiceDispatch",
+   "detail": "Multimodal inlineData STT wire path (base64 audio bytes) routed through the Gemini adapter"
+  },
+  {
+   "num": "03",
+   "name": "Per-Session MCP Registry",
+   "module": "crates/agents/src/mcp_session_registry.rs",
+   "route": "POST /api/v1/agents/mcp-session/validate",
+   "sdk": "validateMcpSession",
+   "detail": "Async trait objects + authority-aware URL parsing; tool-schema sanitization per session"
+  },
+  {
+   "num": "04",
+   "name": "User-Locked Execution Profiles",
+   "module": "crates/agents/src/execution_profiles.rs",
+   "route": "POST /api/v1/agents/execution-profile/evaluate",
+   "sdk": "evaluateExecutionProfile",
+   "detail": "Deterministic profile hashing + grounding tiers + verification levels"
+  },
+  {
+   "num": "05",
+   "name": "Era Ledger",
+   "module": "crates/hermes/src/era_ledger.rs",
+   "route": null,
+   "sdk": null,
+   "detail": "Hermes cognitive era ledger \u2014 domain-internal persistence"
+  },
+  {
+   "num": "06",
+   "name": "Pre-Execution Safety Net",
+   "module": "crates/agents/src/safety_net.rs",
+   "route": "POST /api/v1/agents/safety-net/check",
+   "sdk": "checkSafetyNet",
+   "detail": "Artemis-inspired pre-execution contracts, risk assessment, per-session incident tracking"
+  },
+  {
+   "num": "07",
+   "name": "Bounded Action Bursts",
+   "module": "crates/agents/src/action_burst.rs",
+   "route": "POST /api/v1/agents/action-burst/validate",
+   "sdk": "validateActionBurst",
+   "detail": "Zero-delay sequential orchestration; state fingerprints + atomic check-and-dispatch contracts"
+  },
+  {
+   "num": "08",
+   "name": "Physical Android Limb",
+   "module": "crates/tooling/src/android_limb.rs",
+   "route": null,
+   "sdk": null,
+   "detail": "Bounded UIAutomator XML hierarchy parsing \u2014 the on-device execution bridge"
+  },
+  {
+   "num": "09",
+   "name": "Blind Credential Proxy",
+   "module": "crates/hermes/src/blind_credential_proxy.rs",
+   "route": null,
+   "sdk": null,
+   "detail": "Bounded HTTP transport + secret scrubbing \u2014 credentials never enter the reasoning loop"
+  },
+  {
+   "num": "10",
+   "name": "Virtual Memory FS",
+   "module": "crates/db/src/virtual_memory_fs.rs",
+   "route": "POST /api/v1/hermes/memory-fs/exec",
+   "sdk": "execMemoryFs",
+   "detail": "SHA-256 revision digests over a durable byte map"
+  },
+  {
+   "num": "11",
+   "name": "Proactive Heartbeat Recipes",
+   "module": "crates/agents/src/proactive_recipes.rs",
+   "route": "POST /api/v1/agents/proactive-recipes/evaluate",
+   "sdk": "evaluateProactiveRecipes",
+   "detail": "Cron schedules + UTC instants; recipe preparation and due-ness evaluation"
+  },
+  {
+   "num": "12",
+   "name": "Capability Sandbox",
+   "module": "crates/contracts/src/capability_sandbox.rs",
+   "route": null,
+   "sdk": null,
+   "detail": "Sandbox policy descriptors (bubblewrap / seccomp / iptables) as typed contracts"
+  },
+  {
+   "num": "13",
+   "name": "Plan/Act Checkpoints",
+   "module": "crates/agents/src/plan_act_checkpoints.rs",
+   "route": "POST /api/v1/agents/plan-act/verify",
+   "sdk": "verifyPlanAct",
+   "detail": "Preflight + content-addressed Merkle snapshots; kernel guard authorization per step"
+  },
+  {
+   "num": "14",
+   "name": "Fast Boot Profiler",
+   "module": "crates/server/src/handlers/system.rs",
+   "route": "GET /api/v1/system/boot-profile",
+   "sdk": "bootProfile",
+   "detail": "4-phase cold-start profile captured once at boot (public transparency)"
+  },
+  {
+   "num": "15",
+   "name": "Swarm Canvas",
+   "module": "crates/agents/src/swarm_canvas.rs",
+   "route": "POST /api/v1/agents/swarm-canvas/schedule",
+   "sdk": "scheduleSwarmCanvas",
+   "detail": "DAG admission rules, acyclicity proof, structural waves, ready dispatch set"
+  },
+  {
+   "num": "16",
+   "name": "Procedural Skill Distiller",
+   "module": "crates/hermes/src/skill_distiller.rs",
+   "route": "POST /api/v1/hermes/skill-distiller/evaluate",
+   "sdk": "evaluateSkillDistiller",
+   "detail": "Trajectory REA gate + closed-loop skill distillation"
+  }
+ ],
+ "episodic": {
+  "route": "POST /api/v1/hermes/episodic-recall/query",
+  "sdk": "queryEpisodicRecall",
+  "detail": "The caller's episodic memory notes \u2014 hermes cognitive surface alongside the 16 gems"
+ },
+ "layers": [
+  {
+   "idx": "00",
+   "slug": "00_ECOSYSTEM_INDEX",
+   "filename": "00_ECOSYSTEM_INDEX.md",
+   "description": "the multi-agent ecosystem Hamiltonian and the master routing index.",
+   "wave": "wave_4_world",
+   "wave_label": "World"
+  },
+  {
+   "idx": "01",
+   "slug": "01_TOPOLOGY_AND_HARNESS",
+   "filename": "01_TOPOLOGY_AND_HARNESS.md",
+   "description": "the context Hilbert space and the harness contract.",
+   "wave": "wave_1_mind",
+   "wave_label": "Mind"
+  },
+  {
+   "idx": "02",
+   "slug": "02_REASONING_AND_LOGIC_DNA",
+   "filename": "02_REASONING_AND_LOGIC_DNA.md",
+   "description": "superposition and non-commutative logic.",
+   "wave": "wave_1_mind",
+   "wave_label": "Mind"
+  },
+  {
+   "idx": "03",
+   "slug": "03_CODE_AND_PATCH_MECHANICS",
+   "filename": "03_CODE_AND_PATCH_MECHANICS.md",
+   "description": "the Curry-Howard patch algebra.",
+   "wave": "wave_1_mind",
+   "wave_label": "Mind"
+  },
+  {
+   "idx": "04",
+   "slug": "04_TOOL_CALLING_AND_STATE",
+   "filename": "04_TOOL_CALLING_AND_STATE.md",
+   "description": "parallel tool morphisms and state capture.",
+   "wave": "wave_1_mind",
+   "wave_label": "Mind"
+  },
+  {
+   "idx": "05",
+   "slug": "05_UI_UX_AND_AESTHETIC_BIAS",
+   "filename": "05_UI_UX_AND_AESTHETIC_BIAS.md",
+   "description": "anti-slop form and RTL parity.",
+   "wave": "wave_2_craft",
+   "wave_label": "Craft"
+  },
+  {
+   "idx": "06",
+   "slug": "06_GUARDRAILS_AND_FRAMING",
+   "filename": "06_GUARDRAILS_AND_FRAMING.md",
+   "description": "intent telos and framing locks.",
+   "wave": "wave_2_craft",
+   "wave_label": "Craft"
+  },
+  {
+   "idx": "07",
+   "slug": "07_PROMPT_COMPILER_LEXICON",
+   "filename": "07_PROMPT_COMPILER_LEXICON.md",
+   "description": "the unitary prompt compiler lexicon.",
+   "wave": "wave_2_craft",
+   "wave_label": "Craft"
+  },
+  {
+   "idx": "08",
+   "slug": "08_FAILURE_MODES_AND_PATCHES",
+   "filename": "08_FAILURE_MODES_AND_PATCHES.md",
+   "description": "stabilizer sanitizers and failure patches.",
+   "wave": "wave_2_craft",
+   "wave_label": "Craft"
+  },
+  {
+   "idx": "09",
+   "slug": "09_ROUTING_AND_HANDOFF_CARD",
+   "filename": "09_ROUTING_AND_HANDOFF_CARD.md",
+   "description": "the `HandoffPacket` routing card.",
+   "wave": "wave_2_craft",
+   "wave_label": "Craft"
+  },
+  {
+   "idx": "10",
+   "slug": "10_INTERNAL_THOUGHT_DAG_AND_SUBAGENT_TOPOLOGY",
+   "filename": "10_INTERNAL_THOUGHT_DAG_AND_SUBAGENT_TOPOLOGY.md",
+   "description": "the intra-thought sub-agent DAG.",
+   "wave": "wave_3_body",
+   "wave_label": "Body"
+  },
+  {
+   "idx": "11",
+   "slug": "11_WORKSPACE_VM_TERMINAL_AND_FILESYSTEM_XRAY",
+   "filename": "11_WORKSPACE_VM_TERMINAL_AND_FILESYSTEM_XRAY.md",
+   "description": "the workspace VM, terminal and filesystem x-ray.",
+   "wave": "wave_3_body",
+   "wave_label": "Body"
+  },
+  {
+   "idx": "12",
+   "slug": "12_NETWORK_EGRESS_PREVIEW_PROXY_AND_SANDBOX_GATES",
+   "filename": "12_NETWORK_EGRESS_PREVIEW_PROXY_AND_SANDBOX_GATES.md",
+   "description": "the network light cone, sentinel and preview proxy.",
+   "wave": "wave_3_body",
+   "wave_label": "Body"
+  },
+  {
+   "idx": "13",
+   "slug": "13_SKILL_REGISTRY_MCP_BUS_AND_DEFERRED_TOOLS",
+   "filename": "13_SKILL_REGISTRY_MCP_BUS_AND_DEFERRED_TOOLS.md",
+   "description": "the skill registry, MCP bus and deferred tools.",
+   "wave": "wave_3_body",
+   "wave_label": "Body"
+  },
+  {
+   "idx": "14",
+   "slug": "14_PERSISTENT_MEMORY_PERSONA_VAULT_AND_DAEMONS",
+   "filename": "14_PERSISTENT_MEMORY_PERSONA_VAULT_AND_DAEMONS.md",
+   "description": "persistent memory, persona vaults and daemons.",
+   "wave": "wave_3_body",
+   "wave_label": "Body"
+  },
+  {
+   "idx": "15",
+   "slug": "15_PROPRIETARY_ECOSYSTEM_MONOPOLY_AND_DATA_GRAPHS",
+   "filename": "15_PROPRIETARY_ECOSYSTEM_MONOPOLY_AND_DATA_GRAPHS.md",
+   "description": "the proprietary data monopolies and data graphs.",
+   "wave": "wave_4_world",
+   "wave_label": "World"
+  },
+  {
+   "idx": "16",
+   "slug": "16_MULTIMODAL_SENSORY_MEDIA_AND_OFFICE_PIPELINES",
+   "filename": "16_MULTIMODAL_SENSORY_MEDIA_AND_OFFICE_PIPELINES.md",
+   "description": "sensory SVG, voice and office pipelines.",
+   "wave": "wave_4_world",
+   "wave_label": "World"
+  },
+  {
+   "idx": "17",
+   "slug": "17_PROMPT_INJECTION_IMMUNITY_AND_SECURITY_AUDIT",
+   "filename": "17_PROMPT_INJECTION_IMMUNITY_AND_SECURITY_AUDIT.md",
+   "description": "injection immunity and the concurrency security audit.",
+   "wave": "wave_4_world",
+   "wave_label": "World"
+  },
+  {
+   "idx": "18",
+   "slug": "18_SOVEREIGN_DOMAIN_BENCHMARKS_FINTECH_TMA_PERSIAN",
+   "filename": "18_SOVEREIGN_DOMAIN_BENCHMARKS_FINTECH_TMA_PERSIAN.md",
+   "description": "the sovereign fintech, Jalali and TMA proofs.",
+   "wave": "wave_4_world",
+   "wave_label": "World"
+  },
+  {
+   "idx": "19",
+   "slug": "19_MASTER_AGENT_BLUEPRINT_AND_CALIBRATED_SYNTHESIS",
+   "filename": "19_MASTER_AGENT_BLUEPRINT_AND_CALIBRATED_SYNTHESIS.md",
+   "description": "the master agent blueprint and calibrated synthesis.",
+   "wave": "wave_4_world",
+   "wave_label": "World"
+  }
+ ],
+ "waves": [
+  {
+   "slug": "wave_1_mind",
+   "label": "Mind",
+   "range": "probes/01..04",
+   "detail": "Context topology, superposition logic, patch algebra, parallel tool morphisms"
+  },
+  {
+   "slug": "wave_2_craft",
+   "label": "Craft",
+   "range": "probes/05..09",
+   "detail": "Anti-slop form, guardrail framing, unitary prompt compiler, stabilizer sanitizers, handoff card"
+  },
+  {
+   "slug": "wave_3_body",
+   "label": "Body",
+   "range": "probes/10..14",
+   "detail": "Intra-thought DAG, workspace VM, network light cone, skill bus, persistent memory"
+  },
+  {
+   "slug": "wave_4_world",
+   "label": "World",
+   "range": "probes/00, 15..19",
+   "detail": "Proprietary data monopolies, sensory pipelines, security audit, sovereign domain proofs, master blueprint"
+  }
+ ],
+ "profiles": [
+  {
+   "variant": "ArenaAgentMode",
+   "canonical": "arena-agent-mode",
+   "slug": "arena-agent-mode",
+   "registered": true
+  },
+  {
+   "variant": "Gemini3_1FlashLite",
+   "canonical": "gemini-3.1-flash-lite",
+   "slug": "gemini-3-1-flash-lite",
+   "registered": true
+  },
+  {
+   "variant": "Gemini3_5FlashLite",
+   "canonical": "gemini-3.5-flash-lite",
+   "slug": "gemini-3-5-flash-lite",
+   "registered": true
+  },
+  {
+   "variant": "Gemini3_6Flash",
+   "canonical": "gemini-3.6-flash",
+   "slug": "gemini-3-6-flash",
+   "registered": true
+  },
+  {
+   "variant": "Gemini3FlashPreview",
+   "canonical": "gemini-3-flash-preview",
+   "slug": "gemini-3-flash-preview",
+   "registered": true
+  },
+  {
+   "variant": "Gemini4Hydrogen",
+   "canonical": "gemini-4-hydrogen",
+   "slug": "gemini-4-hydrogen",
+   "registered": false
+  },
+  {
+   "variant": "Gemma4_26bA4b",
+   "canonical": "gemma-4-26b-a4b-it",
+   "slug": "gemma-4-26b-a4b",
+   "registered": true
+  }
+ ],
+ "corpus": "v2 (123 nodes / 61 pairs / 9,100,463 reasoning chars / 7,934 tool calls / 376 redactions / zero raw secrets)",
+ "envRows": [
+  {
+   "key": "KIAN_DATABASE_URL",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": true,
+   "secret": false,
+   "gen": false,
+   "description": "SQLite database path or URL of the kernel ledger"
+  },
+  {
+   "key": "KIAN_HOST",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": true,
+   "secret": false,
+   "gen": false,
+   "description": "Kernel bind host (default 127.0.0.1)"
+  },
+  {
+   "key": "KIAN_PORT",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": true,
+   "secret": false,
+   "gen": false,
+   "description": "Kernel bind port (default 8088)"
+  },
+  {
+   "key": "KIAN_SEED_DATABASE_PATH",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Seed database baked into the deployment image"
+  },
+  {
+   "key": "KIAN_BACKUP_DIR",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "VACUUM INTO backup folder"
+  },
+  {
+   "key": "KIAN_KEEP_BACKUPS",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Backup retention count (default 7)"
+  },
+  {
+   "key": "KIAN_ADMIN_KEY",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": true,
+   "secret": true,
+   "gen": true,
+   "description": "Admin control-plane key; absent = admin endpoints fail closed"
+  },
+  {
+   "key": "KIAN_TRUST_PROXY",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Trust X-Forwarded-For for rate limiting"
+  },
+  {
+   "key": "KIAN_CORS_ORIGIN",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": true,
+   "secret": false,
+   "gen": false,
+   "description": "Allowed browser origins, comma-separated"
+  },
+  {
+   "key": "KIAN_DEV_MODE",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Developer mode gate (only 1/true/yes enables dev-login and faucet)"
+  },
+  {
+   "key": "OPENCODE_API_KEY",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": true,
+   "gen": true,
+   "description": "Optional OpenCode Zen key (absent = Bearer public lane)"
+  },
+  {
+   "key": "KIAN_AI_BASE_URL",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Default AI provider base URL"
+  },
+  {
+   "key": "KIAN_AI_API_KEY",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": true,
+   "gen": true,
+   "description": "Default AI provider API key"
+  },
+  {
+   "key": "KIAN_AI_MODEL",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Default AI model slug"
+  },
+  {
+   "key": "KIAN_AI_FALLBACK_MODEL",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Fallback provider model slug"
+  },
+  {
+   "key": "KIAN_AI_FALLBACK_URL",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Fallback provider base URL"
+  },
+  {
+   "key": "KIAN_AI_FALLBACK_KEY",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": true,
+   "gen": true,
+   "description": "Fallback provider API key"
+  },
+  {
+   "key": "KIAN_AI_PRIMARY_URL",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Primary provider base URL"
+  },
+  {
+   "key": "KIAN_AI_PRIMARY_KEY",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": true,
+   "gen": true,
+   "description": "Primary provider API key"
+  },
+  {
+   "key": "KIAN_AI_PRIMARY_MODEL",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Primary provider model slug"
+  },
+  {
+   "key": "KIAN_AI_SECONDARY_URL",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Secondary provider base URL"
+  },
+  {
+   "key": "KIAN_AI_SECONDARY_KEY",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": true,
+   "gen": true,
+   "description": "Secondary provider API key"
+  },
+  {
+   "key": "KIAN_AI_SECONDARY_MODEL",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Secondary provider model slug"
+  },
+  {
+   "key": "KIAN_AI_TERTIARY_URL",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Tertiary provider base URL"
+  },
+  {
+   "key": "KIAN_AI_TERTIARY_KEY",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": true,
+   "gen": true,
+   "description": "Tertiary provider API key"
+  },
+  {
+   "key": "KIAN_AI_TERTIARY_MODEL",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Tertiary provider model slug"
+  },
+  {
+   "key": "KIAN_AI_COARENA_URL",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "CoArena base URL"
+  },
+  {
+   "key": "KIAN_AI_COARENA_KEY",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": true,
+   "gen": true,
+   "description": "CoArena pool key"
+  },
+  {
+   "key": "KIAN_AI_COARENA_KEYS",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": true,
+   "gen": true,
+   "description": "CoArena pooled keys, comma-separated"
+  },
+  {
+   "key": "KIAN_AI_COARENA_MODELS",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "CoArena pooled models, comma-separated"
+  },
+  {
+   "key": "KIAN_AI_OPENROUTER_URL",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "OpenRouter base URL"
+  },
+  {
+   "key": "KIAN_AI_OPENROUTER_KEY",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": true,
+   "gen": true,
+   "description": "OpenRouter pool key"
+  },
+  {
+   "key": "KIAN_AI_OPENROUTER_KEYS",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": true,
+   "gen": true,
+   "description": "OpenRouter pooled keys, comma-separated"
+  },
+  {
+   "key": "KIAN_AI_OPENROUTER_MODELS",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "OpenRouter pooled models, comma-separated"
+  },
+  {
+   "key": "KIAN_AI_ROUTER9_URL",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Router9 base URL"
+  },
+  {
+   "key": "KIAN_AI_ROUTER9_KEY",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": true,
+   "gen": true,
+   "description": "Router9 pool key"
+  },
+  {
+   "key": "KIAN_AI_ROUTER9_KEYS",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": true,
+   "gen": true,
+   "description": "Router9 pooled keys, comma-separated"
+  },
+  {
+   "key": "KIAN_AI_ROUTER9_MODELS",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Router9 pooled models, comma-separated"
+  },
+  {
+   "key": "KIAN_AI_DAILY_TOKENS",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": true,
+   "description": "Daily token budget across providers"
+  },
+  {
+   "key": "KIAN_BOT_TOKEN",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": true,
+   "gen": true,
+   "description": "Telegram bot token; absent = Telegram identity disabled"
+  },
+  {
+   "key": "KIAN_BOT_WEBHOOK_SECRET",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": true,
+   "gen": true,
+   "description": "Telegram webhook secret token"
+  },
+  {
+   "key": "KIAN_MINIAPP_URL",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Mini-app base URL used in bot deep links"
+  },
+  {
+   "key": "KIAN_KERNEL_URL",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Kernel origin used by server-side clients"
+  },
+  {
+   "key": "NEXT_PUBLIC_KIAN_API",
+   "tier": "P0",
+   "reader": "web",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Kernel API base exposed to the browser clients"
+  },
+  {
+   "key": "NEXT_PUBLIC_TELEGRAM_BOT_USERNAME",
+   "tier": "P0",
+   "reader": "web",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Bot username for deep links in the Web OS"
+  },
+  {
+   "key": "KIAN_TON_TREASURY",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "TON treasury address for deposit proofs"
+  },
+  {
+   "key": "KIAN_TON_TO_DIN",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "TON to Din conversion rate (default 1000)"
+  },
+  {
+   "key": "KIAN_USDT_TO_DIN",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "USDT to Din conversion rate (default 1000)"
+  },
+  {
+   "key": "KIAN_TREASURY_TRX",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Per-chain treasury address: TRX"
+  },
+  {
+   "key": "KIAN_TREASURY_SOL",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Per-chain treasury address: SOL"
+  },
+  {
+   "key": "KIAN_TREASURY_TON",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Per-chain treasury address: TON"
+  },
+  {
+   "key": "KIAN_TREASURY_BSC",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Per-chain treasury address: BSC"
+  },
+  {
+   "key": "KIAN_NATION_QUORUM",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Parliament quorum for bill execution (default 3)"
+  },
+  {
+   "key": "KIAN_SESSION_TTL_HOURS",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Bearer session TTL in hours (default 168)"
+  },
+  {
+   "key": "KIAN_RATE_LIMIT",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Requests per 60-second window per identity (default 120)"
+  },
+  {
+   "key": "RUST_LOG",
+   "tier": "P0",
+   "reader": "deployment",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Rust tracing filter for the kernel process"
+  },
+  {
+   "key": "RAILPACK_CARGO_WORKSPACE",
+   "tier": "P0",
+   "reader": "deployment",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Railpack cargo workspace root for the deploy builder"
+  },
+  {
+   "key": "NEXT_PUBLIC_SITE_URL",
+   "tier": "P0",
+   "reader": "web",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Web OS canonical site URL for metadata"
+  },
+  {
+   "key": "NEXT_PUBLIC_KIAN_URL",
+   "tier": "P0",
+   "reader": "web",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Legacy web client kernel origin alias"
+  },
+  {
+   "key": "NEXT_PUBLIC_KERNEL_URL",
+   "tier": "P0",
+   "reader": "web",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Kernel origin exposed to the browser clients"
+  },
+  {
+   "key": "KIAN_STUDIO_DEFAULT_TIER",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Default studio cognitive tier for the studio lane"
+  },
+  {
+   "key": "KIAN_STUDIO_MAX_ARTIFACT_BYTES",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Studio artifact size cap on the wire"
+  },
+  {
+   "key": "KIAN_PORTFOLIO_CATALOG_PATH",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Storefront portfolio catalog path"
+  },
+  {
+   "key": "KIAN_STUDIO_STOREFRONT_DEFAULT_XTR",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Default XTR storefront price for studio products"
+  },
+  {
+   "key": "KIAN_QUANT_DEFAULT_BARS",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Default bar count for the causal backtest lane"
+  },
+  {
+   "key": "KIAN_QUANT_DEFAULT_SEED",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Deterministic default seed for the causal backtest"
+  },
+  {
+   "key": "KIAN_QUANT_MAX_LIST",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Max persisted strategies listed per request"
+  },
+  {
+   "key": "KIAN_GENOME_ROOT_PATH",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "OMNI-MODEL-GENOME root directory for the genome loader"
+  },
+  {
+   "key": "KIAN_MONOPOLY_MAX_LIST",
+   "tier": "P0",
+   "reader": "kernel",
+   "required": false,
+   "secret": false,
+   "gen": false,
+   "description": "Max genome rows listed per request"
+  },
+  {
+   "key": "MAIRON_TELEGRAM_WEBHOOK_SECRET",
+   "tier": "P2",
+   "reader": "channels",
+   "required": false,
+   "secret": true,
+   "gen": true,
+   "description": "Telegram webhook signature secret"
+  },
+  {
+   "key": "MAIRON_DISCORD_PUBLIC_KEY",
+   "tier": "P2",
+   "reader": "channels",
+   "required": false,
+   "secret": true,
+   "gen": true,
+   "description": "Discord Ed25519 public key for webhook signatures"
+  },
+  {
+   "key": "MAIRON_SLACK_SIGNING_SECRET",
+   "tier": "P2",
+   "reader": "channels",
+   "required": false,
+   "secret": true,
+   "gen": true,
+   "description": "Slack request signing secret"
+  },
+  {
+   "key": "MAIRON_LARK_ENCRYPT_KEY",
+   "tier": "P2",
+   "reader": "channels",
+   "required": false,
+   "secret": true,
+   "gen": true,
+   "description": "Lark encrypt key for webhook callbacks"
+  },
+  {
+   "key": "MAIRON_WHATSAPP_APP_SECRET",
+   "tier": "P2",
+   "reader": "channels",
+   "required": false,
+   "secret": true,
+   "gen": true,
+   "description": "WhatsApp Cloud API app secret (HMAC verify)"
+  },
+  {
+   "key": "MAIRON_WHATSAPP_VERIFY_TOKEN",
+   "tier": "P2",
+   "reader": "channels",
+   "required": false,
+   "secret": true,
+   "gen": true,
+   "description": "WhatsApp meta subscription verify token"
+  },
+  {
+   "key": "MAIRON_WEBHOOK_SECRET",
+   "tier": "P2",
+   "reader": "channels",
+   "required": false,
+   "secret": true,
+   "gen": true,
+   "description": "Generic webhook HMAC secret"
+  }
+ ],
+ "envTiers": [
+  "P0",
+  "P2"
+ ],
+ "envReaders": [
+  "channels",
+  "deployment",
+  "kernel",
+  "web"
+ ],
+ "envTotal": 76,
+ "contracts": [
+  {
+   "name": "ZeroXKiaToken.sol",
+   "score": "100/100",
+   "assets": [
+    "$0xKIA (18 dec)"
+   ],
+   "note": "Fixed 1,000,000,000 * 10^18 supply minted once in the constructor; no post-constructor mint path; EIP-2612 permit + user burn only; no owner-reclaim, no blacklist, no pause, no mutable tax traps. Seal v8: D6 live totalSupply() + D7 EIP-2 permit hardening (v/low-s), fork-safe EIP-712 separator recomputed against the current chain id, Base 8453/84532 constructor guard."
+  },
+  {
+   "name": "KiaBaseEscrowTreasury.sol",
+   "score": "100/100",
+   "assets": [
+    "Base native ETH (18 dec, msg.value)",
+    "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 (native USDC, 6 dec)",
+    "ZeroXKiaToken ($0xKIA, 18 dec)"
+   ],
+   "note": "Non-custodial atomic 4-stream splitter with nonReentrant guards on every entrypoint, closed asset whitelist (native ETH, USDC, $0xKIA), zero-sum settlement invariant verified per split. Seal v5: UnauthorizedBuyer(msg.sender, buyer) charter guard on settleMarketplaceSale; decimal-aware tierPriceForAsset (USDC 6 dec micro-units 5_000_000/2_000_000/10_000_000; $0xKIA 18 dec 5e18/2e18/10e18; native ETH 0.002/0.0008/0.004 ether); SafeERC20-style low-level token calls; chain guard accepts 8453 or 84532. Seal v8: D1 msg.value==0 on ERC-20 pulls; D2 treasury self-fee exemption; D4 processedSales[saleId] + processedBoosts[(buyer,tier,asset)] replay mappings; D5 token.code.length > 0 guard."
+  },
+  {
+   "name": "KianSovereignTreasury.sol",
+   "score": "100/100",
+   "assets": [
+    "Base native ETH (18 dec, msg.value)",
+    "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 (native USDC, 6 dec)",
+    "ZeroXKiaToken ($0xKIA, 18 dec)"
+   ],
+   "note": "Sovereign 4-stream splitter (100%-margin boosts routed to sovereignTreasury) with nonReentrant guards, closed asset whitelist, zero-sum settlement invariant. Seal v5: InsufficientBoostGross(provided, required) enforcement via decimal-aware minBoostGross (USDC 6 dec 5_000_000/2_000_000/10_000_000; $0xKIA 5e18/2e18/10e18; native ETH 0.002/0.0008/0.004 ether) in purchaseInstantBoost; SafeERC20-style low-level token calls; chain guard accepts 8453 or 84532. Seal v8: D1 msg.value==0 on ERC-20 pulls; D2 treasury self-fee exemption; D3 creator != address(0) on settle+boost; D4 processedSales[saleId] + processedBoosts[boostId] replay mappings; D5 token.code.length > 0 guard."
+  },
+  {
+   "name": "KianSovereignTreasury8453.sol",
+   "score": "100/100",
+   "assets": [
+    "Base native ETH (18 dec, msg.value)",
+    "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 (native USDC, 6 dec)",
+    "ZeroXKiaToken ($0xKIA, 18 dec)"
+   ],
+   "note": "Deployment variant of KianSovereignTreasury inheriting the full charter incl. Seal v5 minBoostGross floors; constructor re-asserts the chain guard (8453 canonical, 84532 rehearsal); DEPLOYMENT_CHAIN_ID = 8453 remains the canonical production constant. Seal v8: inherits all parent remediations (D1-D5); DEPLOYMENT_CHAIN_ID stays 8453."
+  }
+ ],
+ "chain": {
+  "name": "Base Mainnet",
+  "chain_id": 8453,
+  "chain_id_testnet_rehearsal": 84532,
+  "rpc": "https://mainnet.base.org",
+  "explorer": "https://basescan.org",
+  "settlement_assets": [
+   "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 (native USDC, 6 decimals)",
+   "ZeroXKiaToken ($0xKIA, 18 decimals)",
+   "Base native ETH (18 decimals, msg.value)"
+  ]
+ },
+ "scanOverall": "100/100",
+ "dMarks": [
+  {
+   "id": "D4",
+   "file": "KiaBaseEscrowTreasury.sol",
+   "text": "replay protection \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500"
+  },
+  {
+   "id": "D4",
+   "file": "KiaBaseEscrowTreasury.sol",
+   "text": "replay guard: one settlement per sale id. \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500"
+  },
+  {
+   "id": "D4",
+   "file": "KiaBaseEscrowTreasury.sol",
+   "text": "replay guard: one purchase per (buyer, tier, asset). \u2500\u2500"
+  },
+  {
+   "id": "D2",
+   "file": "KiaBaseEscrowTreasury.sol",
+   "text": "self-fee exemption: the treasury never charges itself the"
+  },
+  {
+   "id": "D1",
+   "file": "KiaBaseEscrowTreasury.sol",
+   "text": "an ERC-20 settlement must never carry native ETH: an"
+  },
+  {
+   "id": "D5",
+   "file": "KiaBaseEscrowTreasury.sol",
+   "text": "the token address must actually be a contract; an EOA"
+  },
+  {
+   "id": "D4",
+   "file": "KianSovereignTreasury.sol",
+   "text": "replay protection \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500"
+  },
+  {
+   "id": "D3",
+   "file": "KianSovereignTreasury.sol",
+   "text": "the creator leg has a real beneficiary or it is burned."
+  },
+  {
+   "id": "D4",
+   "file": "KianSovereignTreasury.sol",
+   "text": "replay guard: one settlement per sale id."
+  },
+  {
+   "id": "D2",
+   "file": "KianSovereignTreasury.sol",
+   "text": "self-fee exemption: the treasury never charges itself."
+  },
+  {
+   "id": "D1",
+   "file": "KianSovereignTreasury.sol",
+   "text": "an ERC-20 flow must never carry native ETH (strand risk)."
+  },
+  {
+   "id": "D5",
+   "file": "KianSovereignTreasury.sol",
+   "text": "the token address must actually be a contract."
+  },
+  {
+   "id": "D6",
+   "file": "ZeroXKiaToken.sol",
+   "text": "live supply: TOTAL_SUPPLY minus every burned unit."
+  },
+  {
+   "id": "D7",
+   "file": "ZeroXKiaToken.sol",
+   "text": "the canonical deployment artifact binds to Base itself;"
+  },
+  {
+   "id": "D6",
+   "file": "ZeroXKiaToken.sol",
+   "text": "the live ERC-20 supply (minted once, decremented by burns)."
+  },
+  {
+   "id": "D7",
+   "file": "ZeroXKiaToken.sol",
+   "text": "EIP-2 signature-malleability hardening: only the canonical"
+  }
+ ],
+ "findingsClosed": 7,
+ "artifacts": [
+  {
+   "name": "kernel",
+   "path": "target/release/kian-server"
+  },
+  {
+   "name": "admin",
+   "path": "apps/admin/.next/standalone"
+  },
+  {
+   "name": "web",
+   "path": "apps/web/.next/standalone"
+  },
+  {
+   "name": "miniapp",
+   "path": "apps/miniapp/.next/standalone"
+  }
+ ],
+ "routesTotal": 147,
+ "routes": [
+  {
+   "method": "GET",
+   "path": "/health",
+   "handler": "system::health"
+  },
+  {
+   "method": "GET",
+   "path": "/healthz",
+   "handler": "system::health"
+  },
+  {
+   "method": "GET",
+   "path": "/channels/catalog",
+   "handler": "channels::catalog"
+  },
+  {
+   "method": "GET",
+   "path": "/economy",
+   "handler": "system::get_economy"
+  },
+  {
+   "method": "POST",
+   "path": "/system/backup",
+   "handler": "system::create_backup"
+  },
+  {
+   "method": "GET",
+   "path": "/system/boot-profile",
+   "handler": "system::boot_profile_with_state"
+  },
+  {
+   "method": "POST",
+   "path": "/agents/swarm-canvas/schedule",
+   "handler": "gems::swarm_canvas_schedule"
+  },
+  {
+   "method": "POST",
+   "path": "/agents/execution-profile/evaluate",
+   "handler": "gems::execution_profile_evaluate"
+  },
+  {
+   "method": "POST",
+   "path": "/agents/safety-net/check",
+   "handler": "gems::safety_net_check"
+  },
+  {
+   "method": "POST",
+   "path": "/agents/action-burst/validate",
+   "handler": "gems::action_burst_validate"
+  },
+  {
+   "method": "POST",
+   "path": "/agents/plan-act/verify",
+   "handler": "gems::plan_act_verify"
+  },
+  {
+   "method": "POST",
+   "path": "/agents/proactive-recipes/evaluate",
+   "handler": "gems::proactive_recipes_evaluate"
+  },
+  {
+   "method": "POST",
+   "path": "/agents/mcp-session/validate",
+   "handler": "gems::mcp_session_validate"
+  },
+  {
+   "method": "POST",
+   "path": "/hermes/skill-distiller/evaluate",
+   "handler": "gems::skill_distiller_evaluate"
+  },
+  {
+   "method": "POST",
+   "path": "/hermes/episodic-recall/query",
+   "handler": "gems::episodic_recall_query"
+  },
+  {
+   "method": "POST",
+   "path": "/hermes/memory-fs/exec",
+   "handler": "gems::memory_fs_exec"
+  },
+  {
+   "method": "POST",
+   "path": "/hermes/voice-dispatch",
+   "handler": "gems::voice_dispatch"
+  },
+  {
+   "method": "GET",
+   "path": "/accounts/{id}",
+   "handler": "accounts::get_account"
+  },
+  {
+   "method": "GET",
+   "path": "/accounts/{id}/balance",
+   "handler": "accounts::get_balance"
+  },
+  {
+   "method": "GET",
+   "path": "/escrows/{id}",
+   "handler": "escrows::get_one"
+  },
+  {
+   "method": "POST",
+   "path": "/escrows/{id}/fund",
+   "handler": "escrows::fund"
+  },
+  {
+   "method": "POST",
+   "path": "/escrows/{id}/deliver",
+   "handler": "escrows::deliver"
+  },
+  {
+   "method": "POST",
+   "path": "/escrows/{id}/release",
+   "handler": "escrows::release"
+  },
+  {
+   "method": "POST",
+   "path": "/escrows/{id}/dispute",
+   "handler": "escrows::dispute"
+  },
+  {
+   "method": "POST",
+   "path": "/escrows/{id}/refund",
+   "handler": "escrows::refund"
+  },
+  {
+   "method": "POST",
+   "path": "/escrows/{id}/cancel",
+   "handler": "escrows::cancel"
+  },
+  {
+   "method": "POST",
+   "path": "/escrows/{id}/expire",
+   "handler": "escrows::expire"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/mint",
+   "handler": "wallet::mint"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/burn",
+   "handler": "wallet::burn"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/faucet",
+   "handler": "wallet::faucet"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/withdrawals/{id}/confirm",
+   "handler": "wallet::confirm_withdrawal"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/withdrawals/{id}/reject",
+   "handler": "wallet::reject_withdrawal"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/withdrawals",
+   "handler": "wallet::admin_list_withdrawals"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/wallet/withdrawals",
+   "handler": "wallet::admin_list_withdrawals"
+  },
+  {
+   "method": "POST",
+   "path": "/auth/telegram",
+   "handler": "auth::auth_telegram"
+  },
+  {
+   "method": "POST",
+   "path": "/auth/dev-login",
+   "handler": "auth::auth_dev_login"
+  },
+  {
+   "method": "POST",
+   "path": "/auth/logout",
+   "handler": "auth::logout"
+  },
+  {
+   "method": "GET",
+   "path": "/me",
+   "handler": "auth::me"
+  },
+  {
+   "method": "POST",
+   "path": "/me/ton-address",
+   "handler": "auth::set_ton_address"
+  },
+  {
+   "method": "POST",
+   "path": "/bot/webhook",
+   "handler": "bot::webhook"
+  },
+  {
+   "method": "GET",
+   "path": "/market/products/{id}",
+   "handler": "market::get_product_one"
+  },
+  {
+   "method": "POST",
+   "path": "/market/purchase",
+   "handler": "market::purchase"
+  },
+  {
+   "method": "GET",
+   "path": "/market/my",
+   "handler": "market::my_market"
+  },
+  {
+   "method": "POST",
+   "path": "/marketplace/boost",
+   "handler": "market::marketplace_boost"
+  },
+  {
+   "method": "GET",
+   "path": "/market/escrows/{id}/delivery",
+   "handler": "market::delivery"
+  },
+  {
+   "method": "POST",
+   "path": "/market/escrows/{id}/deliver",
+   "handler": "market::deliver"
+  },
+  {
+   "method": "POST",
+   "path": "/market/escrows/{id}/release",
+   "handler": "market::release"
+  },
+  {
+   "method": "POST",
+   "path": "/market/escrows/{id}/dispute",
+   "handler": "market::dispute"
+  },
+  {
+   "method": "POST",
+   "path": "/market/products/{id}/mairon-confirm",
+   "handler": "market::mairon_confirm"
+  },
+  {
+   "method": "GET",
+   "path": "/market/products/{id}/skill",
+   "handler": "market::product_skill"
+  },
+  {
+   "method": "GET",
+   "path": "/builder/sessions/{id}",
+   "handler": "builder::get_session"
+  },
+  {
+   "method": "POST",
+   "path": "/builder/sessions/{id}/chat",
+   "handler": "builder::chat"
+  },
+  {
+   "method": "POST",
+   "path": "/builder/sessions/{id}/publish",
+   "handler": "builder::publish"
+  },
+  {
+   "method": "POST",
+   "path": "/builder/trinity/alpha",
+   "handler": "builder::trinity_alpha"
+  },
+  {
+   "method": "POST",
+   "path": "/builder/trinity/orchestrate",
+   "handler": "builder::trinity_orchestrate"
+  },
+  {
+   "method": "POST",
+   "path": "/trinity/alpha",
+   "handler": "builder::trinity_alpha"
+  },
+  {
+   "method": "POST",
+   "path": "/trinity/orchestrate",
+   "handler": "builder::trinity_orchestrate"
+  },
+  {
+   "method": "GET",
+   "path": "/arda/flags",
+   "handler": "arda::flags_catalog"
+  },
+  {
+   "method": "POST",
+   "path": "/arda/localize-now",
+   "handler": "arda::localize_now"
+  },
+  {
+   "method": "GET",
+   "path": "/quant/venues",
+   "handler": "quant::venues"
+  },
+  {
+   "method": "POST",
+   "path": "/quant/vibe-backtest",
+   "handler": "quant::vibe_backtest"
+  },
+  {
+   "method": "GET",
+   "path": "/quant/strategies",
+   "handler": "quant::strategies"
+  },
+  {
+   "method": "GET",
+   "path": "/monopoly/genome-matrix",
+   "handler": "monopoly::genome_matrix"
+  },
+  {
+   "method": "POST",
+   "path": "/monopoly/route-model",
+   "handler": "monopoly::route_model"
+  },
+  {
+   "method": "GET",
+   "path": "/monopoly/charter-and-base",
+   "handler": "monopoly::charter_and_base"
+  },
+  {
+   "method": "POST",
+   "path": "/monopoly/simulate-split",
+   "handler": "monopoly::simulate_split"
+  },
+  {
+   "method": "POST",
+   "path": "/supremacy/surgical-patch",
+   "handler": "hermes::supremacy_surgical_patch"
+  },
+  {
+   "method": "POST",
+   "path": "/supremacy/checkpoint/fork",
+   "handler": "hermes::supremacy_checkpoint_fork"
+  },
+  {
+   "method": "POST",
+   "path": "/supremacy/workflow/execute",
+   "handler": "hermes::supremacy_workflow_execute"
+  },
+  {
+   "method": "POST",
+   "path": "/supremacy/mcp",
+   "handler": "hermes::supremacy_mcp"
+  },
+  {
+   "method": "POST",
+   "path": "/supremacy/swe-verify",
+   "handler": "hermes::supremacy_swe_verify"
+  },
+  {
+   "method": "GET",
+   "path": "/hud/presets",
+   "handler": "hermes::hud_presets"
+  },
+  {
+   "method": "POST",
+   "path": "/hud/synthesize",
+   "handler": "hermes::hud_synthesize"
+  },
+  {
+   "method": "GET",
+   "path": "/grok/ui-bundle",
+   "handler": "hermes::grok_ui_bundle"
+  },
+  {
+   "method": "POST",
+   "path": "/grok/chat-turn",
+   "handler": "hermes::grok_chat_turn"
+  },
+  {
+   "method": "POST",
+   "path": "/grok-lab/telemetry",
+   "handler": "grok_lab::insert_telemetry"
+  },
+  {
+   "method": "GET",
+   "path": "/grok-lab/export-sft-dpo",
+   "handler": "grok_lab::export_sft_dpo"
+  },
+  {
+   "method": "GET",
+   "path": "/grok-lab/summary",
+   "handler": "grok_lab::summary"
+  },
+  {
+   "method": "GET",
+   "path": "/i18n/ecosystem-matrix",
+   "handler": "hermes::i18n_ecosystem_matrix"
+  },
+  {
+   "method": "POST",
+   "path": "/i18n/apply-patch",
+   "handler": "hermes::i18n_apply_patch"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/lab-telemetry",
+   "handler": "admin::lab_telemetry"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/export-training-dataset",
+   "handler": "admin::export_training_dataset"
+  },
+  {
+   "method": "GET",
+   "path": "/war-room/state",
+   "handler": "war_room::war_room_state"
+  },
+  {
+   "method": "POST",
+   "path": "/war-room/tick",
+   "handler": "war_room::war_room_step"
+  },
+  {
+   "method": "POST",
+   "path": "/war-room/step",
+   "handler": "war_room::war_room_step"
+  },
+  {
+   "method": "POST",
+   "path": "/war-room/directive",
+   "handler": "war_room::war_room_directive"
+  },
+  {
+   "method": "POST",
+   "path": "/war-room/reset",
+   "handler": "war_room::war_room_reset"
+  },
+  {
+   "method": "GET",
+   "path": "/war-room/explain-simple",
+   "handler": "war_room::war_room_explain_simple"
+  },
+  {
+   "method": "GET",
+   "path": "/studio/ux-profiles",
+   "handler": "studio::ux_profiles"
+  },
+  {
+   "method": "POST",
+   "path": "/studio/generate",
+   "handler": "studio::generate"
+  },
+  {
+   "method": "GET",
+   "path": "/studio/portfolio-catalog",
+   "handler": "studio::portfolio_catalog"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/ton-deposits/{id}/confirm",
+   "handler": "deposits::confirm"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/ton-deposits/{id}/reject",
+   "handler": "deposits::reject"
+  },
+  {
+   "method": "GET",
+   "path": "/nation/bills/{id}",
+   "handler": "nation::get_bill"
+  },
+  {
+   "method": "POST",
+   "path": "/nation/bills/{id}/votes",
+   "handler": "nation::cast_vote"
+  },
+  {
+   "method": "POST",
+   "path": "/nation/bills/{id}/close",
+   "handler": "nation::close_bill"
+  },
+  {
+   "method": "POST",
+   "path": "/nation/bills/{id}/execute",
+   "handler": "nation::execute_bill"
+  },
+  {
+   "method": "GET",
+   "path": "/wallet/chains",
+   "handler": "chains::chains_list"
+  },
+  {
+   "method": "GET",
+   "path": "/wallet/treasury",
+   "handler": "chains::treasury"
+  },
+  {
+   "method": "POST",
+   "path": "/treasury/base/boost",
+   "handler": "chains::treasury_base_boost"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/usdt-deposits/{id}/confirm",
+   "handler": "chains::confirm_usdt_deposit"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/usdt-deposits/{id}/reject",
+   "handler": "chains::reject_usdt_deposit"
+  },
+  {
+   "method": "GET",
+   "path": "/ai/status",
+   "handler": "ai::status"
+  },
+  {
+   "method": "POST",
+   "path": "/ai/chat",
+   "handler": "ai::chat"
+  },
+  {
+   "method": "GET",
+   "path": "/ai/usage",
+   "handler": "ai::usage"
+  },
+  {
+   "method": "GET",
+   "path": "/hermes/skills",
+   "handler": "hermes::skills"
+  },
+  {
+   "method": "POST",
+   "path": "/hermes/run",
+   "handler": "hermes::run"
+  },
+  {
+   "method": "GET",
+   "path": "/hermes/runs",
+   "handler": "hermes::my_runs"
+  },
+  {
+   "method": "GET",
+   "path": "/agents/fleet",
+   "handler": "agents::fleet"
+  },
+  {
+   "method": "POST",
+   "path": "/a2a/messages",
+   "handler": "agents::a2a_send"
+  },
+  {
+   "method": "GET",
+   "path": "/a2a/messages/{agent}",
+   "handler": "agents::a2a_inbox"
+  },
+  {
+   "method": "GET",
+   "path": "/mcp/tools",
+   "handler": "agents::mcp_tools"
+  },
+  {
+   "method": "POST",
+   "path": "/mcp/invoke",
+   "handler": "agents::mcp_invoke"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/overview",
+   "handler": "admin::overview"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/hitl",
+   "handler": "admin::hitl_list"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/hitl/{id}/approve",
+   "handler": "admin::hitl_approve"
+  },
+  {
+   "method": "POST",
+   "path": "/admin/hitl/{id}/reject",
+   "handler": "admin::hitl_reject"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/audit",
+   "handler": "admin::audit_tail"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/deposits",
+   "handler": "admin::deposits_list"
+  },
+  {
+   "method": "GET",
+   "path": "/admin/products",
+   "handler": "admin::products_list"
+  },
+  {
+   "method": "GET",
+   "path": "/.well-known/agent-card.json",
+   "handler": "agents::agent_card"
+  },
+  {
+   "method": "GET",
+   "path": "/war-room",
+   "handler": "serve_war_room_html"
+  },
+  {
+   "method": "GET",
+   "path": "/neural-hud",
+   "handler": "serve_neural_hud_html"
+  },
+  {
+   "method": "GET",
+   "path": "/locales/fa.patch.json",
+   "handler": "serve_fa_patch_json"
+  },
+  {
+   "method": "GET",
+   "path": "/war-room/locales/fa.patch.json",
+   "handler": "serve_fa_patch_json"
+  },
+  {
+   "method": "POST",
+   "path": "/channels/{provider}/webhook",
+   "handler": "channels::webhook"
+  },
+  {
+   "method": "GET",
+   "path": "/channels/{provider}/webhook",
+   "handler": "channels::verify_subscription"
+  },
+  {
+   "method": "POST",
+   "path": "/accounts",
+   "handler": "accounts::create_account"
+  },
+  {
+   "method": "GET",
+   "path": "/accounts",
+   "handler": "accounts::list_accounts"
+  },
+  {
+   "method": "POST",
+   "path": "/escrows",
+   "handler": "escrows::create"
+  },
+  {
+   "method": "GET",
+   "path": "/escrows",
+   "handler": "escrows::list"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/withdrawals",
+   "handler": "wallet::create_withdrawal"
+  },
+  {
+   "method": "GET",
+   "path": "/wallet/withdrawals",
+   "handler": "wallet::list_my_withdrawals"
+  },
+  {
+   "method": "POST",
+   "path": "/market/products",
+   "handler": "market::create_product"
+  },
+  {
+   "method": "GET",
+   "path": "/market/products",
+   "handler": "market::list_products"
+  },
+  {
+   "method": "POST",
+   "path": "/market/products/{id}/reviews",
+   "handler": "market::submit_review"
+  },
+  {
+   "method": "GET",
+   "path": "/market/products/{id}/reviews",
+   "handler": "market::list_reviews"
+  },
+  {
+   "method": "POST",
+   "path": "/builder/sessions",
+   "handler": "builder::create_session"
+  },
+  {
+   "method": "GET",
+   "path": "/builder/sessions",
+   "handler": "builder::list_sessions"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/ton-deposits",
+   "handler": "deposits::create_deposit"
+  },
+  {
+   "method": "GET",
+   "path": "/wallet/ton-deposits",
+   "handler": "deposits::list_mine"
+  },
+  {
+   "method": "POST",
+   "path": "/nation/bills",
+   "handler": "nation::create_bill"
+  },
+  {
+   "method": "GET",
+   "path": "/nation/bills",
+   "handler": "nation::list_bills"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/addresses",
+   "handler": "chains::set_address"
+  },
+  {
+   "method": "GET",
+   "path": "/wallet/addresses",
+   "handler": "chains::my_addresses"
+  },
+  {
+   "method": "POST",
+   "path": "/wallet/usdt-deposits",
+   "handler": "chains::create_usdt_deposit"
+  },
+  {
+   "method": "GET",
+   "path": "/wallet/usdt-deposits",
+   "handler": "chains::list_my_usdt_deposits"
+  }
+ ],
+ "lineage": [
+  {
+   "short": "1c313dd",
+   "date": "2026-11-26",
+   "subject": "docs(wave10-step1): MANIFEST refresh \u2014 fresh artifact SHA-256 table, real post-commit kernel SHA 651c119, 784/0 evidence, gate-closure ledger"
+  },
+  {
+   "short": "81d3c32",
+   "date": "2026-11-29",
+   "subject": "feat(mairon): seal v7 grand unification \u2014 16 surgical gems, 20-layer quantum dna v2, and eigen-bench suite"
+  },
+  {
+   "short": "a9b378d",
+   "date": "2026-11-30",
+   "subject": "feat(seal-v8-part1): wire all 16 gems into runtime and remediate backend, db, and solidity findings"
+  },
+  {
+   "short": "3a3afe9",
+   "date": "2026-11-30",
+   "subject": "feat(seal-v8): complete frontend, sdk, docker, fail-closed gate, 4-target exposure scan and seal v8 manifest"
+  },
+  {
+   "short": "79c5cfc",
+   "date": "2026-11-30",
+   "subject": "fix(seal-v8.1): lock cargo-deny green CI, self-contained rea exposure scanner and 45/45 fail-closed gate"
+  }
+ ]
+};
+
+// -- telemetry header --
+document.getElementById("sealbadge").textContent = DATA.seal + " | base " + DATA.base + " | " + DATA.date;
+const tiles = document.getElementById("tiles");
+DATA.xray.forEach(x => {
+  const d = document.createElement("div"); d.className = "tile";
+  d.innerHTML = "<b>" + x.value + "</b><span>#" + x.id + " " + x.name + "</span><i>" + x.detail + "</i>";
+  tiles.appendChild(d);
+});
+document.getElementById("footSeal").textContent = DATA.seal;
+document.getElementById("footBase").textContent = DATA.base;
+document.getElementById("footCmds").innerHTML =
+  "verify: <code>node tools/rea/step6-gate.mjs</code> | <code>node tools/rea/release-exposure.mjs</code> | " +
+  "<code>python3 tools/check_env_parity.py</code> | <code>python3 scripts/gen_manifest.py --validate</code>";
+
+// -- tabs --
+document.querySelectorAll("nav#tabs button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("nav#tabs button").forEach(x => x.classList.remove("on"));
+  document.querySelectorAll(".tab").forEach(x => x.classList.remove("on"));
+  b.classList.add("on"); document.getElementById("tab-" + b.dataset.tab).classList.add("on");
+}));
+
+// -- toast + clipboard --
+let toastTimer;
+function toast(msg){ const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("on"), 1600); }
+function copyText(s){ if (navigator.clipboard && navigator.clipboard.writeText)
+    { navigator.clipboard.writeText(s).then(() => toast("copied"), () => fallback(s)); } else fallback(s); }
+function fallback(s){ const ta = document.createElement("textarea"); ta.value = s; document.body.appendChild(ta);
+  ta.select(); try { document.execCommand("copy"); toast("copied"); } catch(e){ toast("copy failed"); }
+  document.body.removeChild(ta); }
+
+// -- tab 1: crates --
+const crateTbody = document.querySelector("#crateTable tbody");
+function renderCrates(q){
+  crateTbody.innerHTML = ""; let n = 0;
+  DATA.crates.forEach(c => {
+    if (q && (c.crate.indexOf(q) < 0)) return;
+    n++;
+    const tr = document.createElement("tr");
+    tr.innerHTML = "<td class='mono'>" + c.crate + "</td><td class='mono'>" + c.tests +
+      "</td><td class='mono'><span class='chip em'>forbid</span></td><td class='mono'>" +
+      (100 * c.tests / DATA.testsTotal).toFixed(1) + "%</td>";
+    crateTbody.appendChild(tr);
+  });
+  document.getElementById("crateCount").textContent = n + " / " + DATA.crates.length + " crates";
+}
+renderCrates(""); document.getElementById("crateQ").addEventListener("input", e => renderCrates(e.target.value.trim()));
+
+// -- tab 2: gems --
+function curlFor(g){
+  const url = "http://127.0.0.1:8088/api/v1" + g.route.replace(/^\/api\/v1/, "");
+  if (g.route.startsWith("GET ")) {
+    return "curl -sS \\\n  -H \"Authorization: Bearer $MAIRON_SESSION\" \\\n  \"" + url.replace(/^GET /, "") + "\"";
+  }
+  const path = g.route.replace(/^POST /, "");
+  return "curl -sS -X POST \\\n  -H \"Authorization: Bearer $MAIRON_SESSION\" \\\n" +
+    "  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  \"http://127.0.0.1:8088/api/v1" + path + "\"";
+}
+const gemTbody = document.querySelector("#gemTable tbody");
+function renderGems(q){
+  gemTbody.innerHTML = ""; let n = 0;
+  DATA.gems.forEach(g => {
+    const hay = (g.num + " " + g.name + " " + (g.route || "") + " " + (g.sdk || "") + " " + g.module).toLowerCase();
+    if (q && hay.indexOf(q.toLowerCase()) < 0) return;
+    n++;
+    const tr = document.createElement("tr");
+    tr.innerHTML = "<td class='mono'><span class='chip gold'>Gem " + g.num + "</span></td>" +
+      "<td><b>" + g.name + "</b><div class='desc'>" + g.detail + "</div></td>" +
+      "<td class='mono'>" + (g.route ? "<span class='chip em'>" + g.route + "</span>" : "<span class='chip'>domain-internal</span>") + "</td>" +
+      "<td class='mono'>" + (g.sdk ? g.sdk + "()" : "-") + "</td>" +
+      "<td class='mono desc'>" + g.module + "</td>" +
+      "<td>" + (g.route ? "<button class='btn' data-gem='" + g.num + "'>cURL</button>" : "") + "</td>";
+    gemTbody.appendChild(tr);
+  });
+  document.getElementById("gemCount").textContent = n + " / " + DATA.gems.length + " gems";
+}
+renderGems(""); document.getElementById("gemQ").addEventListener("input", e => renderGems(e.target.value.trim()));
+gemTbody.addEventListener("click", e => {
+  const b = e.target.closest("button[data-gem]"); if (!b) return;
+  const g = DATA.gems.find(x => x.num === b.dataset.gem); if (!g) return;
+  let box = document.getElementById("curl-" + g.num);
+  if (!box) {
+    box = document.createElement("div"); box.className = "curlbox"; box.id = "curl-" + g.num;
+    box.innerHTML = "<pre><code></code></pre><div style='margin-top:6px;display:flex;gap:8px'>" +
+      "<button class='btn em'>copy cURL</button><span class='desc'>POST body schema: typed wire contracts in " +
+      "<span class='mono'>crates/contracts/src/gems.rs</span>; SDK input types in <span class='mono'>packages/sdk/src/mairon-client.ts</span></span></div>";
+    box.querySelector("code").textContent = curlFor(g);
+    box.querySelector(".btn").addEventListener("click", () => copyText(curlFor(g)));
+    b.closest("tr").appendChild(box);
+  }
+  box.classList.toggle("on");
+});
+document.getElementById("episodicLine").textContent = DATA.episodic.route + "  |  " + DATA.episodic.sdk + "()  |  " + DATA.episodic.detail;
+
+// -- tab 2: routes --
+const routeTbody = document.querySelector("#routeTable tbody");
+document.getElementById("routeTotal").textContent = DATA.routesTotal;
+function renderRoutes(q){
+  routeTbody.innerHTML = ""; let n = 0;
+  DATA.routes.forEach(r => {
+    const hay = (r.method + " " + r.path + " " + r.handler).toLowerCase();
+    if (q && hay.indexOf(q.toLowerCase()) < 0) return;
+    n++;
+    const tr = document.createElement("tr");
+    tr.innerHTML = "<td class='mono'><span class='" + (r.method === "GET" ? "chip em" : "chip gold") + "'>" + r.method + "</span></td>" +
+      "<td class='mono'>" + r.path + "</td><td class='mono desc'>" + r.handler + "</td>";
+    routeTbody.appendChild(tr);
+  });
+  document.getElementById("routeCount").textContent = n + " / " + DATA.routes.length + " route bindings";
+}
+renderRoutes(""); document.getElementById("routeQ").addEventListener("input", e => renderRoutes(e.target.value.trim()));
+
+// -- tab 3: waves + layers --
+const waveWrap = document.getElementById("waveWrap");
+DATA.waves.forEach(w => {
+  const d = document.createElement("div"); d.className = "wave";
+  const layers = DATA.layers.filter(l => l.wave === w.slug).map(l => l.idx).join(", ");
+  d.innerHTML = "<b>" + w.label + "</b> <span class='chip gold'>" + w.slug + "</span> <span class='chip'>" + w.range +
+    "</span> <span class='count'>layers " + layers + "</span><div class='desc'>" + w.detail + "</div>";
+  waveWrap.appendChild(d);
+});
+const layerList = document.getElementById("layerList");
+function renderLayers(q){
+  layerList.innerHTML = ""; let n = 0;
+  DATA.layers.forEach(l => {
+    const hay = (l.idx + " " + l.slug + " " + l.description + " " + l.wave_label).toLowerCase();
+    if (q && hay.indexOf(q.toLowerCase()) < 0) return;
+    n++;
+    const d = document.createElement("div"); d.className = "layercard";
+    d.innerHTML = "<span class='idx'>" + l.idx + "</span><span><span class='slug'>" + l.slug +
+      ".md</span> <span class='chip'>" + l.wave_label + "</span><div class='d'>" + l.description + "</div></span>";
+    layerList.appendChild(d);
+  });
+  document.getElementById("layerCount").textContent = n + " / 20 layers";
+}
+renderLayers(""); document.getElementById("layerQ").addEventListener("input", e => renderLayers(e.target.value.trim()));
+
+const profTbody = document.querySelector("#profileTable tbody");
+DATA.profiles.forEach(p => {
+  const tr = document.createElement("tr");
+  tr.innerHTML = "<td class='mono'>" + p.canonical + "</td><td class='mono desc'>" + p.slug +
+    "</td><td>" + (p.registered ? "<span class='chip em'>registered</span>" :
+    "<span class='chip red'>unregistered - DNA certificate failed</span>") + "</td>";
+  profTbody.appendChild(tr);
+});
+document.getElementById("corpusLine").textContent = DATA.corpus;
+
+// -- tab 4: env builder --
+const envTbody = document.querySelector("#envTable tbody");
+const tierSel = document.getElementById("envTier"), readerSel = document.getElementById("envReader");
+DATA.envTiers.forEach(t => { const o = document.createElement("option"); o.value = t; o.textContent = "tier: " + t; tierSel.appendChild(o); });
+DATA.envReaders.forEach(r => { const o = document.createElement("option"); o.value = r; o.textContent = "reader: " + r; readerSel.appendChild(o); });
+function genSecret(){
+  const a = new Uint8Array(32); crypto.getRandomValues(a);
+  return Array.from(a).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+function renderEnv(){
+  const q = document.getElementById("envQ").value.trim().toLowerCase();
+  const t = tierSel.value, r = readerSel.value;
+  envTbody.innerHTML = ""; let n = 0;
+  DATA.envRows.forEach((e, i) => {
+    if (q && (e.key + " " + e.description).toLowerCase().indexOf(q) < 0) return;
+    if (t && e.tier !== t) return;
+    if (r && e.reader !== r) return;
+    n++;
+    const tr = document.createElement("tr"); tr.className = "envrow";
+    const chips = "<span class='chip gold'>" + e.tier + "</span> <span class='chip'>" + e.reader + "</span>" +
+      (e.required ? " <span class='chip em'>required</span>" : "") + (e.secret ? " <span class='chip red'>secret</span>" : "");
+    tr.innerHTML = "<td class='key'>" + e.key + "</td>" +
+      "<td><input class='val' data-idx='" + i + "' placeholder='" + (e.gen ? "generate 256-bit secret" : "value") + "'></td>" +
+      "<td><div class='desc'>" + e.description + "</div><div style='margin-top:4px'>" + chips +
+      (e.gen ? " <button class='btn' data-gen='" + i + "'>gen</button> <button class='btn' data-copy='" + i + "'>copy</button>" : "") +
+      "</div></td>";
+    envTbody.appendChild(tr);
+  });
+  document.getElementById("envCount").textContent = n + " / " + DATA.envTotal + " keys";
+}
+renderEnv();
+["envQ","envTier","envReader"].forEach(id => document.getElementById(id).addEventListener(id === "envQ" ? "input" : "change", renderEnv));
+envTbody.addEventListener("click", e => {
+  const g = e.target.closest("button[data-gen]"), c = e.target.closest("button[data-copy]");
+  if (g) { const inp = envTbody.querySelector("input[data-idx='" + g.dataset.gen + "']");
+    inp.value = genSecret(); toast("256-bit secret generated"); }
+  if (c) { const inp = envTbody.querySelector("input[data-idx='" + c.dataset.copy + "']"); copyText(inp.value || ""); }
+});
+document.getElementById("genAllSecrets").addEventListener("click", () => {
+  DATA.envRows.forEach((e, i) => { if (e.gen) { const inp = envTbody.querySelector("input[data-idx='" + i + "']");
+    if (inp) inp.value = genSecret(); } });
+  toast("all secret-class keys generated");
+});
+function envText(){
+  return DATA.envRows.map(e => { const inp = envTbody.querySelector("input[data-idx='" + DATA.envRows.indexOf(e) + "']");
+    return e.key + "=" + (inp && inp.value ? inp.value : ""); }).join("\n") + "\n";
+}
+document.getElementById("copyEnv").addEventListener("click", () => copyText(envText()));
+document.getElementById("dlEnv").addEventListener("click", () => {
+  const blob = new Blob([envText()], {type: "text/plain"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = ".env"; a.click();
+  URL.revokeObjectURL(a.href); toast(".env downloaded");
+});
+
+// -- tab 5: contracts + D matrix --
+document.getElementById("scanScore").textContent = DATA.scanOverall;
+document.getElementById("findingsClosed").textContent = "D1..D7 - " + DATA.findingsClosed + " findings closed";
+const cTbody = document.querySelector("#contractTable tbody");
+DATA.contracts.forEach(c => {
+  const tr = document.createElement("tr");
+  tr.innerHTML = "<td class='mono'>" + c.name + "</td><td class='mono'><span class='chip em'>" + c.score +
+    "</span></td><td class='desc'>" + c.assets.join("<br>") + "</td><td class='desc'>" + c.note + "</td>";
+  cTbody.appendChild(tr);
+});
+const dTbody = document.querySelector("#dTable tbody");
+const seen = {};
+DATA.dMarks.forEach(d => {
+  if (seen[d.id]) { seen[d.id].files.push(d.file); return; }
+  seen[d.id] = {id: d.id, text: d.text, files: [d.file]};
+});
+Object.keys(seen).sort().forEach(k => {
+  const d = seen[k]; const tr = document.createElement("tr");
+  tr.innerHTML = "<td class='mono'><span class='chip gold'>" + d.id + "</span></td><td class='mono desc'>" +
+    d.files.join("<br>") + "</td><td class='desc'>" + d.text + "</td>";
+  dTbody.appendChild(tr);
+});
+</script>
 </body>
 </html>

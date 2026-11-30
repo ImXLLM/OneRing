@@ -1,12 +1,22 @@
 ===============================================================================
  MAIRON — Sovereign Intelligence, Quantitative Execution & Autonomous Capital OS
- Remediation Seal v8.1: cargo-deny green CI, self-contained rea exposure
- scanner, and the exact 45/45 fail-closed gate — infrastructure closed
+ Documentation Seal v8.2: self-contained interactive setup portal, definitive
+ engineering specification, and concat!() test-token hardening
 ===============================================================================
- Packaged: 2026-12-01 · base 3a3afe9 — full gate verification of Seal v8.1
- (cargo fmt + cargo test --workspace 1,127/0 + clippy -D warnings 0 + cargo deny
- check exit 0 against the live advisory DB + step6-gate exit 0 with 45/45 rows
- green + release-exposure 4/4 artifacts 0/0/0/0 via the in-repo scanner):
+ Packaged: 2026-12-01 · base 79c5cfc — Seal v8.2 on top of Seal v8.1
+ (cargo-deny green CI, self-contained rea exposure scanner, exact 45/45
+ fail-closed gate — infrastructure closed). Seal v8.2 delta: setup.html fully
+ rewritten as a zero-dependency interactive Sovereign Setup, Architecture &
+ Operations Portal (telemetry header 10-domain X-Ray 100.0/100 + 5 tabs);
+ README.md rewritten as the definitive engineering specification; synthetic
+ test credentials in crates/ai split into compile-time concat!() fragments
+ (byte-identical runtime values, zero contiguous AIza.../123456789:AA...
+ literals; cargo test -p kian-ai re-verified 134 passed / 0 failed);
+ REA_FINAL_VERDICT.json + rea-scorecard.json lineage re-anchored (79c5cfc
+ HISTORICAL_LINEAGE, Seal v8.2 ACTIVE_PRIMARY). Standing verification of the
+ underlying v8.1 tree (cargo fmt + cargo test --workspace 1,127/0 + clippy -D
+ warnings 0 + cargo deny check exit 0 against the live advisory DB + step6-gate
+ exit 0 with 45/45 rows green):
  1) SCOPE OF THE SEAL
     Runtime  all 16 Surgical Gems live on HTTP routes: Gem 14 cold-start boot
             profiler (4 startup phases + GET /api/v1/system/boot-profile), Gem 01
@@ -41,16 +51,19 @@
             apps/miniapp build now runs the REA clean-standalone strip (6 leaked
             server source maps removed from the release bundle)
  2) VERIFICATION RESULTS (this seal)
+    cargo test -p kian-ai (post concat!() hardening) -> 134 passed / 0 failed
+    env parity (tools/check_env_parity.py)           -> 76/76 index-locked (exit 0)
+    rea audit-release-exposure (in-repo scanner)     -> 4/4 clean, 0/0/0/0 (exit 0)
+    pnpm build (turbo typecheck+lint+3x standalone)  -> 3/3 successful (exit 0)
+    MANIFEST completeness                            -> 734 entries / 0 mismatches
+ 2.b) STANDING RESULTS (Seal v8.1 verification of the underlying tree)
     cargo fmt --all -- --check                       -> clean
     cargo test --workspace                           -> 1,127 passed / 0 failed
     cargo clippy --workspace --all-targets -D warn   -> 0 errors
     cargo deny check (live advisory DB)              -> exit 0 — advisories ok,
                                                         bans ok, licenses ok,
                                                         sources ok
-    env parity (tools/check_env_parity.py)           -> 76/76 index-locked
     node tools/rea/step6-gate.mjs                    -> PASS (exit 0) — 45/45 green
-    rea audit-release-exposure (in-repo scanner)     -> 4/4 clean, 0/0/0/0
-    MANIFEST completeness                            -> 734 entries / 0 mismatches
  3) ARTIFACT SHA-256 — EVERY TRACKED FILE (grouped by area)
     ── .github (2 files)
     f350be472cdba4bb20e1ab8cdd4ff7f2d2aa7de789cecb36b6aa1bf2602b33ca  .github/workflows/ci.yml
@@ -371,13 +384,13 @@
     193ecd91b3e2d37a28bfa01b7aa17f81224f19d54601591e9979c1d2e6a4bee5  crates/ai/src/compressor.rs
     6d08af0b4d47e03ddd02d88e8c9dc6c5498d875f184a691a77621ecb6e060437  crates/ai/src/free_llm_registry.rs
     9c84c78fa170eb72a5551e1066aa98f4a8aa1b37255f7bb8bfc517852698f029  crates/ai/src/gateway.rs
-    437b7806f8e464da9641c9ddc9044d8313c01960a9b35f1d9bbba6b603c25932  crates/ai/src/gemini_adapter.rs
+    df55e55ceba6f3a524262481036d97316e44360f8a6e6c87daafc0ad932d888c  crates/ai/src/gemini_adapter.rs
     8f3c329f06bb167e03d8fde2e091875d050215b7e950b5da90e5ac1fa98621d5  crates/ai/src/history_repair.rs
-    065bd815def3223aae156d7ac2f0b36292ce7dcfb519487f2215236944fea971  crates/ai/src/lib.rs
+    3a525ca9b958472e5aff4a5a27448d1bd23b314c42438d52daaa9b37f71c9726  crates/ai/src/lib.rs
     465ec479d8c5811ba774b956e9b1a5923dda2dc51a27da152d3e2f41a2586e60  crates/ai/src/media_loop.rs
     b40f609b21932170ed1fe46a165fcafd65000726e22e62daf6ef033e8f4f38c9  crates/ai/src/omni_genome_router.rs
     f180cb0d4012d0f433e2e7914cf972653985236896dd77155172307dedf81ce3  crates/ai/src/opencode_zen.rs
-    a4e8087942492236141c24d93e1bffa8f05cf1b6956586de7dc68885b54f43c3  crates/ai/src/redaction.rs
+    3efc3dfa59fdd354b0835dfb397b4e682a110d80e7aad33b1388032838764eae  crates/ai/src/redaction.rs
     305c5a61bc98434cb5f0aae7feca8b8089df267803b85c3f20fe234d07cf1244  crates/ai/src/tool_parser.rs
     129b8c4f6702a19067a22afdb9d28d8929b6876007e47899e7bd36d06ade2e83  crates/ai/tests/live_upstream.rs
     ── crates/bot (15 files)
@@ -757,8 +770,8 @@
     0da52d56758dfcd87795aa818d73878a3f0d709285fd892a93685fa0e4fc54a3  Dockerfile
     1cc311dd38975201babee678c416a947fde0e83487626ec8eea2de86ae8ad275  LICENSE
     269c3df6a4ec2c0cdefb214e64d9761ef504467efc1ee834393985f42aedea81  Makefile
-    9bec59eb91a8a75445d4694bf8bd9a1563cebca8af4ad1a0eda52b15cb602b7e  README.md
-    b617cd3fe1a4fdac59e836f9df3954934049a3c01563f9510b1abd3249573ef7  REA_FINAL_VERDICT.json
+    590bc5a33167c19487a7866a83d92b6f416de03e8267f00b8b1d3921e992a4a1  README.md
+    cfeaf61eee3ccd4d386dc9775ad3a310f6b90d47163962107c29a5a15fded2cf  REA_FINAL_VERDICT.json
     46d20fdaa7b504fe830f12a22a26ed7f9010dcd815e263e4cc44594790feadc0  clippy.toml
     689921d1b6dc8bf7ae02784dcd029e738efd227e58eb65b459bfbecece513a57  deny.toml
     fa68778eba7dbedd76e537bf390c944f7e2261c0640f37d3d91d3079f899edfc  docker-compose.yml
@@ -771,10 +784,10 @@
     966078f4bcc2adc629f4f75f68320b31c4f181786876739888050a3bada5da75  railway-env-v1.0.0.json
     03117b489b1225e996150eee0f62c6917777624240fe30eacb017e42f621c58d  railway.env.example
     7dcd07cf413c4d8c75d04852dd9476b7bc99f7adb447cb2573f601db0f6dd9df  railway.json
-    d53469bb3fddabed9886d7daf09193111d0e702cd5cb8cdfe13d3294e3949148  rea-scorecard.json
+    b1d529966b5cba6e1beec84cca67d3d19957b606a8de44e54770571a73bb4591  rea-scorecard.json
     2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4  rust-toolchain.toml
     a72f230180ccfaf10db0b4e339b9d9066d2a678174b3da29cd9c905ee92f2cc3  rustfmt.toml
-    1667220ad53964bc3eb1001c7ecb2805b3cb4eefd0c8d1b5945681a116c6d73f  setup.html
+    dea12b07e63b16e01fd07184c3782d02b5569f2db52b3b6b4d3d599b7f8f7d24  setup.html
     1938530ca9a06a6ca06991b03cabbfc5723b7af67ac1c95da32cc00610dc611c  start-railway.sh
     dade41328a214e55d3dcd75ba117831b2bdf2500a19872ab2aeb412cf6e8d64f  tsconfig.json
     43578cf6231133f3afd8c2aaa73b2e6443c87a1ee12140c553149e73d08b7f41  turbo.json
@@ -786,7 +799,7 @@
     dd00cfbe9c108c08f66d1d1cd8d31e1c9b379f07fc7dc9a5047983a2e996f4be  scripts/e2e_builder_live.sh
     ba7ce4b61d93c81c1dc4dc5220919c51a48223bb56a1e9bed5b6d22ac08ad563  scripts/e2e_openrouter_live.sh
     729d2bd5545e571322b6e553830cc48d7982ec62ac716c5df75948e462af36d9  scripts/e2e_verify_migrated.sh
-    8e5ca3641d9e083e56808727dba7ef59c6433013fbcf52d9cb597d7fb28a09fe  scripts/gen_manifest.py
+    5dcff1d21f015ce00c7c3397dc97263cb664136f27b8c5b95f8fc404ca5eb5cb  scripts/gen_manifest.py
     3af6ec9cbdeecff5ee24e4760479cffacd29e97458d8c0ba0baeced223431502  scripts/hermes_lane_probe.json
     00ab92b686c7c91f45f6fa4c3ace25a14bf9d438c57ff73dbe34b134e692dcbc  scripts/inject_copilotkit_gems.py
     bb847b64452929c64f658d6e74278089c9f253e909d593903d62f6441ed8c3a5  scripts/inject_nousresearch_gems.py

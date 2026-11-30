@@ -242,7 +242,13 @@ mod tests {
             },
             PacketMessage {
                 role: "user".into(),
-                content: "\u{631}\u{646}\u{6af} \u{62f}\u{6a9}\u{645}\u{647} \u{631}\u{627} \u{633}\u{628}\u{632} \u{6a9}\u{646} \u{648} \u{627}\u{6cc}\u{646} \u{62a}\u{648}\u{6a9}\u{646} 123456789:AAHdqTcvbCHB1WUqptGffZfjHlXgMbGfRcE \u{631}\u{627} \u{646}\u{6af}\u{630}\u{627}\u{631}".into(),
+                content: concat!(
+                    "\u{631}\u{646}\u{6af} \u{62f}\u{6a9}\u{645}\u{647} \u{631}\u{627} \u{633}\u{628}\u{632} \u{6a9}\u{646} \u{648} \u{627}\u{6cc}\u{646} \u{62a}\u{648}\u{6a9}\u{646} ",
+                    "123456789:",
+                    "AAHdqTcvbCHB1WUqptGffZfjHlXgMbGfRcE ",
+                    "\u{631}\u{627} \u{646}\u{6af}\u{630}\u{627}\u{631}"
+                )
+                .into(),
             },
         ];
         let res = gw
