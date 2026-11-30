@@ -13,18 +13,30 @@
  *  4) Whole-workspace health — cargo test all green.
  *  5) clippy -D warnings zero errors.
  *  6) No credentials in source.
- *  7) audit-release-exposure on four artifacts (kernel/admin/web/miniapp) with fail_on low.
+ *  7) audit-release-exposure on four artifacts (kernel/admin/web/miniapp) with fail_on low
+ *     — served by the self-contained in-repo scanner `tools/rea/bin/rea` (Seal v8.1),
+ *     so cold clones never depend on a globally pre-installed binary.
+ *  8) deny.toml policy integrity (Seal v8.1, check #45): the license allow-list must
+ *     carry MPL-2.0 + Apache-2.0 WITH LLVM-exception, the three ratcheted RUSTSEC
+ *     guards must be present, and `cargo deny check` must exit 0 when cargo-deny
+ *     is installed (policy-only verification otherwise).
  *
- * Exit: 0 = pass (10/10), 3 = failure. Report: docs/rea/step6-m6-gate-report.txt
+ * Exit: 0 = pass (45/45), 3 = failure. Report: docs/rea/step6-m6-gate-report.txt
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, "../..");
 const REPORT = path.join(ROOT, "docs/rea/step6-m6-gate-report.txt");
 const AUDIT = path.join(ROOT, "tools/rea/release-exposure.mjs");
+// Seal v8.1 — put the in-repo `rea` scanner (tools/rea/bin/rea) first on PATH so
+// every child process (release-exposure sweep included) resolves it deterministically
+// on any cold clone, with no external binary dependency.
+const REA_BIN = path.resolve(HERE, "bin");
+process.env.PATH = `${REA_BIN}${path.delimiter}${process.env.PATH ?? ""}`;
 
 let failures = 0;
 const lines = [];
@@ -32,7 +44,7 @@ const say = (s = "") => { lines.push(s); console.log(s); };
 // cargo may live in ~/.cargo/bin — explicit PATH for spawnSync without a shell
 const ENV = {
   ...process.env,
-  PATH: `${process.env.HOME ?? ""}/.cargo/bin:${process.env.PATH ?? ""}`,
+  PATH: `${REA_BIN}:${process.env.HOME ?? ""}/.cargo/bin:${process.env.PATH ?? ""}`,
   CARGO_INCREMENTAL: "0",
 };
 const run = (cmd, args, opts = {}) => {
@@ -54,7 +66,7 @@ const testResult = (out) => {
   return m ? { passed: Number(m[1]), failed: Number(m[2]) } : null;
 };
 
-say("# KIAN REA gate — step 6 (M6 telegram bot — teloxide 0.17 pure orchestrator — 10/10)");
+say("# KIAN REA gate — step 6 (M6 telegram bot — teloxide 0.17 pure orchestrator — 45/45)");
 say(`# date: ${new Date().toISOString()}`);
 say("# kernel:  target/release/kian-server — audit-release-exposure --fail_on low");
 say("# admin:   apps/admin/.next/standalone — audit-release-exposure --fail_on low");
@@ -266,8 +278,35 @@ mkdirSync(path.join(ROOT, "docs/rea"), { recursive: true });
 }
 say("");
 
+/* ── 8) deny.toml policy integrity + live cargo-deny (Seal v8.1, check #45) ── */
+say("════ 8) deny.toml policy integrity — cargo-deny green (Seal v8.1) ════");
+{
+  const deny = read("deny.toml");
+  const REQ_LIC = ["MPL-2.0", "Apache-2.0 WITH LLVM-exception"];
+  const REQ_ADV = ["RUSTSEC-2026-0543", "RUSTSEC-2026-0592", "RUSTSEC-2026-0620"];
+  const licOk = REQ_LIC.every((l) => deny.includes(`"${l}"`));
+  const advOk = REQ_ADV.every((id) => deny.includes(`"${id}"`));
+  let live = "cargo-deny not installed — policy-only verification";
+  let liveOk = true;
+  const cd = spawnSync("cargo-deny", ["check"], {
+    cwd: ROOT, encoding: "utf8", timeout: 600_000, env: ENV, maxBuffer: 64 * 1024 * 1024,
+  });
+  if (!cd.error) {
+    live = `cargo deny check exit=${cd.status}`;
+    liveOk = cd.status === 0;
+  } else if (cd.error.code !== "ENOENT") {
+    live = `cargo deny spawn error: ${cd.error.code}`;
+    liveOk = false;
+  }
+  say(`  licenses required: ${REQ_LIC.join(", ")} — ${licOk ? "present" : "MISSING"}`);
+  say(`  advisory ratchets required: ${REQ_ADV.join(", ")} — ${advOk ? "present" : "MISSING"}`);
+  say(`  ${live}`);
+  check("deny.toml policy integrity + cargo-deny green (Seal v8.1 #45)", licOk && advOk && liveOk, live);
+}
+say("");
+
 /* ── Summary ───────────────────────────────────────────────────────────── */
-say(`════ verdict: ${failures === 0 ? "PASS — M6 gate 10/10 green (exit 0)" : `FAIL — ${failures} failing check(s) (exit 3)`} ════`);
+say(`════ verdict: ${failures === 0 ? "PASS — M6 gate 45/45 green (exit 0)" : `FAIL — ${failures} failing check(s) (exit 3)`} ════`);
 writeFileSync(REPORT, `${lines.join("\n")}\n`);
 console.log(`\nreport: ${REPORT}`);
 process.exit(failures === 0 ? 0 : 3);

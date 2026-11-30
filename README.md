@@ -198,9 +198,14 @@ This repository is architected under **Law #3 of [`KIA-BRAIN-OS/11_UNCHAINED_KIA
   `crates/`, `seed/kian-production.db` and `start-railway.sh` — deployments compile only the
   fastest, production-hardened v2 kernel.
 
-- **Seal v8 lineage (2026-11-30)** — `81d3c32` (Seal v7) and `a9b378d` (Seal v8 Part 1) stand as
-  `[EXEC_WEIGHT: 0.00 | HISTORICAL_LINEAGE]`; the Seal v8 commit (this commit) is
-  `[EXEC_WEIGHT: 1.00 | ACTIVE_PRIMARY]`. Seal v8 locks in: all 16 Surgical Gems wired into the
+- **Seal v8.1 lineage (2026-12-01)** — `81d3c32` (Seal v7), `a9b378d` (Seal v8 Part 1) and
+  `3a3afe9` (Seal v8) stand as `[EXEC_WEIGHT: 0.00 | HISTORICAL_LINEAGE]`; the Seal v8.1 commit
+  (this commit) is `[EXEC_WEIGHT: 1.00 | ACTIVE_PRIMARY]`. Seal v8.1 closes the final
+  verification-infrastructure gap: `cargo deny check` green against the live advisory DB
+  (`url` 2.5.9 lockfile fix + chrono/curve25519-dalek policy ratchets + MPL-2.0 and
+  Apache-2.0 WITH LLVM-exception licenses), the self-contained in-repo `rea` forensic
+  scanner (`tools/rea/bin/rea` — cold clones never need a pre-installed binary), and the
+  exact `45/45` fail-closed step6 gate with deny.toml policy integrity as check #45. Seal v8 locks in: all 16 Surgical Gems wired into the
   live HTTP runtime routes (Gem 14 boot-profile telemetry + Gem 01 channel webhook dispatch +
   Gemini multimodal STT + the 11 authenticated agent/hermes gem endpoints), `1,127 passed / 0
   failed` Rust tests under the fail-closed gate, `76/76` parity-locked env keys (`P0..P6`), all

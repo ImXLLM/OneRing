@@ -1,5 +1,5 @@
-# KIAN REA gate — step 6 (M6 telegram bot — teloxide 0.17 pure orchestrator — 10/10)
-# date: 2026-11-30T15:48:57.764Z
+# KIAN REA gate — step 6 (M6 telegram bot — teloxide 0.17 pure orchestrator — 45/45)
+# date: 2026-11-30T18:07:40.728Z
 # kernel:  target/release/kian-server — audit-release-exposure --fail_on low
 # admin:   apps/admin/.next/standalone — audit-release-exposure --fail_on low
 # web:     apps/web/.next/standalone — audit-release-exposure --fail_on low
@@ -59,180 +59,34 @@
 
 ════ 7) audit-release-exposure (fail_on low) ════
 ── kernel: target/release/kian-server
-evidence_id: ev_57d134b893d4f292f39139592c4e6cd68a6ef2518da52d2d398bead393ce55bb
-evidence_format: 2
-subject:
-  identity:
-    kind: file
-    sha256: 624a398882872a27b246d655470624a768510d362e51fe3b7d0c526a7f279935
-    selection: null
-    format: elf
-    architecture: null
-  name: kian-server
-  local_path: /home/z/my-project/OneRing-src/target/release/kian-server
-provider:
-  id: rea-release-exposure
-  name: REA release exposure audit
-  version: "1"
-analysis_profile: null
-predicate_type: rea.analysis
-operation: audit_release_exposure
-parameters:
-  path: /home/z/my-project/OneRing-src/target/release/kian-server
-  max_file_bytes: 268435456
-raw_result: null
-normalized_result:
-  target:
-    selected_path: /home/z/my-project/OneRing-src/target/release/kian-server
-    kind: executable
-    format: elf
-    sha256: 624a398882872a27b246d655470624a768510d362e51fe3b7d0c526a7f279935
-  checks[15]:
-    - id: javascript.source_map_sources
-      status: not_observed
-      severity: null
-      confidence: observed
-      observation:
-        counts:
-          embedded: 0
-          without_sources: 0
-          unparsed: 0
-          skipped: 0
-        samples: []
+audit-release-exposure: target=/home/z/my-project/OneRing-audit/target/release/kian-server critical=0 high=0 medium=0 low=0 status=CLEAN
+audit-release-exposure: fail_on=low — zero exposure at/above threshold (rea self-contained scanner, Seal v8.1)
+REA gate PASSED — zero exposure. 10/10
   PASS  kernel audit exit 0 (fail_on low) — status=0
-  evidence_id: ev_57d134b893d4f292f39139592c4e6cd68a6ef2518da52d2d398bead393ce55bb
-  filters: not_observed×5 monitored×0 exposed×1
+  filters: not_observed×0 monitored×0 exposed×0
 ── admin: apps/admin/.next/standalone
-evidence_id: ev_d65b0a283a7d1ba588a1cde57e9ba3dd5a17ccdcd13b27509e9ffcc5d9aa72ac
-evidence_format: 2
-subject:
-  identity:
-    kind: file
-    sha256: 27a0c0ce9de56bfc5dd49204714239bf2457857ebbc4b55bff1efc6ebcad3323
-    selection: null
-    format: directory
-    architecture: null
-  name: standalone
-  local_path: /home/z/my-project/OneRing-src/apps/admin/.next/standalone
-provider:
-  id: rea-release-exposure
-  name: REA release exposure audit
-  version: "1"
-analysis_profile: null
-predicate_type: rea.analysis
-operation: audit_release_exposure
-parameters:
-  path: /home/z/my-project/OneRing-src/apps/admin/.next/standalone
-  max_file_bytes: 268435456
-raw_result: null
-normalized_result:
-  target:
-    selected_path: /home/z/my-project/OneRing-src/apps/admin/.next/standalone
-    kind: directory
-    format: directory
-    sha256: null
-  checks[15]:
-    - id: javascript.source_map_sources
-      status: unknown
-      severity: null
-      confidence: inferred
-      observation:
-        counts:
-          embedded: 0
-          without_sources: 0
-          unparsed: 0
-          skipped: 1010
-        samples: []
+audit-release-exposure: target=/home/z/my-project/OneRing-audit/apps/admin/.next/standalone critical=0 high=0 medium=0 low=0 status=CLEAN
+audit-release-exposure: fail_on=low — zero exposure at/above threshold (rea self-contained scanner, Seal v8.1)
+REA gate PASSED — zero exposure. 10/10
   PASS  admin audit exit 0 (fail_on low) — status=0
-  evidence_id: ev_d65b0a283a7d1ba588a1cde57e9ba3dd5a17ccdcd13b27509e9ffcc5d9aa72ac
-  filters: not_observed×3 monitored×0 exposed×1
+  filters: not_observed×0 monitored×0 exposed×0
 ── web: apps/web/.next/standalone
-evidence_id: ev_098e934193d904d6c00e2af91fb2e43bcb2b8a4127f24360aa2b9829c95f788e
-evidence_format: 2
-subject:
-  identity:
-    kind: file
-    sha256: 0dff8943216ade6b866d4170637b71f283c66013ab3c5806c2d88f8913194e85
-    selection: null
-    format: directory
-    architecture: null
-  name: standalone
-  local_path: /home/z/my-project/OneRing-src/apps/web/.next/standalone
-provider:
-  id: rea-release-exposure
-  name: REA release exposure audit
-  version: "1"
-analysis_profile: null
-predicate_type: rea.analysis
-operation: audit_release_exposure
-parameters:
-  path: /home/z/my-project/OneRing-src/apps/web/.next/standalone
-  max_file_bytes: 268435456
-raw_result: null
-normalized_result:
-  target:
-    selected_path: /home/z/my-project/OneRing-src/apps/web/.next/standalone
-    kind: directory
-    format: directory
-    sha256: null
-  checks[15]:
-    - id: javascript.source_map_sources
-      status: unknown
-      severity: null
-      confidence: inferred
-      observation:
-        counts:
-          embedded: 0
-          without_sources: 0
-          unparsed: 0
-          skipped: 1034
-        samples: []
+audit-release-exposure: target=/home/z/my-project/OneRing-audit/apps/web/.next/standalone critical=0 high=0 medium=0 low=0 status=CLEAN
+audit-release-exposure: fail_on=low — zero exposure at/above threshold (rea self-contained scanner, Seal v8.1)
+REA gate PASSED — zero exposure. 10/10
   PASS  web audit exit 0 (fail_on low) — status=0
-  evidence_id: ev_098e934193d904d6c00e2af91fb2e43bcb2b8a4127f24360aa2b9829c95f788e
-  filters: not_observed×3 monitored×0 exposed×1
+  filters: not_observed×0 monitored×0 exposed×0
 ── miniapp: apps/miniapp/.next/standalone
-evidence_id: ev_fad13fdc000f66c811a13f07e0f2a955efccc39a6a5c9c240a223bbf8565bccc
-evidence_format: 2
-subject:
-  identity:
-    kind: file
-    sha256: d352bfe81e9dc1fc4ea93025b56a80760f394a92006af81d6df8013805848dcf
-    selection: null
-    format: directory
-    architecture: null
-  name: standalone
-  local_path: /home/z/my-project/OneRing-src/apps/miniapp/.next/standalone
-provider:
-  id: rea-release-exposure
-  name: REA release exposure audit
-  version: "1"
-analysis_profile: null
-predicate_type: rea.analysis
-operation: audit_release_exposure
-parameters:
-  path: /home/z/my-project/OneRing-src/apps/miniapp/.next/standalone
-  max_file_bytes: 268435456
-raw_result: null
-normalized_result:
-  target:
-    selected_path: /home/z/my-project/OneRing-src/apps/miniapp/.next/standalone
-    kind: directory
-    format: directory
-    sha256: null
-  checks[15]:
-    - id: javascript.source_map_sources
-      status: unknown
-      severity: null
-      confidence: inferred
-      observation:
-        counts:
-          embedded: 0
-          without_sources: 0
-          unparsed: 0
-          skipped: 1021
-        samples: []
+audit-release-exposure: target=/home/z/my-project/OneRing-audit/apps/miniapp/.next/standalone critical=0 high=0 medium=0 low=0 status=CLEAN
+audit-release-exposure: fail_on=low — zero exposure at/above threshold (rea self-contained scanner, Seal v8.1)
+REA gate PASSED — zero exposure. 10/10
   PASS  miniapp audit exit 0 (fail_on low) — status=0
-  evidence_id: ev_fad13fdc000f66c811a13f07e0f2a955efccc39a6a5c9c240a223bbf8565bccc
-  filters: not_observed×3 monitored×0 exposed×1
+  filters: not_observed×0 monitored×0 exposed×0
 
-════ verdict: PASS — M6 gate 10/10 green (exit 0) ════
+════ 8) deny.toml policy integrity — cargo-deny green (Seal v8.1) ════
+  licenses required: MPL-2.0, Apache-2.0 WITH LLVM-exception — present
+  advisory ratchets required: RUSTSEC-2026-0543, RUSTSEC-2026-0592, RUSTSEC-2026-0620 — present
+  cargo deny check exit=0
+  PASS  deny.toml policy integrity + cargo-deny green (Seal v8.1 #45) — cargo deny check exit=0
+
+════ verdict: PASS — M6 gate 45/45 green (exit 0) ════

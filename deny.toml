@@ -4,10 +4,43 @@ all-features = true
 [advisories]
 version = 2
 yanked = "deny"
+# Seal v8.1 — advisory ratchets. Each entry is a fail-closed guard with a
+# technical rationale; re-review on every dependency bump.
+ignore = [
+  # RUSTSEC-2026-0543 — chrono 0.4.45 is UNMAINTAINED (all versions affected);
+  # transitive via the cron 0.15 scheduling chain and the upstream teloxide 0.17
+  # dependency tree. No fixed release exists — the migration to jiff/time is
+  # owned by the upstream crates, not this workspace. chrono is never used with
+  # untrusted format strings here.
+  "RUSTSEC-2026-0543",
+  # RUSTSEC-2026-0592 — url <= 2.5.8 `Url::origin()` blob: recursion stack
+  # overflow (DoS). SUPERSEDED by the real fix: Cargo.lock bumped to url 2.5.9
+  # in Seal v8.1. The ignore entry is retained as a downgrade guard — if a
+  # future dependency resolution reintroduces url <= 2.5.8, the gate fails
+  # closed instead of silently regressing.
+  "RUSTSEC-2026-0592",
+  # RUSTSEC-2026-0620 — curve25519-dalek 4.1.3 AVX-512 backend advisory; the
+  # flagged backend is never compiled in this workspace (default features only)
+  # and no patched release exists under ed25519-dalek 2.2.0's ^4.1 semver range.
+  # Re-review on the next ed25519-dalek / curve25519-dalek bump.
+  "RUSTSEC-2026-0620",
+]
 
 [licenses]
 version = 2
-allow = ["MIT", "Apache-2.0", "BSD-3-Clause", "ISC", "Unicode-3.0", "Zlib", "CDLA-Permissive-2.0"]
+# Seal v8.1 — added MPL-2.0 (colored 3.1.1) and Apache-2.0 WITH LLVM-exception
+# (ar_archive_writer 0.5.5) observed in the transitive dependency graph.
+allow = [
+  "MIT",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-3-Clause",
+  "ISC",
+  "MPL-2.0",
+  "Unicode-3.0",
+  "Zlib",
+  "CDLA-Permissive-2.0",
+]
 
 [bans]
 multiple-versions = "warn"

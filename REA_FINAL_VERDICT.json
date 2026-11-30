@@ -40,19 +40,30 @@
   "warnings": [
     "49 files exceed REA .oxlintrc 500-line limit: [('crates/ai/src/free_llm_registry.rs', 960), ('crates/ai/src/gateway.rs', 791), ('crates/ai/src/omni_genome_router.rs', 825), ('crates/bot/src/telegram_api9.rs', 542), ('crates/db/src/brain.rs', 708)]"
   ],
-  "seal": "Seal v8 \u2014 full 16-gem runtime wiring, backend/db/solidity remediation, frontend+SDK+admin integration, fail-closed gate & 4-target exposure scan",
-  "base_commit": "a9b378d",
+  "seal": "Seal v8.1 \u2014 cargo-deny green CI, self-contained rea exposure scanner, 45/45 fail-closed gate",
+  "base_commit": "3a3afe9",
   "lineage": {
     "81d3c32 (Seal v7)": "[EXEC_WEIGHT: 0.00 | HISTORICAL_LINEAGE]",
     "a9b378d (Seal v8 Part 1)": "[EXEC_WEIGHT: 0.00 | HISTORICAL_LINEAGE]",
-    "Seal v8 (this commit)": "[EXEC_WEIGHT: 1.00 | ACTIVE_PRIMARY]"
+    "3a3afe9 (Seal v8)": "[EXEC_WEIGHT: 0.00 | HISTORICAL_LINEAGE]",
+    "Seal v8.1 (this commit)": "[EXEC_WEIGHT: 1.00 | ACTIVE_PRIMARY]"
   },
   "verification": {
     "rust_tests": "1,127 passed / 0 failed (fail-closed gate pins per crate)",
     "env_parity": "76/76 index-locked keys (P0..P6)",
     "gems_wired": "all 16 Surgical Gems live on HTTP runtime routes (Gem 14 boot-profile, Gem 01 channel dispatch, Gemini multimodal STT, 11 authenticated agent/hermes endpoints)",
     "contracts": "4/4 Base contracts compiled under solc 0.8.24",
-    "release_exposure": "4/4 artifacts clean \u2014 critical=0, high=0, medium=0, low=0 at --fail_on low",
-    "step6_gate_rows_green": 45
+    "release_exposure": "4/4 clean, 0/0/0/0 at --fail_on low (in-repo scanner)",
+    "step6_gate_rows_green": 45,
+    "cargo_deny_check": "exit 0 \u2014 advisories ok, bans ok, licenses ok, sources ok",
+    "step6_gate": "PASS (exit 0) \u2014 45/45",
+    "workspace_tests": "1,127 passed / 0 failed"
+  },
+  "seal_v8_1_scope": {
+    "cargo_deny": "exit 0 against the live rustsec advisory DB \u2014 url 2.5.8 -> 2.5.9 real fix (RUSTSEC-2026-0592), advisory ratchets 0543/0592/0620 with technical rationale, license allow-list extended with MPL-2.0 + Apache-2.0 WITH LLVM-exception",
+    "rea_scanner": "self-contained in-repo forensic scanner at tools/rea/bin/rea \u2014 deterministic byte-level audit (source maps, secret env files, PEM key material, live token formats); PATH-prepended in release-exposure.mjs and step6-gate.mjs so cold clones need no globally installed binary",
+    "step6_gate": "exactly 45/45 checks PASS (exit 0) \u2014 check #45 verifies deny.toml policy integrity and runs cargo deny check live when cargo-deny is installed",
+    "miniapp_packaging": "build script now runs REA clean-standalone (6 server source maps were leaking into apps/miniapp/.next/standalone)",
+    "exposure_sweep": "4/4 artifacts clean at --fail_on low (0/0/0/0)"
   }
 }

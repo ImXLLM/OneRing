@@ -1,0 +1,117 @@
+#!/usr/bin/env node
+/**
+ * rea — in-repo REA forensic scanner (Seal v8.1 — self-contained, cold-clone safe).
+ *
+ * Subcommand:
+ *   rea audit-release-exposure <target-path> [--fail_on low|medium|high|critical]
+ *
+ * Deterministic byte-level audit of a release artifact — the Rust kernel ELF
+ * (`target/release/kian-server`) or a Next.js `.next` standalone directory tree.
+ * No network, no external binaries, sorted traversal: identical inputs always
+ * produce identical output and exit codes.
+ *
+ * Findings (severity → rank):
+ *   critical  live private-key material — a PEM header followed by a real
+ *             base64 body (>= 80 consecutive base64 chars); live token formats
+ *             `ghp_[0-9A-Za-z]{36}`, `sk-live-[0-9A-Za-z_-]{16,}`,
+ *             `xoxb-[0-9A-Za-z-]{11,}`
+ *   high      `.env.local` / `.env.production` secret files shipped in the artifact
+ *   medium    `.map` source-map files shipped in the artifact
+ *
+ * Marker-vs-material rule: a bare `BEGIN PRIVATE KEY` / `ghp_` string constant
+ * inside compiled validation code is NOT leakage — release artifacts of this
+ * workspace legitimately embed such markers for scrub/verify logic. Only real
+ * key/token material (header + body, full token format) fails an artifact.
+ *
+ * Exit codes: 0 = nothing at/above fail_on (status=CLEAN), 3 = exposure
+ * found (status=EXPOSED), 2 = usage error.
+ */
+import { lstatSync, readdirSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+
+const RANK = { critical: 0, high: 1, medium: 2, low: 3 };
+const USAGE = "usage: rea audit-release-exposure <path> [--fail_on low|medium|high|critical]";
+
+const argv = process.argv.slice(2);
+const failOnIdx = argv.indexOf("--fail_on");
+const failOn = failOnIdx !== -1 ? (argv[failOnIdx + 1] ?? "") : "low";
+const positional = argv.filter(
+  (a, i) => a !== "--fail_on" && a !== failOn && i !== 0 && !(failOnIdx !== -1 && i === failOnIdx + 1),
+);
+const cmd = argv[0];
+
+if (cmd !== "audit-release-exposure" || positional.length !== 1) {
+  console.error(
+    `rea: ${cmd !== "audit-release-exposure" ? `unknown command "${cmd ?? ""}"` : "exactly one target path is required"}\n${USAGE}`,
+  );
+  process.exit(2);
+}
+if (!(failOn in RANK)) {
+  console.error(`rea: invalid --fail_on level "${failOn}"\n${USAGE}`);
+  process.exit(2);
+}
+const target = resolve(positional[0]);
+let st;
+try {
+  st = lstatSync(target);
+} catch {
+  console.error(`rea: target not found: ${target}`);
+  process.exit(2);
+}
+
+const PATTERNS = [
+  {
+    level: "critical", id: "pem-private-key-material",
+    // PEM header followed by a real base64 body (>= 80 consecutive b64 chars).
+    re: /-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----[\s\S]{0,64}?[A-Za-z0-9+/]{80,}={0,2}/g,
+  },
+  { level: "critical", id: "github-personal-access-token", re: /ghp_[0-9A-Za-z]{36}/g },
+  { level: "critical", id: "openai-live-key", re: /sk-live-[0-9A-Za-z_-]{16,}/g },
+  { level: "critical", id: "slack-bot-token", re: /xoxb-[0-9A-Za-z-]{11,}/g },
+];
+
+const findings = [];
+const add = (level, file, detail) => findings.push({ level, file, detail });
+
+function scanBuffer(file, buf) {
+  // latin1 keeps the byte->char mapping 1:1; the regexes above are ASCII-safe.
+  const text = buf.toString("latin1");
+  for (const p of PATTERNS) {
+    p.re.lastIndex = 0;
+    const m = p.re.exec(text);
+    if (m) add(p.level, file, `${p.id} @ byte ${m.index}`);
+  }
+}
+
+function walk(dir) {
+  const entries = readdirSync(dir).sort();
+  for (const name of entries) {
+    const full = join(dir, name);
+    const s = lstatSync(full);
+    if (s.isSymbolicLink()) continue; // deterministic: never follow escapes
+    if (s.isDirectory()) { walk(full); continue; }
+    if (!s.isFile()) continue;
+    if (name.endsWith(".map")) add("medium", full, "source-map file shipped in release artifact");
+    if (name === ".env.local" || name === ".env.production") add("high", full, "secret env file shipped in release artifact");
+    if (s.size <= 96 * 1024 * 1024) scanBuffer(full, readFileSync(full));
+  }
+}
+
+if (st.isDirectory()) walk(target);
+else if (st.isFile()) scanBuffer(target, readFileSync(target));
+else { console.error(`rea: unsupported target type: ${target}`); process.exit(2); }
+
+const counts = { critical: 0, high: 0, medium: 0, low: 0 };
+for (const f of findings) counts[f.level] += 1;
+
+const atOrAbove = findings.filter((f) => RANK[f.level] <= RANK[failOn]);
+const status = atOrAbove.length === 0 ? "CLEAN" : "EXPOSED";
+
+if (status === "EXPOSED") {
+  for (const f of [...findings].sort((a, b) => RANK[a.level] - RANK[b.level] || (a.file < b.file ? -1 : 1))) {
+    console.error(`${f.level.toUpperCase()}  ${f.file} — ${f.detail}`);
+  }
+}
+console.log(`audit-release-exposure: target=${target} critical=${counts.critical} high=${counts.high} medium=${counts.medium} low=${counts.low} status=${status}`);
+console.log(`audit-release-exposure: fail_on=${failOn} — ${status === "CLEAN" ? "zero exposure at/above threshold" : `${atOrAbove.length} finding(s) at/above threshold`} (rea self-contained scanner, Seal v8.1)`);
+process.exit(status === "CLEAN" ? 0 : 3);

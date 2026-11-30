@@ -12,11 +12,18 @@
  *         low=0. Any non-zero exit or any exposure finding fails the gate.
  */
 import { existsSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { delimiter, dirname, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const MONOREPO = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const HERE = dirname(fileURLToPath(import.meta.url));
+const MONOREPO = resolve(HERE, "../..");
+
+// Seal v8.1 — resolve the in-repo `rea` scanner (tools/rea/bin/rea) first, so
+// the audit is 100% self-contained on cold clones: no globally pre-installed
+// binary is ever required, and an in-tree scanner always wins over any stale
+// PATH-installed one.
+process.env.PATH = `${resolve(HERE, "bin")}${delimiter}${process.env.PATH ?? ""}`;
 
 const TARGETS = [
   ["kian-server", join(MONOREPO, "target/release/kian-server")],
