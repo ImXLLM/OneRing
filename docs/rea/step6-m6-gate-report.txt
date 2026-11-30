@@ -1,8 +1,9 @@
 # KIAN REA gate — step 6 (M6 telegram bot — teloxide 0.17 pure orchestrator — 10/10)
-# date: 2026-11-29T20:51:37.511Z
-# kernel: target/release/kian-server — audit-release-exposure --fail_on low
-# admin:  apps/admin/.next/standalone — audit-release-exposure --fail_on low
-# web:    apps/web/.next/standalone — audit-release-exposure --fail_on low
+# date: 2026-11-30T15:48:57.764Z
+# kernel:  target/release/kian-server — audit-release-exposure --fail_on low
+# admin:   apps/admin/.next/standalone — audit-release-exposure --fail_on low
+# web:     apps/web/.next/standalone — audit-release-exposure --fail_on low
+# miniapp: apps/miniapp/.next/standalone — audit-release-exposure --fail_on low
 
 ════ 1) bot orchestrator — pure, offline-testable ════
   PASS  orchestrator has zero I/O — no reqwest/teloxide/std::net in the core
@@ -12,7 +13,7 @@
   PASS  rate-limit warns once per window (no spam amplification)
   PASS  both shells share one parse path (from_parts/from_json)
   PASS  kian-bot wired into workspace (lib + bin kian-bot)
-  PASS  kian-bot tests green (pure core offline) — 72 passed
+  PASS  kian-bot tests green (pure core offline) — 75 passed
 
 ════ 2) identity — single official path (mint → verify HMAC) ════
   PASS  official minter exists in contracts (single source)
@@ -31,11 +32,23 @@
   PASS  non-text updates answered 200 handled:false (no reply to unknown)
   PASS  health reports bot honestly from runtime presence
   PASS  reply execution behind TelegramSender port (tests record, prod sends)
-  PASS  kian-server webhook tests green (guard matrix + full flow offline) — 7 passed
+  PASS  kian-server webhook tests green (guard matrix + full flow offline) — 8 passed
 
 ════ 4) whole-workspace tests green ════
-  PASS  cargo test --workspace — 1097 tests passed, 0 failing suites
-  PASS  server integration surface covers M6 flows — kian-server lib + integration = 155 tests
+  PASS  cargo test --workspace (fail-closed) — 1127 tests passed, 0 failing suites
+  PASS  env parity 76/76 index-locked — OK: keys_env == keys_railway == keys_config (76 keys, index 0..75)
+  PASS  server integration surface covers M6 flows — kian-server lib + integration = 176 tests
+  PASS  per-crate pins sum to the verified workspace total — pins sum to 1127
+  PASS  kian-agents test pin (fail-closed) — 126/126 passed
+  PASS  kian-ai test pin (fail-closed) — 134/134 passed
+  PASS  kian-bot test pin (fail-closed) — 75/75 passed
+  PASS  kian-contracts test pin (fail-closed) — 68/68 passed
+  PASS  kian-db test pin (fail-closed) — 57/57 passed
+  PASS  kian-domain test pin (fail-closed) — 77/77 passed
+  PASS  kian-hermes test pin (fail-closed) — 330/330 passed
+  PASS  kian-nation test pin (fail-closed) — 14/14 passed
+  PASS  kian-tooling test pin (fail-closed) — 27/27 passed
+  PASS  kian-wallet test pin (fail-closed) — 43/43 passed
 
 ════ 5) clippy -D warnings = 0 errors ════
   PASS  clippy clean — 0 error(s)
@@ -46,17 +59,17 @@
 
 ════ 7) audit-release-exposure (fail_on low) ════
 ── kernel: target/release/kian-server
-evidence_id: ev_88f04fb79826a83fbec1bfe4cebf96062fce82c0751466a74456e802afce0160
+evidence_id: ev_57d134b893d4f292f39139592c4e6cd68a6ef2518da52d2d398bead393ce55bb
 evidence_format: 2
 subject:
   identity:
     kind: file
-    sha256: eca41c927335c70c463ccbef314adbed830691e7fdff5bfb8452b50904fec422
+    sha256: 624a398882872a27b246d655470624a768510d362e51fe3b7d0c526a7f279935
     selection: null
     format: elf
     architecture: null
   name: kian-server
-  local_path: /home/z/my-project/OneRing/target/release/kian-server
+  local_path: /home/z/my-project/OneRing-src/target/release/kian-server
 provider:
   id: rea-release-exposure
   name: REA release exposure audit
@@ -65,15 +78,15 @@ analysis_profile: null
 predicate_type: rea.analysis
 operation: audit_release_exposure
 parameters:
-  path: /home/z/my-project/OneRing/target/release/kian-server
+  path: /home/z/my-project/OneRing-src/target/release/kian-server
   max_file_bytes: 268435456
 raw_result: null
 normalized_result:
   target:
-    selected_path: /home/z/my-project/OneRing/target/release/kian-server
+    selected_path: /home/z/my-project/OneRing-src/target/release/kian-server
     kind: executable
     format: elf
-    sha256: eca41c927335c70c463ccbef314adbed830691e7fdff5bfb8452b50904fec422
+    sha256: 624a398882872a27b246d655470624a768510d362e51fe3b7d0c526a7f279935
   checks[15]:
     - id: javascript.source_map_sources
       status: not_observed
@@ -87,20 +100,20 @@ normalized_result:
           skipped: 0
         samples: []
   PASS  kernel audit exit 0 (fail_on low) — status=0
-  evidence_id: ev_88f04fb79826a83fbec1bfe4cebf96062fce82c0751466a74456e802afce0160
+  evidence_id: ev_57d134b893d4f292f39139592c4e6cd68a6ef2518da52d2d398bead393ce55bb
   filters: not_observed×5 monitored×0 exposed×1
 ── admin: apps/admin/.next/standalone
-evidence_id: ev_4a4f5f133ed963073abbc93ebb9c9812df4c6d61a1b1e15a2b19d71192712a4a
+evidence_id: ev_d65b0a283a7d1ba588a1cde57e9ba3dd5a17ccdcd13b27509e9ffcc5d9aa72ac
 evidence_format: 2
 subject:
   identity:
     kind: file
-    sha256: 0e8f64888524f3a04b4d0e7f8bfac44aa3ce7960cebcd163dfb6821b33e9670a
+    sha256: 27a0c0ce9de56bfc5dd49204714239bf2457857ebbc4b55bff1efc6ebcad3323
     selection: null
     format: directory
     architecture: null
   name: standalone
-  local_path: /home/z/my-project/OneRing/apps/admin/.next/standalone
+  local_path: /home/z/my-project/OneRing-src/apps/admin/.next/standalone
 provider:
   id: rea-release-exposure
   name: REA release exposure audit
@@ -109,12 +122,12 @@ analysis_profile: null
 predicate_type: rea.analysis
 operation: audit_release_exposure
 parameters:
-  path: /home/z/my-project/OneRing/apps/admin/.next/standalone
+  path: /home/z/my-project/OneRing-src/apps/admin/.next/standalone
   max_file_bytes: 268435456
 raw_result: null
 normalized_result:
   target:
-    selected_path: /home/z/my-project/OneRing/apps/admin/.next/standalone
+    selected_path: /home/z/my-project/OneRing-src/apps/admin/.next/standalone
     kind: directory
     format: directory
     sha256: null
@@ -131,20 +144,20 @@ normalized_result:
           skipped: 1010
         samples: []
   PASS  admin audit exit 0 (fail_on low) — status=0
-  evidence_id: ev_4a4f5f133ed963073abbc93ebb9c9812df4c6d61a1b1e15a2b19d71192712a4a
+  evidence_id: ev_d65b0a283a7d1ba588a1cde57e9ba3dd5a17ccdcd13b27509e9ffcc5d9aa72ac
   filters: not_observed×3 monitored×0 exposed×1
 ── web: apps/web/.next/standalone
-evidence_id: ev_57c4b8671fd3946a477e9687f3143aa40f374b8ff664f539935adae1b3386609
+evidence_id: ev_098e934193d904d6c00e2af91fb2e43bcb2b8a4127f24360aa2b9829c95f788e
 evidence_format: 2
 subject:
   identity:
     kind: file
-    sha256: f9b1bdb8a0fa6b02df0ccd03cec27e1c514d0c2ff82f030a51f1d7a011fa8a17
+    sha256: 0dff8943216ade6b866d4170637b71f283c66013ab3c5806c2d88f8913194e85
     selection: null
     format: directory
     architecture: null
   name: standalone
-  local_path: /home/z/my-project/OneRing/apps/web/.next/standalone
+  local_path: /home/z/my-project/OneRing-src/apps/web/.next/standalone
 provider:
   id: rea-release-exposure
   name: REA release exposure audit
@@ -153,12 +166,12 @@ analysis_profile: null
 predicate_type: rea.analysis
 operation: audit_release_exposure
 parameters:
-  path: /home/z/my-project/OneRing/apps/web/.next/standalone
+  path: /home/z/my-project/OneRing-src/apps/web/.next/standalone
   max_file_bytes: 268435456
 raw_result: null
 normalized_result:
   target:
-    selected_path: /home/z/my-project/OneRing/apps/web/.next/standalone
+    selected_path: /home/z/my-project/OneRing-src/apps/web/.next/standalone
     kind: directory
     format: directory
     sha256: null
@@ -172,10 +185,54 @@ normalized_result:
           embedded: 0
           without_sources: 0
           unparsed: 0
-          skipped: 1033
+          skipped: 1034
         samples: []
   PASS  web audit exit 0 (fail_on low) — status=0
-  evidence_id: ev_57c4b8671fd3946a477e9687f3143aa40f374b8ff664f539935adae1b3386609
+  evidence_id: ev_098e934193d904d6c00e2af91fb2e43bcb2b8a4127f24360aa2b9829c95f788e
+  filters: not_observed×3 monitored×0 exposed×1
+── miniapp: apps/miniapp/.next/standalone
+evidence_id: ev_fad13fdc000f66c811a13f07e0f2a955efccc39a6a5c9c240a223bbf8565bccc
+evidence_format: 2
+subject:
+  identity:
+    kind: file
+    sha256: d352bfe81e9dc1fc4ea93025b56a80760f394a92006af81d6df8013805848dcf
+    selection: null
+    format: directory
+    architecture: null
+  name: standalone
+  local_path: /home/z/my-project/OneRing-src/apps/miniapp/.next/standalone
+provider:
+  id: rea-release-exposure
+  name: REA release exposure audit
+  version: "1"
+analysis_profile: null
+predicate_type: rea.analysis
+operation: audit_release_exposure
+parameters:
+  path: /home/z/my-project/OneRing-src/apps/miniapp/.next/standalone
+  max_file_bytes: 268435456
+raw_result: null
+normalized_result:
+  target:
+    selected_path: /home/z/my-project/OneRing-src/apps/miniapp/.next/standalone
+    kind: directory
+    format: directory
+    sha256: null
+  checks[15]:
+    - id: javascript.source_map_sources
+      status: unknown
+      severity: null
+      confidence: inferred
+      observation:
+        counts:
+          embedded: 0
+          without_sources: 0
+          unparsed: 0
+          skipped: 1021
+        samples: []
+  PASS  miniapp audit exit 0 (fail_on low) — status=0
+  evidence_id: ev_fad13fdc000f66c811a13f07e0f2a955efccc39a6a5c9c240a223bbf8565bccc
   filters: not_observed×3 monitored×0 exposed×1
 
 ════ verdict: PASS — M6 gate 10/10 green (exit 0) ════

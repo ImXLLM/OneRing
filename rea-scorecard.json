@@ -1,15 +1,15 @@
 {
   "gate_version": "1.0.0",
   "rea_source_version": "morluto/rea@6.10.1",
-  "project_root": "/home/z/my-project/OneRing",
-  "seal": "Seal v7 — grand unification: 16 surgical gems, 20-layer quantum DNA v2, and the eigen-bench suite",
-  "base_commit": "dd556b9",
+  "project_root": "ImXLLM/OneRing",
+  "seal": "Seal v8 \u2014 full 16-gem runtime wiring, backend/db/solidity remediation, frontend+SDK+admin integration, fail-closed gate & 4-target exposure scan",
+  "base_commit": "a9b378d",
   "passed": true,
   "pass_threshold": 100,
   "total_score": 100,
   "checks_passed": 28,
   "checks_total": 28,
-  "workspace_tests_passed": 1097,
+  "workspace_tests_passed": 1127,
   "workspace_tests_failed": 0,
   "metrics": {
     "rust_files": 189,
@@ -18,10 +18,10 @@
     "kb_entry_rows": 325,
     "todo_markers": 0,
     "over_500_line_files": 73,
-    "workspace_tests_passed": 1097,
+    "workspace_tests_passed": 1127,
     "workspace_tests_failed": 0,
-    "step6_gate_rows_green": 31,
-    "release_exposure_artifacts": 3,
+    "step6_gate_rows_green": 45,
+    "release_exposure_artifacts": 4,
     "rea_binary_checks": []
   },
   "seal_v7_scope": {
@@ -57,5 +57,25 @@
     }
   },
   "hard_failures": [],
-  "warnings": []
+  "warnings": [],
+  "lineage": {
+    "81d3c32 (Seal v7)": "[EXEC_WEIGHT: 0.00 | HISTORICAL_LINEAGE]",
+    "a9b378d (Seal v8 Part 1)": "[EXEC_WEIGHT: 0.00 | HISTORICAL_LINEAGE]",
+    "Seal v8 (this commit)": "[EXEC_WEIGHT: 1.00 | ACTIVE_PRIMARY]"
+  },
+  "seal_v8_scope": {
+    "gems_wired_into_runtime": 16,
+    "authenticated_gem_endpoints": 11,
+    "solidity_contracts_verified": "4/4 under solc 0.8.24",
+    "solidity_findings_remediated": 7,
+    "env_parity_keys": 76,
+    "exposure_targets": [
+      "kian-server",
+      "apps/web",
+      "apps/admin",
+      "apps/miniapp"
+    ],
+    "exposure_result": "4/4 clean \u2014 0/0/0/0 at --fail_on low",
+    "fail_closed_gate": "step6-gate.mjs requires runner exit 0 && passed >= 1127 && failed === 0 plus exact per-crate test pins"
+  }
 }

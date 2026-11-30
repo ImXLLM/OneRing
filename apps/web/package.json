@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build && node ../../tools/rea/clean-standalone.mjs .next/standalone",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

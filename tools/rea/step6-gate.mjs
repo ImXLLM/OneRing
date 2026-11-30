@@ -13,7 +13,7 @@
  *  4) Whole-workspace health — cargo test all green.
  *  5) clippy -D warnings zero errors.
  *  6) No credentials in source.
- *  7) audit-release-exposure on three artifacts (kernel/admin/web) with fail_on low.
+ *  7) audit-release-exposure on four artifacts (kernel/admin/web/miniapp) with fail_on low.
  *
  * Exit: 0 = pass (10/10), 3 = failure. Report: docs/rea/step6-m6-gate-report.txt
  */
@@ -56,9 +56,10 @@ const testResult = (out) => {
 
 say("# KIAN REA gate — step 6 (M6 telegram bot — teloxide 0.17 pure orchestrator — 10/10)");
 say(`# date: ${new Date().toISOString()}`);
-say("# kernel: target/release/kian-server — audit-release-exposure --fail_on low");
-say("# admin:  apps/admin/.next/standalone — audit-release-exposure --fail_on low");
-say("# web:    apps/web/.next/standalone — audit-release-exposure --fail_on low");
+say("# kernel:  target/release/kian-server — audit-release-exposure --fail_on low");
+say("# admin:   apps/admin/.next/standalone — audit-release-exposure --fail_on low");
+say("# web:     apps/web/.next/standalone — audit-release-exposure --fail_on low");
+say("# miniapp: apps/miniapp/.next/standalone — audit-release-exposure --fail_on low");
 say("");
 
 /* ── 1) Pure bot core — offline-testable ─────────────────────────────────── */
@@ -143,7 +144,15 @@ say("════ 4) whole-workspace tests green ════");
   const passed = [...t.out.matchAll(/test result: ok\. (\d+) passed/g)].reduce((a, m) => a + Number(m[1]), 0);
   const failed = [...t.out.matchAll(/test result: FAILED/g)].length;
   const err = /error\[E|error: could not compile/.test(t.out);
-  check("cargo test --workspace", !err && failed === 0, `${passed} tests passed, ${failed} failing suites`);
+  // Seal v8 — strictly fail-closed: the runner must exit 0 AND the verified
+  // workspace total (1,127) must be present AND zero suites may fail. A test
+  // binary that silently fails to build or a deleted suite can no longer pass.
+  check("cargo test --workspace (fail-closed)", !err && t.code === 0 && passed >= 1127 && failed === 0,
+    `${passed} tests passed, ${failed} failing suites`);
+  // Seal v8 — the env-parity hard contract: 76 keys, index-locked (P0..P6).
+  const parity = run("python3", ["tools/check_env_parity.py"], { timeout: 60_000 });
+  check("env parity 76/76 index-locked", parity.code === 0 && /76 keys/.test(parity.out),
+    (parity.out.trim().split("\n").pop() ?? "").slice(0, 120));
   // kian-server surface = lib unit tests (169) + m2_gateway_tests integration (7) = 176.
   // The suite is split across two test binaries, so the count must be summed — no
   // single `test result` line ever reads "176 passed". History: Seal v6 sealed
@@ -155,6 +164,34 @@ say("════ 4) whole-workspace tests green ════");
   const ksFailed = [...ks.out.matchAll(/test result: FAILED/g)].length;
   check("server integration surface covers M6 flows",
     ksFailed === 0 && ksTotal === 176, `kian-server lib + integration = ${ksTotal} tests`);
+
+  // Seal v8 — the per-crate pin table (verified on a9b378d, 2026-11-30): every
+  // crate's `cargo test -p` total (unit + integration + doc) is pinned. A
+  // deleted test, a silently skipped binary or a stealth regression breaks the
+  // gate — fail-closed, no `passed > 0` pass-open loophole anywhere.
+  // 126+134+75+68+57+77+330+14+176(kian-server above)+27+43 = 1,127 exactly.
+  const CRATE_TEST_PINS = [
+    ["kian-agents", 126],
+    ["kian-ai", 134],
+    ["kian-bot", 75],
+    ["kian-contracts", 68],
+    ["kian-db", 57],
+    ["kian-domain", 77],
+    ["kian-hermes", 330],
+    ["kian-nation", 14],
+    ["kian-tooling", 27],
+    ["kian-wallet", 43],
+  ];
+  const pinSum = CRATE_TEST_PINS.reduce((a, [, n]) => a + n, 0) + 176;
+  check("per-crate pins sum to the verified workspace total", pinSum === 1127, `pins sum to ${pinSum}`);
+  for (const [crate, pin] of CRATE_TEST_PINS) {
+    const ct = run("cargo", ["test", "-p", crate], { timeout: 600_000 });
+    const total = [...ct.out.matchAll(/test result: (?:ok|FAILED)\. (\d+) passed/g)].reduce((a, m) => a + Number(m[1]), 0);
+    const suitesFailed = [...ct.out.matchAll(/test result: FAILED/g)].length;
+    const compiled = !/error\[E|error: could not compile/.test(ct.out);
+    check(`${crate} test pin (fail-closed)`, compiled && ct.code === 0 && suitesFailed === 0 && total === pin,
+      `${total}/${pin} passed`);
+  }
 }
 say("");
 
@@ -201,7 +238,7 @@ say("════ 6) no credential markers in source — grok-lab scrub fail-clo
 }
 say("");
 
-/* ── 7) audit-release-exposure on three artifacts ───────────────────────────── */
+/* ── 7) audit-release-exposure on four artifacts (Seal v8) ──────────────────── */
 say("════ 7) audit-release-exposure (fail_on low) ════");
 mkdirSync(path.join(ROOT, "docs/rea"), { recursive: true });
 {
@@ -209,6 +246,7 @@ mkdirSync(path.join(ROOT, "docs/rea"), { recursive: true });
     ["kernel", "target/release/kian-server"],
     ["admin", "apps/admin/.next/standalone"],
     ["web", "apps/web/.next/standalone"],
+    ["miniapp", "apps/miniapp/.next/standalone"],
   ];
   for (const [name, rel] of artifacts) {
     const abs = path.join(ROOT, rel);

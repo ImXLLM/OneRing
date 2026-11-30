@@ -21,6 +21,7 @@ import {
   useRef,
 } from "react";
 import { ApiError, createMaironSdk, type MaironSdkClient, type MaironWorldStateT } from "@kian/sdk";
+import { useSession } from "@/components/kian/session";
 
 /** The four mini-app perspectives, in switcher order. */
 export const MINIAPP_PERSPECTIVES = ["forge", "desk", "wallet", "war-room"] as const;
@@ -168,6 +169,10 @@ export function MaironMiniAppStateProvider({
   children: React.ReactNode;
   kernelBaseUrl?: string;
 }) {
+  const session = useSession();
+  // The active session bearer — hydrated by the @kian/session provider, cleared on logout.
+  const sessionToken = session.state.phase === "ready" ? session.state.token : null;
+
   const [state, dispatch] = useReducer(reducer, INITIAL_STATE);
   const sdkRef = useRef<MaironSdkClient | null>(null);
   if (sdkRef.current === null) {
@@ -184,6 +189,12 @@ export function MaironMiniAppStateProvider({
       dispatch({ type: "sync-degraded", message: describeError(err), world: null });
     }
   }, [sdk]);
+
+  // Propagate the session bearer into the SDK client whenever it hydrates or
+  // changes, and clear it the moment the session ends (fail-closed auth).
+  useEffect(() => {
+    sdk.setBearerToken(sessionToken);
+  }, [sdk, sessionToken]);
 
   useEffect(() => {
     void refreshWorld();

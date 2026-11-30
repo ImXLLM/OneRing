@@ -198,6 +198,15 @@ This repository is architected under **Law #3 of [`KIA-BRAIN-OS/11_UNCHAINED_KIA
   `crates/`, `seed/kian-production.db` and `start-railway.sh` — deployments compile only the
   fastest, production-hardened v2 kernel.
 
+- **Seal v8 lineage (2026-11-30)** — `81d3c32` (Seal v7) and `a9b378d` (Seal v8 Part 1) stand as
+  `[EXEC_WEIGHT: 0.00 | HISTORICAL_LINEAGE]`; the Seal v8 commit (this commit) is
+  `[EXEC_WEIGHT: 1.00 | ACTIVE_PRIMARY]`. Seal v8 locks in: all 16 Surgical Gems wired into the
+  live HTTP runtime routes (Gem 14 boot-profile telemetry + Gem 01 channel webhook dispatch +
+  Gemini multimodal STT + the 11 authenticated agent/hermes gem endpoints), `1,127 passed / 0
+  failed` Rust tests under the fail-closed gate, `76/76` parity-locked env keys (`P0..P6`), all
+  4 Base contracts compiled under `solc 0.8.24`, and `4/4` release artifacts passing
+  `rea audit-release-exposure` (`0/0/0/0` at `--fail_on low`).
+
 ---
 
 <a id="core-engineering-pillars"></a>
@@ -459,7 +468,7 @@ Condensed from `crates/server/src/routes.rs` — the authoritative list lives in
 cargo clippy --workspace --all-targets -- -D warnings
 ```
 
-### 3. Full Workspace Test Suite (828 tests across 11 crates)
+### 3. Full Workspace Test Suite (1,127 tests across 11 crates)
 
 ```bash
 cargo test --workspace
@@ -490,7 +499,8 @@ Expected: `User 466 · ReferralLineage 247 · Escrow 108 · Product 20 · KbEntr
 
 ```bash
 cat REA_FINAL_VERDICT.json          # committed verdict: 92/100, hard_failures: []
-node tools/rea/step6-gate.mjs       # final milestone gate (cargo test + clippy + exposure audit)
+node tools/rea/step6-gate.mjs       # final milestone gate (fail-closed 1,127-test pins + parity + clippy + 4-artifact audit)
+node tools/rea/release-exposure.mjs # Seal v8 four-target sweep (kernel/web/admin/miniapp) — 0/0/0/0
 ls docs/rea/                        # per-step gate reports (step1 … step6)
 ```
 

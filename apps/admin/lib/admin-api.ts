@@ -143,3 +143,48 @@ export async function operatorLogin(tgUserId: string, username: string): Promise
   });
   return handle<{ token: string }>(res);
 }
+
+/** One escrow row as rendered by the console (`GET /api/v1/escrows`, admin plane). */
+export type EscrowRow = {
+  id: string;
+  buyerId: string;
+  sellerId: string;
+  amount: number | string;
+  productRef: string | null;
+  status: string;
+  createdAt: string;
+};
+
+/** The escrow state-machine echo returned by every release/refund mutation. */
+export type EscrowActionView = {
+  escrow: EscrowRow;
+  txId: string | null;
+  replayed: boolean;
+};
+
+/** Fresh idempotency key per mutation (the kernel replays honestly on retry). */
+function newIdempotencyKey(): string {
+  return typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+    ? crypto.randomUUID()
+    : `idem-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+/** The live escrow ledger (`GET /api/v1/escrows` — admin control plane). */
+export async function listEscrows(): Promise<{ items: EscrowRow[] }> {
+  return adminGet<{ items: EscrowRow[] }>("/escrows");
+}
+
+/** Release an escrow (`POST /api/v1/escrows/{id}/release` — Article 7 admin approval). */
+export async function releaseEscrow(id: string): Promise<EscrowActionView> {
+  return adminPost<EscrowActionView>(`/escrows/${encodeURIComponent(id)}/release`, {
+    approvedByAdmin: true,
+    idempotencyKey: newIdempotencyKey(),
+  });
+}
+
+/** Refund an escrow (`POST /api/v1/escrows/{id}/refund` — tax-free buyer return). */
+export async function refundEscrow(id: string): Promise<EscrowActionView> {
+  return adminPost<EscrowActionView>(`/escrows/${encodeURIComponent(id)}/refund`, {
+    idempotencyKey: newIdempotencyKey(),
+  });
+}

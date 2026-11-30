@@ -84,18 +84,17 @@ export function TabForge() {
           monetizationAndViralLoop: "affiliate referral loop, 25 percent commission",
         },
       });
-      const score = (response as { reaScore?: number }).reaScore ?? null;
-      const name = (response as { projectName?: string }).projectName ?? null;
-      setReaScore(typeof score === "number" ? score : null);
-      setProjectName(name);
-      patchDraft({ forgeSessionId: (response as { sessionId?: string }).sessionId ?? drafts.forgeSessionId });
+      const score = response.finalScore ?? response.reaScore ?? 0;
+      setReaScore(score);
+      setProjectName(response.projectName ?? null);
+      patchDraft({ forgeSessionId: response.sessionId ?? drafts.forgeSessionId });
       registerJob({
         jobId,
         perspective: "forge",
         label: "Trinity orchestration",
         status: "succeeded",
         startedAtIso: new Date().toISOString(),
-        detail: typeof score === "number" ? `REA score ${score}` : "orchestration finished",
+        detail: `REA score ${score}`,
       });
     } catch (err) {
       setError(describeError(err));

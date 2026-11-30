@@ -180,7 +180,7 @@ export type MaironEnvKeySpec = {
   readonly key: string;
   readonly tier: MaironEnvTier;
   readonly description: string;
-  readonly reader: "kernel" | "web" | "admin" | "deployment";
+  readonly reader: "kernel" | "web" | "admin" | "deployment" | "channels";
   readonly required: boolean;
   readonly secret: boolean;
 };

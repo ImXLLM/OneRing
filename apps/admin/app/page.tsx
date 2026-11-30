@@ -18,6 +18,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { listEscrows, releaseEscrow, refundEscrow, type EscrowRow } from "@/lib/admin-api";
 
 import {
   AdminApiError,
@@ -408,6 +409,9 @@ function LedgerTab({ safe }: { safe: <T>(fn: () => Promise<T>) => Promise<T | nu
   const [tokenInput, setTokenInput] = useState("");
   const [hasSession, setHasSession] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [escrowRows, setEscrowRows] = useState<EscrowRow[] | null>(null);
+  const [busyEscrow, setBusyEscrow] = useState<string | null>(null);
+  const [escrowError, setEscrowError] = useState<string | null>(null);
 
   useEffect(() => {
     setHasSession(getOperatorToken() !== null);
@@ -418,6 +422,35 @@ function LedgerTab({ safe }: { safe: <T>(fn: () => Promise<T>) => Promise<T | nu
       setEconomy(await safe(() => publicGet<Economy>("/economy")));
     })();
   }, [safe]);
+
+  const loadEscrows = useCallback(() => {
+    void (async () => {
+      const res = await safe(() => listEscrows());
+      if (res) setEscrowRows(res.items ?? []);
+    })();
+  }, [safe]);
+
+  useEffect(() => {
+    loadEscrows();
+  }, [loadEscrows]);
+
+  const escrowAction = useCallback(
+    async (id: string, action: "release" | "refund") => {
+      setBusyEscrow(id);
+      setEscrowError(null);
+      const res = await safe(() => (action === "release" ? releaseEscrow(id) : refundEscrow(id)));
+      setBusyEscrow(null);
+      if (res) {
+        setNotice(
+          `Escrow ${res.escrow.id.slice(0, 18)}… ${action === "release" ? "released" : "refunded"} — state machine now ${res.escrow.status}.`,
+        );
+        loadEscrows();
+      } else {
+        setEscrowError(`The ${action} mutation was rejected by the kernel — see the error banner above.`);
+      }
+    },
+    [loadEscrows, safe],
+  );
 
   useEffect(() => {
     load();
@@ -505,6 +538,68 @@ function LedgerTab({ safe }: { safe: <T>(fn: () => Promise<T>) => Promise<T | nu
             </tbody>
           </table>
         </div>
+
+        <div className="mt-3 overflow-hidden rounded-lg border border-zinc-800">
+          <table className="w-full text-left text-[11px]">
+            <thead className="bg-zinc-950/80 text-zinc-400">
+              <tr>
+                <th className="px-2 py-1.5">Escrow</th>
+                <th className="px-2 py-1.5">Status</th>
+                <th className="px-2 py-1.5">Amount</th>
+                <th className="px-2 py-1.5">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {escrowRows === null ? (
+                <tr>
+                  <td className="px-2 py-1.5 text-zinc-500" colSpan={4}>
+                    Attach the admin key to list the live escrow ledger.
+                  </td>
+                </tr>
+              ) : escrowRows.length === 0 ? (
+                <tr>
+                  <td className="px-2 py-1.5 text-zinc-500" colSpan={4}>
+                    Ledger clear — zero escrows.
+                  </td>
+                </tr>
+              ) : (
+                escrowRows.map((row) => (
+                  <tr key={row.id} className="border-t border-zinc-800/60">
+                    <td className="px-2 py-1 font-mono text-zinc-200">{row.id.slice(0, 18)}…</td>
+                    <td className="px-2 py-1 text-zinc-300">{row.status}</td>
+                    <td className="px-2 py-1 text-zinc-400">{String(row.amount)} Đ</td>
+                    <td className="px-2 py-1">
+                      {row.status === "FUNDED" || row.status === "DELIVERED" ? (
+                        <button
+                          type="button"
+                          onClick={() => void escrowAction(row.id, "release")}
+                          disabled={busyEscrow === row.id}
+                          className="rounded bg-emerald-500 px-2 py-0.5 font-semibold text-zinc-950 disabled:opacity-50"
+                        >
+                          Release
+                        </button>
+                      ) : null}
+                      {row.status === "FUNDED" || row.status === "DISPUTED" ? (
+                        <button
+                          type="button"
+                          onClick={() => void escrowAction(row.id, "refund")}
+                          disabled={busyEscrow === row.id}
+                          className="ml-1 rounded border border-red-500/60 px-2 py-0.5 font-semibold text-red-300 disabled:opacity-50"
+                        >
+                          Refund
+                        </button>
+                      ) : null}
+                      {row.status !== "FUNDED" && row.status !== "DELIVERED" && row.status !== "DISPUTED" ? (
+                        <span className="text-zinc-600">—</span>
+                      ) : null}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+        {escrowError ? <p className="mt-2 text-xs text-red-400">{escrowError}</p> : null}
       </div>
     </section>
   );

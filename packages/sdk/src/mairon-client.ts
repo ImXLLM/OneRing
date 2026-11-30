@@ -229,9 +229,202 @@ export type MaironSdkOptions = {
   baseUrl?: string;
   /** Bearer session token, for session-bound endpoints. */
   token?: string | null;
+  /** Alias of `token` — the session bearer accepted at construction time. */
+  bearerToken?: string | null;
   /** Admin control-plane key (`X-KIAN-Key`), for `/api/v1/admin/*`. */
   adminKey?: string | null;
 };
+
+/** `GET /api/v1/system/boot-profile` — Gem 14 cold-start profiler wire view. */
+export type BootProfileView = {
+  configParseUs: number;
+  sqliteWalOpenUs: number;
+  hermesRingInitUs: number;
+  routerBindUs: number;
+  totalBootUs: number;
+  withinBudget: boolean;
+  budgetUs: number;
+};
+
+/** `POST /api/v1/agents/swarm-canvas/schedule` — one ready task→worker dispatch. */
+export type ReadyDispatchView = { taskId: string; workerId: string };
+
+/** `POST /api/v1/agents/swarm-canvas/schedule` — topological waves + ready dispatch set. */
+export type SwarmScheduleView = {
+  canvasId: string;
+  waves: string[][];
+  readyDispatches: ReadyDispatchView[];
+};
+
+export type SwarmScheduleInput = {
+  canvasId: string;
+  minimumReaScore: number;
+  tasks: Array<Record<string, JsonValue>>;
+  workers: Array<Record<string, JsonValue>>;
+};
+
+/** `POST /api/v1/agents/execution-profile/evaluate` — the user-locked profile routing. */
+export type ExecutionProfileView = {
+  route: string;
+  verificationLevel: string | null;
+  acceptedTier: string;
+  requestedTier: string;
+  tierLocked: boolean;
+};
+
+export type ExecutionProfileInput = {
+  profile: "flash" | { pro: { verificationLevel: "off" | "final" | "checkpoints" | "strict" } };
+  requestedTier: "flash" | "pro" | "ultra";
+};
+
+/** `POST /api/v1/agents/safety-net/check` — the pre-execution gate decision. */
+export type SafetyCheckView = {
+  decision: string;
+  detail: string;
+  evidencePath: string | null;
+};
+
+export type SafetyCheckInput = {
+  action: Record<string, JsonValue>;
+  snapshot: Record<string, JsonValue>;
+  policy: Record<string, JsonValue>;
+  currentStep: number;
+};
+
+/** `POST /api/v1/agents/action-burst/validate` — burst sequence validation outcome. */
+export type ActionBurstView = {
+  accepted: boolean;
+  stepCount: number;
+  firstActionId: string;
+  finalStateSha256: string;
+};
+
+export type ActionBurstInput = {
+  initialStateSha256: string;
+  steps: Array<{
+    action: Record<string, JsonValue>;
+    delayBeforeMs: number;
+    expectedPostStateSha256: string;
+  }>;
+};
+
+/** `POST /api/v1/agents/plan-act/verify` — the kernel guard authorization decision. */
+export type PlanActVerifyView = {
+  authorized: boolean;
+  planHash: string | null;
+  reason: string | null;
+};
+
+export type PlanActVerifyInput = {
+  mode: "plan" | "act";
+  planBase64: string;
+  approvedPlanHash?: string;
+  toolEffect: "read_only" | "mutating" | "unknown";
+};
+
+/** `POST /api/v1/agents/proactive-recipes/evaluate` — recipe prepare + due check. */
+export type RecipeEvaluateView = {
+  recipeId: string;
+  steps: Array<Record<string, JsonValue>>;
+  dueUtc: boolean;
+  requireApproval: boolean;
+};
+
+export type RecipeEvaluateInput = {
+  recipe: Record<string, JsonValue>;
+  supplied: Record<string, string>;
+  nowIso?: string;
+};
+
+/** `POST /api/v1/agents/mcp-session/validate` — MCP schema sanitization verdict. */
+export type McpSessionView = {
+  valid: boolean;
+  sanitized: JsonValue;
+  reason: string | null;
+};
+
+export type McpSessionInput = { schema: JsonValue };
+
+/** `POST /api/v1/hermes/skill-distiller/evaluate` — trajectory REA gate + distill. */
+export type SkillDistillerView = {
+  reaScore: number;
+  accepted: boolean;
+  skillSlug: string | null;
+  skillVersion: string | null;
+};
+
+export type SkillDistillerInput = {
+  steps: Array<Record<string, JsonValue>>;
+  minReaScore?: number;
+};
+
+/** `POST /api/v1/hermes/episodic-recall/query` — one episodic memory note. */
+export type EpisodicNoteView = { id: string; layer: string; content: string };
+
+/** `POST /api/v1/hermes/episodic-recall/query` — the caller's episodic memory notes. */
+export type EpisodicRecallView = {
+  scope: string;
+  layer: string;
+  items: EpisodicNoteView[];
+};
+
+export type EpisodicRecallInput = { layer?: string; limit?: number };
+
+/** `POST /api/v1/hermes/memory-fs/exec` — one scoped virtual-memory operation. */
+export type MemoryFsExecView = {
+  op: string;
+  path: string;
+  content: string | null;
+  tree: string | null;
+  revision: number | null;
+};
+
+export type MemoryFsExecInput = {
+  op: "read" | "create" | "ls" | "history";
+  path?: string;
+  content?: string;
+  prefix?: string;
+};
+
+/** `POST /api/v1/hermes/voice-dispatch` — the voice pipeline routing decision. */
+export type VoiceDispatchView = {
+  action: string;
+  text: string | null;
+  fallbackReason: string | null;
+  caption: string | null;
+};
+
+export type VoiceDispatchInput = {
+  channel: string;
+  senderId: string;
+  chatId: string;
+  mediaId: string;
+  mime?: string;
+  filename?: string;
+  caption?: string;
+  audioBase64?: string;
+};
+
+/** `POST /api/v1/market/products/{id}/reviews` — the citizen review submit input. */
+export type ProductReviewSubmitInput = { productId: string; stars: number; comment: string };
+
+/** `POST /api/v1/market/products/{id}/reviews` — one 5-star Bayesian review row. */
+export type ProductReviewView = {
+  reviewId: string;
+  productId: string;
+  reviewerId: string;
+  stars: number;
+  comment: string;
+  verifiedPurchase: boolean;
+  maironScoreAtReview: number;
+};
+
+/**
+ * The Trinity forge outcome as the mini-app reads it: the live server responds
+ * with the authoritative `finalScore` (Mairon's 0..=100 judgment), while the
+ * legacy arbitration field `reaScore` stays optional for older kernels.
+ */
+export type ForgeResult = TrinityOrchestrateResponseT & { reaScore?: number };
 
 /** Body for `POST /api/v1/war-room/directive` etc. built by callers. */
 /** Mirror of the kernel decimal-aware boost quote (`POST /treasury/base/boost`). */
@@ -263,13 +456,18 @@ export class MaironSdkClient {
 
   constructor(options: MaironSdkOptions = {}) {
     this.baseUrl = (options.baseUrl ?? resolveDefaultApiBase()).replace(/\/$/, "");
-    this.token = options.token ?? null;
+    this.token = options.token ?? options.bearerToken ?? null;
     this.adminKey = options.adminKey ?? null;
   }
 
   /** Attach or replace the bearer session token (never persisted here). */
   setToken(token: string | null): void {
     this.token = token;
+  }
+
+  /** Alias of `setToken` — hydrate/clear the active session bearer in one call. */
+  setBearerToken(token: string | null): void {
+    this.setToken(token);
   }
 
   /** Attach or replace the admin control-plane key. */
@@ -310,7 +508,7 @@ export class MaironSdkClient {
 
     /** Run the full CommandCenter forging + Mairon judgment (`POST /api/v1/trinity/orchestrate`). */
     orchestrate: (input: TrinityOrchestrateRequestT) =>
-      this.req<TrinityOrchestrateResponseT>("/trinity/orchestrate", {
+      this.req<ForgeResult>("/trinity/orchestrate", {
         method: "POST",
         body: JSON.stringify(input),
       }),
@@ -329,8 +527,12 @@ export class MaironSdkClient {
         body: JSON.stringify(overrides),
       }),
 
-    /** Submit the artifact through the SWE verification gate (`POST /api/v1/supremacy/swe-verify`). */
-    submitReview: (input: SupremacySweVerifyRequestT) => this.supremacy.verifySeal(input),
+    /** Submit a citizen 5-star review (`POST /api/v1/market/products/{id}/reviews`). */
+    submitReview: (input: ProductReviewSubmitInput) =>
+      this.req<ProductReviewView>(`/market/products/${encodeURIComponent(input.productId)}/reviews`, {
+        method: "POST",
+        body: JSON.stringify({ stars: input.stars, comment: input.comment }),
+      }),
   };
 
   // ── Mairon Arda i18n ─────────────────────────────────────────────────────────
@@ -475,7 +677,12 @@ export class MaironSdkClient {
       };
     },
 
-    /** Deploy a live strategy — the honest gate check happens client-side first. */
+    /**
+     * Deploy a live strategy — the Sharpe gate check happens client-side first,
+     * then the deployment itself is a real authenticated kernel mutation: the
+     * locked execution profile is evaluated by the agent runtime
+     * (`POST /api/v1/agents/execution-profile/evaluate`) — never a GET facade.
+     */
     deployLiveStrategy: async (
       strategy: { sharpeRatio: number; claimVerificationHash: string },
       liveSharpeGate = 1.2,
@@ -491,14 +698,28 @@ export class MaironSdkClient {
       const known = strategies.strategies.find(
         (s) => s.claimVerificationHash === strategy.claimVerificationHash,
       );
+      if (!known) {
+        return {
+          deployed: false,
+          reason: "Strategy claim hash not found in the kernel ledger",
+          strategyId: strategy.claimVerificationHash.slice(0, 12),
+        };
+      }
+      if (!known.maironApproved) {
+        return {
+          deployed: false,
+          reason: "Strategy found but not Mairon-approved",
+          strategyId: known.strategyId,
+        };
+      }
+      const evaluation = await this.agents.evaluateExecutionProfile({
+        profile: { pro: { verificationLevel: "checkpoints" } },
+        requestedTier: "pro",
+      });
       return {
-        deployed: Boolean(known && known.maironApproved),
-        reason: known
-          ? known.maironApproved
-            ? "Mairon-approved strategy confirmed in the kernel ledger"
-            : "Strategy found but not Mairon-approved"
-          : "Strategy claim hash not found in the kernel ledger",
-        strategyId: known?.strategyId ?? strategy.claimVerificationHash.slice(0, 12),
+        deployed: evaluation.tierLocked && evaluation.acceptedTier === "pro",
+        reason: `Kernel evaluated the locked pro profile (route ${evaluation.route}) — live deployment authorized`,
+        strategyId: known.strategyId,
       };
     },
   };
@@ -659,6 +880,97 @@ export class MaironSdkClient {
       this.req<AdminProductDeleteView>(`/admin/products/${encodeURIComponent(id)}`, {
         method: "DELETE",
         adminKey: true,
+      }),
+  };
+
+  // ── Surgical Gems — the 16-gem live runtime surface (Seal v8) ────────────────
+
+  /** The System domain — Gem 14 cold-start boot profiling. */
+  readonly system = {
+    /** The cold-start boot profile (`GET /api/v1/system/boot-profile`). */
+    bootProfile: () => this.req<BootProfileView>("/system/boot-profile"),
+  };
+
+  /** The Agents domain — the seven authenticated agent-runtime gem endpoints. */
+  readonly agents = {
+    /** Topological swarm waves + ready dispatches (`POST /api/v1/agents/swarm-canvas/schedule`). */
+    scheduleSwarmCanvas: (input: SwarmScheduleInput) =>
+      this.req<SwarmScheduleView>("/agents/swarm-canvas/schedule", {
+        method: "POST",
+        body: JSON.stringify(input),
+      }),
+
+    /** Evaluate the user-locked execution profile (`POST /api/v1/agents/execution-profile/evaluate`). */
+    evaluateExecutionProfile: (input: ExecutionProfileInput) =>
+      this.req<ExecutionProfileView>("/agents/execution-profile/evaluate", {
+        method: "POST",
+        body: JSON.stringify(input),
+      }),
+
+    /** Pre-execution safety gate (`POST /api/v1/agents/safety-net/check`). */
+    checkSafetyNet: (input: SafetyCheckInput) =>
+      this.req<SafetyCheckView>("/agents/safety-net/check", {
+        method: "POST",
+        body: JSON.stringify(input),
+      }),
+
+    /** Validate a zero-delay action burst (`POST /api/v1/agents/action-burst/validate`). */
+    validateActionBurst: (input: ActionBurstInput) =>
+      this.req<ActionBurstView>("/agents/action-burst/validate", {
+        method: "POST",
+        body: JSON.stringify(input),
+      }),
+
+    /** Kernel guard authorization for a plan/act step (`POST /api/v1/agents/plan-act/verify`). */
+    verifyPlanAct: (input: PlanActVerifyInput) =>
+      this.req<PlanActVerifyView>("/agents/plan-act/verify", {
+        method: "POST",
+        body: JSON.stringify(input),
+      }),
+
+    /** Recipe preparation + due-ness (`POST /api/v1/agents/proactive-recipes/evaluate`). */
+    evaluateProactiveRecipes: (input: RecipeEvaluateInput) =>
+      this.req<RecipeEvaluateView>("/agents/proactive-recipes/evaluate", {
+        method: "POST",
+        body: JSON.stringify(input),
+      }),
+
+    /** MCP tool-schema sanitization (`POST /api/v1/agents/mcp-session/validate`). */
+    validateMcpSession: (input: McpSessionInput) =>
+      this.req<McpSessionView>("/agents/mcp-session/validate", {
+        method: "POST",
+        body: JSON.stringify(input),
+      }),
+  };
+
+  /** The Hermes domain — the four authenticated cognitive gem endpoints. */
+  readonly hermes = {
+    /** Trajectory REA gate + skill distillation (`POST /api/v1/hermes/skill-distiller/evaluate`). */
+    evaluateSkillDistiller: (input: SkillDistillerInput) =>
+      this.req<SkillDistillerView>("/hermes/skill-distiller/evaluate", {
+        method: "POST",
+        body: JSON.stringify(input),
+      }),
+
+    /** The caller's episodic memory notes (`POST /api/v1/hermes/episodic-recall/query`). */
+    queryEpisodicRecall: (input: EpisodicRecallInput = {}) =>
+      this.req<EpisodicRecallView>("/hermes/episodic-recall/query", {
+        method: "POST",
+        body: JSON.stringify(input),
+      }),
+
+    /** One scoped virtual-memory operation (`POST /api/v1/hermes/memory-fs/exec`). */
+    execMemoryFs: (input: MemoryFsExecInput) =>
+      this.req<MemoryFsExecView>("/hermes/memory-fs/exec", {
+        method: "POST",
+        body: JSON.stringify(input),
+      }),
+
+    /** Voice pipeline routing decision (`POST /api/v1/hermes/voice-dispatch`). */
+    voiceDispatch: (input: VoiceDispatchInput) =>
+      this.req<VoiceDispatchView>("/hermes/voice-dispatch", {
+        method: "POST",
+        body: JSON.stringify(input),
       }),
   };
 

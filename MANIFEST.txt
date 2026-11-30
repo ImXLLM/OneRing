@@ -1,81 +1,47 @@
 ===============================================================================
  MAIRON — Sovereign Intelligence, Quantitative Execution & Autonomous Capital OS
- Remediation Seal v7: 16 surgical gems, 20-layer quantum DNA v2 & eigen-bench
+ Remediation Seal v8: full 16-gem runtime wiring, fail-closed gate & 4-target
+ exposure scan — frontend, SDK, admin UI, docker/CI and manifest sealed
 ===============================================================================
- Packaged: 2026-11-30 · base dd556b9 — full gate verification of the Seal v7
- two-part assimilation (cargo test --workspace + fmt + clippy -D warnings + rea
- step6-gate 10/10 + release-exposure zero):
+ Packaged: 2026-11-30 · base a9b378d — full gate verification of Seal v8
+ (cargo fmt + cargo test --workspace 1,127/0 + clippy -D warnings 0 + step6-gate
+ exit 0 with 45 rows green + release-exposure 4/4 artifacts 0/0/0/0):
  1) SCOPE OF THE SEAL
-    Part 1  gems — the 16 surgical gems from ArenaAgent@d3a72b4 integrated on
-            Seal v6 c06e3a8 as commit dd556b9: channels ingress (bot + server),
-            media loop + voice dispatch, MCP session registry, execution
-            profiles, era ledger, safety net + incidents, action bursts,
-            android limb, blind credential proxy, virtual memory FS,
-            proactive recipes, capability sandbox, plan/act checkpoints,
-            fast boot + release-ultra profile, swarm canvas (agents + sdk)
-            and the skill distiller (234 new tests)
-    Part 2  quantum dna v2 — the 20-layer quantum probe genome (00..19) and
-            the 7-model Arena matrix land in crates/ai/src/
-            omni_genome_router.rs with deterministic wave, slug and
-            core-genome projections (100% backward compatible with the
-            9-layer GenomeLayerId); the server-side Google Gemini / Gemma
-            adapter (crates/ai/src/gemini_adapter.rs) carries the API key in
-            the x-goog-api-key header only — the endpoint URL can never leak
-            it and a locked unit test proves the invariant; the eigen-bench
-            suite (crates/hermes/src/eigen_bench_and_corpus.rs) ports the CAS
-            write-skew counterfactual, the exact g2j Jalali algorithm, the
-            mutation-killed withdrawal invariant, the lossless basis-point fee
-            split, the v2 output stabilizer and the typed trajectory scrubber,
-            and locks the corpus v2 audit (123 nodes / 61 pairs / 376
-            redactions / zero raw secrets); grok-lab telemetry is scrubbed
-            before storage and usable_for_training is fail-closed on trace
-            validation (35 new tests)
-    Gate    step6-gate.mjs kian-server surface now sums lib (148) + m2_gateway
-            integration (7) = 155 and gains the Seal v7 row (grok-lab
-            telemetry scrubbed + fail-closed) — 31 rows green
+    Runtime  all 16 Surgical Gems live on HTTP routes: Gem 14 cold-start boot
+            profiler (4 startup phases + GET /api/v1/system/boot-profile), Gem 01
+            channel secrets locked into ServerConfig (76/76 env parity) with live
+            POST /channels/{provider}/webhook dispatch through BotCore::handle,
+            Gemini multimodal inlineData STT voice path, and the 11 authenticated
+            agent/hermes gem endpoints (swarm-canvas, execution-profile,
+            safety-net, action-burst, plan-act, proactive-recipes, mcp-session,
+            skill-distiller, episodic-recall, memory-fs, voice-dispatch)
+    Backend  withdraw request + balance debit fused into one BEGIN IMMEDIATE
+            transaction; grok-lab telemetry double-scrubbed (redact +
+            scrub_trajectory_secrets); war-room/i18n/supremacy routes locked to
+            require_admin / require_session; market quality gate enforced at the
+            DB boundary (active = 1 => mairon_score >= 85); #![forbid(unsafe_code)]
+            on all 11 crates
+    Chain    7 Solidity findings remediated across the 4 Base contracts and
+            verified under solc 0.8.24
+    Frontend SDK bearer propagation + 12 typed gem client methods + real market
+            reviews endpoint + authenticated live quant deployment; admin console
+            interactive escrow release/refund; miniapp forge score alignment;
+            monorepo typecheck + lint clean without deprecated `next lint`
+    Gate     step6-gate.mjs fail-closed (runner exit 0 && passed >= 1127 &&
+            failed === 0 + exact per-crate pins + 76/76 parity) and the
+            4-target exposure sweep (kernel/web/admin/miniapp, 0/0/0/0)
  2) VERIFICATION RESULTS (this seal)
     cargo fmt --all -- --check                       -> clean
-    cargo test --workspace                           -> 1097 passed / 0 failed
+    cargo test --workspace                           -> 1,127 passed / 0 failed
     cargo clippy --workspace --all-targets -D warn   -> 0 errors
-    rea audit-release-exposure (kernel/admin/web)    -> 0 exposures, 10/10
-    node tools/rea/step6-gate.mjs                    -> PASS 10/10 (exit 0)
-    PEM trigger literals in tracked files            -> 0
-    MANIFEST completeness                            -> 728 entries / 0 mismatches
+    env parity (tools/check_env_parity.py)           -> 76/76 index-locked
+    node tools/rea/step6-gate.mjs                    -> PASS (exit 0) — 45 rows green
+    rea audit-release-exposure (kernel/web/admin/miniapp) -> 4/4 clean, 0/0/0/0
+    MANIFEST completeness                            -> 731 entries / 0 mismatches
  3) ARTIFACT SHA-256 — EVERY TRACKED FILE (grouped by area)
-    ── repository root (30 files)
-    6ad5538644789372404f5222c4224ee000be61c39eff2387aa1455e8baa86855  .dockerignore
-    1f98bc5873749c9d28c7b50265ed4867627ead377a5eddb152b2177c244060c5  .env.example
-    bec959330ca3c6ece0c5fc0121c03be3121f8a0bfaee8a599f82ec745f971bd3  .gitignore
-    d778321623682ec7d8db7cb0e3026cebd88c6b42db7524f2879aefe555b32dc5  CHANGELOG.md
-    df4a580173797cd9107378ee72b8b0844e648b3a3dc6a5731055ac5b5da351eb  Cargo.lock
-    dc9f00b78c16f26b66fd6f1ac8df992da527f539c37cb6ec3395f18e89d695e6  Cargo.toml
-    f292262578d7c186a5d14dcf15cc66871e196e07e39d4ac3b93f78f285adb8d9  Dockerfile
-    1cc311dd38975201babee678c416a947fde0e83487626ec8eea2de86ae8ad275  LICENSE
-    269c3df6a4ec2c0cdefb214e64d9761ef504467efc1ee834393985f42aedea81  Makefile
-    dea76c97199c55f65a388e3ba1b70c33f2943bd56904fba0708da1e56268f197  README.md
-    cd9ac38abaa52d65130a064a7f70f655299406745313a9107751a29985c21805  REA_FINAL_VERDICT.json
-    46d20fdaa7b504fe830f12a22a26ed7f9010dcd815e263e4cc44594790feadc0  clippy.toml
-    ff1cf8790ffe2667b5a75c928b0093c3499f3eefbbb3471eccc1253294f552df  deny.toml
-    fa68778eba7dbedd76e537bf390c944f7e2261c0640f37d3d91d3079f899edfc  docker-compose.yml
-    094e54d31cd0cebc08d1288c7e134f2e38a5f4e3a7dcc2e5248004ca63b0cc21  next.config.ts
-    b831eebf0d7bb4e15759f7e1fc555eb1cdc74cee82d102d085f34895030820a5  package.json
-    7a8d63e99f2c43ac6ad51a7db8c8e6380cb983100cfbef8a679711d494ea72db  playwright.config.ts
-    62d774890885a0a72816c080b63689db51f7017b4bfca1706cc0075d43299c78  pnpm-lock.yaml
-    cfa5ff1eff2a964bdb221f8212c57a4bcc1dde5f3e4d613909db1ae100e3ed74  pnpm-workspace.yaml
-    a539c6d0bc47f68e8b5f5d71cc0e6ee5e86e329dd189373f99b16b5aeef8cd3f  railpack.json
-    ffc36b76d018fa4a217d59314e9c7d1e81679f978046e671fd713a96bc30e1ce  railway-env-v1.0.0.json
-    d7f2a105517ed7a696a1e8cc705e1e905cf205423783f03666845a9b99cd061b  railway.env.example
-    7dcd07cf413c4d8c75d04852dd9476b7bc99f7adb447cb2573f601db0f6dd9df  railway.json
-    856fd44934445df1495d5dc106a49e7a164facf324dd917bd2cb027839b848fa  rea-scorecard.json
-    2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4  rust-toolchain.toml
-    a72f230180ccfaf10db0b4e339b9d9066d2a678174b3da29cd9c905ee92f2cc3  rustfmt.toml
-    1667220ad53964bc3eb1001c7ecb2805b3cb4eefd0c8d1b5945681a116c6d73f  setup.html
-    1938530ca9a06a6ca06991b03cabbfc5723b7af67ac1c95da32cc00610dc611c  start-railway.sh
-    dade41328a214e55d3dcd75ba117831b2bdf2500a19872ab2aeb412cf6e8d64f  tsconfig.json
-    43578cf6231133f3afd8c2aaa73b2e6443c87a1ee12140c553149e73d08b7f41  turbo.json
     ── .github (2 files)
     f350be472cdba4bb20e1ab8cdd4ff7f2d2aa7de789cecb36b6aa1bf2602b33ca  .github/workflows/ci.yml
-    557b5b266dbcf18d39906dcecffb067652e8e082b09d22128b2006f8678bb066  .github/workflows/release.yml
+    8237c11896ed59922219b677478f84782ba0ff5ab2b19c806baa7fcd67fa7b23  .github/workflows/release.yml
     ── KIA-BRAIN-OS (16 files)
     65f5d7a6247d27bb4a9966c08079fb64927be3bf4ca4d8b0e5f3ff0224e7e3b4  KIA-BRAIN-OS/01_DNAme.md
     c067d229187eefa09ff0943587569de7145703fd852d063254dc5bd68d5268b0  KIA-BRAIN-OS/02_DNAwork.md
@@ -183,21 +149,22 @@
     f3bf674fa6914f91ea269f32f1394814a803e8dec137671814b45b34f44668b7  OMNI-MODEL-GENOME/sovereign/06_LINK_Router.md
     66e7bbf9f1656f942e6e5f7577f1b22f3de3702ddba54e23cea08a9e749c0a5a  OMNI-MODEL-GENOME/sovereign/08_LINK_Extractor.md
     22562feb2a64899bf19b16ab663af4ea1497e78e02e35ba6778d28342b7dd9d2  OMNI-MODEL-GENOME/sovereign/11_UNCHAINED_KIA_DNA.md
-    ── apps (178 files)
+    ── apps/admin (14 files)
     1ef5d7157c3d0611b0c15104b162645042a6a85ddb72e2065b910cd6a618a547  apps/admin/README.md
     e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  apps/admin/app/.gitkeep
     a6e9c970d9136b3932adaca767440b52549f6210a36bb3f6adc57422c3c713e8  apps/admin/app/globals.css
     3ba10c9d27370250ed1510b62a50dac720e9ff107a61f4701a770f3528608251  apps/admin/app/layout.tsx
-    bf7bf4e2be9e873e929b714f3520681f34fcaf75a1de822b7e80ebbad6cb5918  apps/admin/app/page.tsx
-    60f6934533136d59047079e118c7d52560a111db6be51f7211f11ae8a8494aa2  apps/admin/lib/admin-api.ts
+    4a588b42514402a5367a0c1d6b6e5f10968b6f0bf9137e760090933f0bac10e7  apps/admin/app/page.tsx
+    eae891222c7a7c56b0cc1e20155d2dbcc6b297f816655b7e644e330d0c826205  apps/admin/lib/admin-api.ts
     1862ac4bbbc5192d4bf562161df66ea547ed3e67173100656ab606ae9797db2b  apps/admin/next-env.d.ts
     427030711184e30f82a859d2a8a4c1aad1760bab967ce021fbd8bbfc71c0f2d3  apps/admin/next.config.ts
-    bddc14dfac4070f2a9ab32b8dd0e698296594b553b3bc608d2f202be3501f9aa  apps/admin/package.json
+    b29c0c61f7e1ed1f1e57a94948e2e93d916c1b0a68742f60adef8a5a6c93266c  apps/admin/package.json
     a1a188221f064d964dd9958c3d48b0c23252fabbeb6099d95ee8e15c764718b0  apps/admin/postcss.config.mjs
     5dd7bab5708187547b2270ce56256db229b5542c101cee8a2bd385bf5b1f8727  apps/admin/public/favicon.ico
     85e3d4f4ef2f751694e5cb007158ae0ca1d9ee2a8b6b9e5cb576da64b2bcc445  apps/admin/public/icon-192.png
     45ce215168f8567ab7989c0b69431078f02b58a119e24f1e84d97b4d96053a12  apps/admin/public/logo.png
     8fedc3bfbda5247835147262a884899f97877e67d3a88f86dbced532e951af6f  apps/admin/tsconfig.json
+    ── apps/miniapp (27 files)
     4655943c4a59ccf7c326a06070d33ca33c85ce36727f8d3bfb406f1a4bee9a14  apps/miniapp/README.md
     e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  apps/miniapp/app/.gitkeep
     00d1b445eee9bc8595a2d9329ff66f1ee0e2c0ff51bd7ae52c273c27b852d891  apps/miniapp/app/builder/page.tsx
@@ -209,22 +176,23 @@
     2e5b7764aabe44129b47bce7003e41e7fa214c66a934ce26775a363a978a2481  apps/miniapp/components/kian/guest-gate.tsx
     b2b28ac38e77370ba91e3325859ba326bf45d8dabe2b86eb24e9ee0e68a14e8b  apps/miniapp/components/kian/mini-shell.tsx
     0bcb4fd9ef5d1b3fec992801343571576552aa71d0e63f3e33d7a679b085122b  apps/miniapp/components/kian/session.tsx
-    b50ae8681b89d760698633764f2ce31a12332900cd26c24aee18ab085cc0ad56  apps/miniapp/components/mairon/tab-forge.tsx
+    8a1283db8ea069dbaebadf2be753faf278e2c4c83077b0f578de267fa0480c5b  apps/miniapp/components/mairon/tab-forge.tsx
     39b2ef24e6051dd1b43e00e015a7d8b3b93a49a4f5e952d4811c8289c364f7ba  apps/miniapp/components/mairon/tab-quant.tsx
     cf5e6614d92099eee0ac7f8dfbc9cb0c033fcb24d9842e6188d032dd87bbc04e  apps/miniapp/components/mairon/tab-wallet.tsx
     402cadebf98157a33c4a5bf4d687f88ffcf7a60ce702fe199e4a9db80104267e  apps/miniapp/components/mairon/tab-warroom.tsx
     3ae05a86b7b9ee6d5fca74f60bb03b5a017be5865060e0f91c2d2a06646ae476  apps/miniapp/lib/format.ts
     01a3fe0304568814ec26679772a0bda394c8621d73c92664873185e6163dfae0  apps/miniapp/lib/friendly.ts
     bce7f4959389a2287540def4a59ef6e426c82a356569b8e5f859ee80d4b81930  apps/miniapp/lib/kian-tma-bridge.ts
-    3a38e0040e05158e025547c33f28cd2d87b999e321b169961e52a586a167228c  apps/miniapp/lib/mairon-state.tsx
+    cf51fa2f87ba4b581d3b5d81e89f0bcd2c779e75d5e75eb11e65d1d4916e229d  apps/miniapp/lib/mairon-state.tsx
     f80357994c0430370a118ce8bc3f1f63c0b272248efe5548b5388caa049b38c0  apps/miniapp/lib/referral.ts
     dbe471213025e85a8af89d4a605047f214709fa5124b0bc92e90e2b18ee133f0  apps/miniapp/lib/studio-html-guard.ts
     1862ac4bbbc5192d4bf562161df66ea547ed3e67173100656ab606ae9797db2b  apps/miniapp/next-env.d.ts
     90d735e0580202228f70011db375be83116f57424f1a4b7675d58aad58674834  apps/miniapp/next.config.ts
-    eb0e9ee94e71f076f424f304462b67026644cdaac05063d95eec0f6bb027ce4d  apps/miniapp/package.json
+    5b8ac76c0b84b9842787b0581098e808de93062e0aeb6d594d17b8245035a63a  apps/miniapp/package.json
     a1a188221f064d964dd9958c3d48b0c23252fabbeb6099d95ee8e15c764718b0  apps/miniapp/postcss.config.mjs
     ad4833e8d9543d5986ef9e27187b3205104fb739a3fc37df9d55964c0ef65fa4  apps/miniapp/public/tonconnect-manifest.json
     d5a56c47f1f23114d56bb29705e19f4b6abb5819a71ee21d134d7aa6568ea89e  apps/miniapp/tsconfig.json
+    ── apps/web (137 files)
     0406e9032c92d8906099649149c2cc0bf7bb70052e12914ac6f47f03debcc05d  apps/web/README.md
     2b89101a35e734f191669a55bb3ef8f9c9e577d180a5831a75e728dd76c9c07b  apps/web/app/(miniapp)/layout.tsx
     98969a8bc068f8786db8a26a8f337c7443bc3b1bc223ee35efa9dff689a37c71  apps/web/app/(miniapp)/market/page.tsx
@@ -259,7 +227,7 @@
     cb2b911f6fd4347a188b996a6f46bd7e27c65383a585e4c5b1fedce6984b1cbf  apps/web/lib/telegram.ts
     1862ac4bbbc5192d4bf562161df66ea547ed3e67173100656ab606ae9797db2b  apps/web/next-env.d.ts
     9ef92a3f1e2efbdd09362cde16d1b71a9f34936f3800643edc314dfbbb8198bd  apps/web/next.config.ts
-    7d723bcb7069bca457d9e8f9de7dc3b5919ed15f2a7a9adb691b8745462dc39f  apps/web/package.json
+    ed54aa2e5da4066121843e29e8c250393681c88997581c966bb09c5b44e64915  apps/web/package.json
     a1a188221f064d964dd9958c3d48b0c23252fabbeb6099d95ee8e15c764718b0  apps/web/postcss.config.mjs
     5dd7bab5708187547b2270ce56256db229b5542c101cee8a2bd385bf5b1f8727  apps/web/public/favicon.ico
     25b277bad02c9635ca0f9827033e8a29aeed468a8f21907dc7a4dfa05f9219e8  apps/web/public/icons/apple-touch-icon.png
@@ -363,12 +331,12 @@
     2f626705cd570f416250f934b3dda2bf2acc0f68c7a52ded783fcd3d96d30c0a  apps/web/public/tonconnect-manifest.json
     409bea08a68d1638ab3810ee15c9f8dc2411988c3444a0decae5217c83cf8e12  apps/web/tsconfig.json
     ── contracts (5 files)
-    9db53738ff5e17133b111e8e45ba4bf7e847c7114ca3181a3c02d5382bced035  contracts/base/KiaBaseEscrowTreasury.sol
-    c4a1ea8ff9a87b19ce1d6fecf1e8c5169b1a94015b2b8f26f21e445205d4ba65  contracts/base/KianSovereignTreasury.sol
-    e83b3514d8e75bfb5323ca6b759faf74ba59f844997d8ebfad9825b27ea57e88  contracts/base/KianSovereignTreasury8453.sol
-    a286629eecf31831c32da35b525dde6662dea9c29b47f89df5db04ebb8315e9e  contracts/base/SECURITY_SCAN_REPORT.json
-    77cd8c6ba32f0928eea0989b4bd2f9a4beb858504f673ca614b7ccd12d1ab46e  contracts/base/ZeroXKiaToken.sol
-    ── crates (266 files)
+    84f5e0c3dec776a0f905229eda1d9a2debde68d55a112193287d9a7ef931a273  contracts/base/KiaBaseEscrowTreasury.sol
+    91b2a211eb1fb5ef11b91c2244d18d5534b48e324e6aa853ee1ca08989544697  contracts/base/KianSovereignTreasury.sol
+    1c9e4ceb47c4796c2dd2b7a1adf6c33803f66ec72615fe4a9daad8426f12a359  contracts/base/KianSovereignTreasury8453.sol
+    47caa9986fc82f362e3e67869005434e142fe6a3d0932a107629b0ca28715278  contracts/base/SECURITY_SCAN_REPORT.json
+    a1a68f866c7e8fe2162e70c6ef1d4a432a856eeeba66591c053f31c76af740f3  contracts/base/ZeroXKiaToken.sol
+    ── crates/agents (14 files)
     345654e45066a736902294bfc3ad5569c207bc6810f9610bc89259e33701b536  crates/agents/Cargo.toml
     4915ea4b9f3ff8efb8ad4fe4650673585631bc30219fb232789940fe7b06d3d7  crates/agents/src/action_burst.rs
     1b6eca2eb0203aba26a4c8dd41410177e3b272476eac3af76a9344f8af91b9da  crates/agents/src/agent_reach.rs
@@ -383,13 +351,14 @@
     f126f313c9929cffce1e882f9d09fe537c6e6ecdf8ec04900fc5db91cc73b2c1  crates/agents/src/roles.rs
     ee7f57d9ebe84d333551fab01235fc8af32b78d9c5467dc5c562367bb6ae12b9  crates/agents/src/safety_net.rs
     f7781a4fa58bb7897bde15c2d41f2722de866dcb3f0955dad749ed7312f94754  crates/agents/src/swarm_canvas.rs
+    ── crates/ai (15 files)
     f0437db1e690e0fbc71359daa4250575a08cca8e35f8afe34481bbdef7a25561  crates/ai/Cargo.toml
     115ad3c93dcb49d478a5db90d8bf35f92323f95fb8c7b5bfbc101d0cea494d1d  crates/ai/src/budget.rs
     d64afbef1d7fc83948ee30348f970cc11459ac3d886c146a25e5abb6375018ab  crates/ai/src/client.rs
     193ecd91b3e2d37a28bfa01b7aa17f81224f19d54601591e9979c1d2e6a4bee5  crates/ai/src/compressor.rs
     6d08af0b4d47e03ddd02d88e8c9dc6c5498d875f184a691a77621ecb6e060437  crates/ai/src/free_llm_registry.rs
     9c84c78fa170eb72a5551e1066aa98f4a8aa1b37255f7bb8bfc517852698f029  crates/ai/src/gateway.rs
-    9e39f8ea8c23b55b56e638793ccb4910d8af4cab8d5059529731850202c6ac4e  crates/ai/src/gemini_adapter.rs
+    437b7806f8e464da9641c9ddc9044d8313c01960a9b35f1d9bbba6b603c25932  crates/ai/src/gemini_adapter.rs
     8f3c329f06bb167e03d8fde2e091875d050215b7e950b5da90e5ac1fa98621d5  crates/ai/src/history_repair.rs
     065bd815def3223aae156d7ac2f0b36292ce7dcfb519487f2215236944fea971  crates/ai/src/lib.rs
     465ec479d8c5811ba774b956e9b1a5923dda2dc51a27da152d3e2f41a2586e60  crates/ai/src/media_loop.rs
@@ -398,11 +367,12 @@
     a4e8087942492236141c24d93e1bffa8f05cf1b6956586de7dc68885b54f43c3  crates/ai/src/redaction.rs
     305c5a61bc98434cb5f0aae7feca8b8089df267803b85c3f20fe234d07cf1244  crates/ai/src/tool_parser.rs
     129b8c4f6702a19067a22afdb9d28d8929b6876007e47899e7bd36d06ade2e83  crates/ai/tests/live_upstream.rs
-    1426a5391acd321325ea86a1da6afa6688b134d2c2e991987f8b794b5fe26f5a  crates/bot/Cargo.toml
+    ── crates/bot (15 files)
+    56c053fcce1feebe35c31f86c700ae640016a58247c8eac1126aebfb9e3f5ffe  crates/bot/Cargo.toml
     9ef47eeade8d96d662a9a0e21b321435a32953ce8b3f47ea8b0312f91b6c7de3  crates/bot/src/backlog.rs
     989c21fe665345ff127cad50bf2a2ea45f191d662d827b60930ff0b02e54f561  crates/bot/src/channels.rs
     7ff2feba3ffd50a097dee7ec894a686088f4dd3b5fa99c93baacb9231103501b  crates/bot/src/kernel_http.rs
-    8bd321e532819fcb5504a3d1fd814feb40b410ae2b15da5c36ba0dab2e412422  crates/bot/src/lib.rs
+    c684ce3c1d8ba3140b335823389edb3f308df12bd16a85ec7706b004006c47bb  crates/bot/src/lib.rs
     f6b25e64949d8eeedb8c296ff6af066490c1c117239443a57b1a7617311697c0  crates/bot/src/loop_guard.rs
     bce18addcefa334795357cae6fb6e50985ebb6c835611c7e9acf0998cd61c78d  crates/bot/src/main.rs
     d75981d87461a0f7191380eb7558205ea8ce7efbb45afa21d2bcd9fa76611ad1  crates/bot/src/orchestrator.rs
@@ -411,7 +381,9 @@
     63c668154c9fff4158a03c6d5d4cab7ae022a5b322ea599f8479f0bf32ea3250  crates/bot/src/sovereign.rs
     80f6b355d0c1cb77ead633e8a3add93d1f3564d474534db8ed9552d1fbfd0f68  crates/bot/src/telegram_api9.rs
     7cc57abec3b764565e8ba0ba6d707d5879b2208f985455c288fdc6008fb50e5d  crates/bot/src/update.rs
+    5d1d5c10bb5b02b90b0e9690df8aa84fbd3afad46752223a8631d4f4095cb835  crates/bot/src/voice_backend.rs
     9fd376f2aa9d9003376f6cb0a1948dad9b9c6a6c120f4e9bfdbe3496f22b10c4  crates/bot/src/voice_dispatch.rs
+    ── crates/contracts (27 files)
     4e92478369e81c5e571306e2d6ac9354fae38769ba06ee3e5fd0923e60535b57  crates/contracts/Cargo.toml
     fc47385681c9aac154f4470627572ff32bd5f0e3b1c79203d24d27452c545b5b  crates/contracts/src/accounts.rs
     57935e1f6ce4f9c1ce914fe4c08b74f943e5bdd5dd9d3845c6764e08c47d3872  crates/contracts/src/arda.rs
@@ -424,8 +396,9 @@
     4c45c4a8417b1c4bda6618ac35c428869e7ab08f83e1488e19866c1f0cf05e6e  crates/contracts/src/economy.rs
     5d93f43d16198c58540de765265c351ed8e0963a32cb51dc8e1ab34ece9ea768  crates/contracts/src/error.rs
     d4de2de5c4fb2159633dcd6fce6663aba2dd26f7781719d104e9bbb81a9d5f57  crates/contracts/src/escrows.rs
+    e8589eba9b74501630c960aee8ac70c046552a1c17333b57f90221a19e90a69c  crates/contracts/src/gems.rs
     96eb24ee151c0cb01c4148017bcb37f64b0f2656d223711d0a058ff13676ca9d  crates/contracts/src/grok_lab.rs
-    427f2be0af2d87a541b4514ed8e28070c17198a74588fb066d083e88f3e2d074  crates/contracts/src/lib.rs
+    d0114d9a8a8a8523d3654a3495c0fe94e25aefd306288ad90f3f6e5029c85a64  crates/contracts/src/lib.rs
     3cf8425da7f27c94e85a156ec107dbf8f8fddaa23f1035e45d1aa0a8f21f8466  crates/contracts/src/market.rs
     75bddc92946034bd92a6571d0644c4a41f0bb3e892aae3df5873bb4563829e58  crates/contracts/src/monopoly.rs
     7d9bb8699e9bb84fa87686530a1d98e2b8f1e76ce6cfe999934e92219f4e1120  crates/contracts/src/nation.rs
@@ -438,6 +411,7 @@
     dfe398d19ccbb4fbcbefc676fc3cd85994645b761be56e5beb9a2b9a979c95a9  crates/contracts/src/wallet.rs
     7ff73ad192d4bd7807492a72100f5c79b15b3ff303d7dd14070b533f8822ceb6  crates/contracts/src/wave10.rs
     91f878a342029b8cb05637736346749a341e4bb77929103dc1ef5354cadf735d  crates/contracts/src/wave9.rs
+    ── crates/db (39 files)
     fb83ae8651ee392d13d79a4d4c408827a4a8b162def5c0fd45d5ab34410fde6d  crates/db/Cargo.toml
     31eabdb9ce2f7d9c7f29cc50b84752de1fd77511928fa5115add1362bf32689e  crates/db/build.rs
     f2180967d2eb6ae7b8bbf239b25ffa1152f8a94005e01803b104e941bd0b7726  crates/db/migrations/0001_init.sql
@@ -466,17 +440,18 @@
     149c001f2bdf636164e20f945fc71538d21b3e5d27185f2b312285fba4d49750  crates/db/src/outbox.rs
     2c6f1006053045e62d747ae9c30b563fefa3c92b42cf0b529c570b8bd1765ab9  crates/db/src/proof.rs
     3a2f2db1c6b3f7957d9d8ca744ffb98b0021113cf2874b12df2944a1d57772f4  crates/db/src/quant.rs
-    08e9f1b5a4414bd7be9486fc90722f806e056a5992af3776ce8d60b01e91fffe  crates/db/src/queries.rs
+    c481725d1e6109dec74f38f0a8344d502c2df14ff97b6f6ad8a3c2ab7e8b2a91  crates/db/src/queries.rs
     79e9eff0f7a7fd97dc0c0e93c72e1ecc847ea4f4dd72a8bb6ad76efc12bcf137  crates/db/src/sqlsafe.rs
-    5fa4fa3a0200dbead48f7703263b03e6192d9f9562137f6fa342a128815a0301  crates/db/src/store.rs
+    159b1233aff4db94a844e0fa73e0f7e807c79fe6278cd29134c049f3ecd657ca  crates/db/src/store.rs
     b6e0b32ee52ac7171c90ad244115779701b2d32932f62b6e7a6d7e91847ef67b  crates/db/src/studio.rs
     d29a0148dba0c047a113cdcfd7bc23198eb5cbca27b9a02062e840700d443577  crates/db/src/supremacy.rs
     183e4d340e97038ab49a6595166272ab4ee97559425cbf7e7b5a461b23b4f9a5  crates/db/src/users.rs
     6d1a8cb089be542009cf9f8d1d24b3978fd8e483bda61a527a7ed3c690ed6471  crates/db/src/virtual_memory_fs.rs
-    b9a3490827eac6ee5a616035518d31556c411b2be5d9e5196088f367be558f0e  crates/db/src/wallet_chains.rs
+    6414b8ea59bd8e5694690a619f9d128dbc3a372553d74d3393042ecad1d01a75  crates/db/src/wallet_chains.rs
     f92c9b9286f9ac3cb8dc9c26bcd496b7f0a6a3ea0a01bffc00c15f7d3a09bfb3  crates/db/src/wave10.rs
     57d041159c7232c0b5fb729535533fccffdbca3df78b25aa952e509f1aaa046f  crates/db/src/wave9.rs
     01d4fad32ddb6b48275add188c4962b975a68f386b3393e573898f75f01b0c7b  crates/db/src/wire.rs
+    ── crates/domain (12 files)
     274d7fd7bb7169e64916114936d0f87828eb76863531b3d69e510911aa44c6cf  crates/domain/Cargo.toml
     ff5d746101cf65b4d9f421cf87d7b25c5aba73288b4270e7f53d00d439c27d2b  crates/domain/src/cas.rs
     b7097370fc86337540c18982553342c192d2017996492430de6fd96ab0bf0025  crates/domain/src/charter.rs
@@ -489,6 +464,7 @@
     1266b0a6d14d99c16d8b64e5346692c8c680a8949d7dd80ad1ab5e6a800a8c52  crates/domain/src/money.rs
     53af1e9ff49c87e2cfd86d7a2fb10f00dde859ef36d4dbb4017de15bffe97abb  crates/domain/src/viral_ranker.rs
     31ad3725d09d8b58271025db1668016a4f501d72bd1639e758a028f2b9a65184  crates/domain/tests/properties.rs
+    ── crates/hermes (35 files)
     1119b23ba1c244a9f48d01601f817ba585c4e090563f950c30808239f7595594  crates/hermes/Cargo.toml
     8d5a3708e45c81dbfc70355a3363add7f7bf95b838aae49a0d59735ee0b013c2  crates/hermes/KIA-BRAIN-OS/14_OMNI_STUDIO_AND_ADAPTIVE_UX.md
     36d072ce7125a004849aef2ed755e84bdac03d02b89d6d217a05d25bbe5627ad  crates/hermes/KIA-BRAIN-OS/15_CCXT_AND_VIBE_TRADING_QUANT_ENGINE.md
@@ -497,12 +473,12 @@
     892861d2c395579e72a75694ec5af6c4099fc748585e9865543e4dff72dbcc9a  crates/hermes/src/approvals.rs
     c431916b0fd9cfc2705b0bfb430bf40f2e2a3bceb0b45bfd79fea1e8a76ee724  crates/hermes/src/arda_fishkal_engine.rs
     f9a2a1317a68e1cb35b743d113ff37cb5f5264d83d19ba6d24ba4711f7ac7e10  crates/hermes/src/blind_credential_proxy.rs
-    4f8c01dc5fe9be5062df96e10d7166f5e5abd35ffab7b7cd118d956108506a95  crates/hermes/src/builder.rs
+    c2b7c8141a267f800b6b8b26ab0a76aba50c3596749f7412d6d588a24b6c2376  crates/hermes/src/builder.rs
     a3d5f2aec2ca78088dc4a42eabbe601b89949b1365dabe65be4ca8d2ad4c9bde  crates/hermes/src/competitive_supremacy_engine.rs
     b14b0023a16f445d415ec764ed5e115444117148a2f02e382f7ef6102eccdeab  crates/hermes/src/creator_dna_contract.rs
     1205bb4b6f742dbb2b79c006ce4ad098166367586009c180183ae78e42a02051  crates/hermes/src/discipline_gates.rs
     7c995b1530e9e9386dd767f2a56d95499c183ea2dcb00ad2a96854b7f0796d26  crates/hermes/src/eigen_bench_and_corpus.rs
-    a94451624c5e85a099333ad5c0516d910a7c663a23c94d098f86fbfb196f920e  crates/hermes/src/engine.rs
+    e0917b4bd3aa8d69880096ca007476dd23bde38182fdead0b6ba2958d55590fc  crates/hermes/src/engine.rs
     04c8c216fed04131be2f93f8e8162c70224dd46baa430292b3636ace87bb0a16  crates/hermes/src/era_ledger.rs
     9ecf16aaf3eefbaba0a653a924b3e355fc1fd7cea279de61dc404b7d76592a71  crates/hermes/src/faq.rs
     5ae3c0bd4811b664f6b2ad069167fd8b951b12f9471279cb5da5dc0293d00b93  crates/hermes/src/fuzzy_patch.rs
@@ -512,8 +488,8 @@
     f09e3d05c23f44215e1db70953722613d7f6e3fdb5729e89345943f59036e5c7  crates/hermes/src/memory.rs
     76770b5a2f9d24ba2525ba6a0561b3ff97b731808f1e654febe77a6184d73eaa  crates/hermes/src/neural_hud_studio_engine.rs
     a43b09d625fa29acd3f9dddac89faf42285a637500356f551b6d18ce9b52165f  crates/hermes/src/prompt.rs
-    1803a7861ae48f97d6791cabeb61ce21d1a02da3c391a43954f23ad68b4e57d5  crates/hermes/src/security.rs
-    60ec7bbb9708ee6a544307c8d74e5dd8a9821353e9848d9dd805fbb9e6991553  crates/hermes/src/shield.rs
+    ccdb6c009c27de5f6c7310d1528679dfffacf920becd3daa06727a6473412737  crates/hermes/src/security.rs
+    ddaf9dc8381157e5b3abe99a4752b6f51017b11615f9496b6d769a1a6f311884  crates/hermes/src/shield.rs
     2b38eb8f7de1f2b3b1771b63e100a38643ea6c5c343ec6b287b65388e3ae7647  crates/hermes/src/skill_distiller.rs
     c1f472f7f75675df534261c152a4d38110ef2879e2b169ee8f3281725b223114  crates/hermes/src/skills.rs
     fb80d8b4e29c91baf84c2172b7b7f56d87169971253aceaa905a94f8d7358fd2  crates/hermes/src/sovereign_monopoly_engine.rs
@@ -524,10 +500,12 @@
     3cc18326daa063dd9b6ffd2ac1817fc3ca0d96931362f6f2c3278c7530b3512a  crates/hermes/src/vibe_trading_engine.rs
     5b13bcd9f2e239db44300b5c6ecaf143879156da184bf575e05618d994a0d610  crates/hermes/src/war_room_simulation_engine.rs
     3995f74afcc19cfbea0a356f01142fb33bf3a456a2f008b00089dfea1a0df024  crates/hermes/tests/properties.rs
+    ── crates/nation (2 files)
     95aaef31d51f4a8940f5ea4e3d4b2f719c26214a74ac1065975ca13a5daa615a  crates/nation/Cargo.toml
     e5ce8abd99aec601a166ddc92452049ab58808f17e083e67dbbb7b5274cd9e0d  crates/nation/src/lib.rs
-    488cc4ba31d92077e3117d3a61263ec5e7799da070c37a0e43dae16ac03c19f1  crates/server/Cargo.toml
-    5ec4b99f8c3394b47060ab6117a9c130c114d71e9e37fe01e9af984102ab7aea  crates/server/src/config.rs
+    ── crates/server (35 files)
+    4e73fa968a2ba864f1ccb0702f34a208a1b76648dbd25071ae6fda205a091c11  crates/server/Cargo.toml
+    d666792de597f7acfd566c11581bdf6793dff68c8fa124f4a15daf0e7d039c38  crates/server/src/config.rs
     5e34639649b840115d17274969f4266374e78d84a1611d85d148915ee848a09a  crates/server/src/error.rs
     8a92f14df77213b8fe6b2ee74dcce01414f7f2f85ade519ea547ab3f39663225  crates/server/src/fast_boot.rs
     2f150ededb814bad0cf783aaec5a1146bb33662769631f89765ee102d82322c1  crates/server/src/handlers/accounts.rs
@@ -537,29 +515,31 @@
     aa580d6d61cfa6ffa50e0faadd559dafd6c2debeedb83dce8b54bc57d8f22080  crates/server/src/handlers/arda.rs
     3ef23584d4976c0803d4a5a94d477a6b248f1f8735c5b34f1c7116a8d5920b04  crates/server/src/handlers/auth.rs
     e23cb5610af2aa2b3bcd9c81e7808bd375ef323869415d0c9d50db98ed2fc817  crates/server/src/handlers/bot.rs
-    510c1aadad3eaabb3f05a16ddbacfb4236894dd0f57290a558df5a929018c2a1  crates/server/src/handlers/builder.rs
+    102eb6df08c1ce07ffbe23088af057ce78759ec0f8920eebe4e9f1d7061b68d1  crates/server/src/handlers/builder.rs
     d2ed4e7b577d911565613ef03b06fcfe331996750f089437cbc56de6523d3af9  crates/server/src/handlers/chains.rs
-    16ec9dd19410478c9d2cba538e879599395a666721701401faae25b99ea5b782  crates/server/src/handlers/channels.rs
+    6ef2bc7b048b9e7e198c7c4c73f3bd0695cd9ff43835debec7c5b6103cb6475d  crates/server/src/handlers/channels.rs
     0debf5f310c221d1af18b41795ed09ce51ba091fe03483686a11e5686e252bfc  crates/server/src/handlers/deposits.rs
     2c8aabd4ed42473907bd0b4e29a2c9f54f033ee275b079f0be61b012d60975af  crates/server/src/handlers/escrows.rs
-    3cd473b02f8e59859a2989e375d20ed79646ce2db0170c49714f0d97b1e2aadf  crates/server/src/handlers/grok_lab.rs
-    2b67d1fcda0a9c66e537c8de2a8bb7bda803c8d925f25dfb100c0f3e36472593  crates/server/src/handlers/hermes.rs
-    38028e4fb0c83a36d0a8153cb798e7ebec43e64291a955a5b34b00b8aa0615a1  crates/server/src/handlers/market.rs
-    2402abc9a02335686f47afc52c38ba64384157177a6f5799aa04189d7b4cfa86  crates/server/src/handlers/mod.rs
+    41bd559948e64998a7095099736de197651df9c41ae404a834529e757112bc07  crates/server/src/handlers/gems.rs
+    41a94b0078014d4b41307d75c5e7cde7a64c99db0027c0f6f601372559d8119f  crates/server/src/handlers/grok_lab.rs
+    ff13fbf4fc574879b925c8cf89ab6799addb50258b7ee954d4572eb648a752c7  crates/server/src/handlers/hermes.rs
+    499c6db2efe391e966c19e9dab734b403360f8f8ed1cfeeb50bf1e762679a5bb  crates/server/src/handlers/market.rs
+    f394e069b57896ecb87010d73e1aee18def5d2cb78397a14293de8edb3d42d1c  crates/server/src/handlers/mod.rs
     0cfb8fc6f40d2dcdaa84a52ef57e080de73064846b09a922a22e0fd944548fee  crates/server/src/handlers/monopoly.rs
-    ae957544d1d1c177563d9482f13a3ddefd9c05a59687536e6d610e38c4b24eb4  crates/server/src/handlers/nation.rs
+    3fc98b74281b42436a089d437c66bdaf3e9d9190a34fb98a13f72596abe190fd  crates/server/src/handlers/nation.rs
     97e2087df22e1c7ba3181cb78cc20a538aabbb8798b801a6e14d8f4c1da55238  crates/server/src/handlers/quant.rs
     62f528972d26f75c670120b17d86ff21db925c2fa4333b2d49938599393d72f3  crates/server/src/handlers/studio.rs
-    c9a3c82e199e6389ebed69bc1db36f598c8565ca5ddabc3eb1ca202afdf60485  crates/server/src/handlers/system.rs
-    8c3a37df7dd55f4eceb7aee7d2228b9d8f43346838ba524c8405b4fef451f7ba  crates/server/src/handlers/wallet.rs
-    02fa633802d2772224487112e96273dc6dc78b7f67755b20680fd309763f6f6f  crates/server/src/handlers/war_room.rs
+    4b4d466b3c3857034070369280512363fcc0db9d65a60328eb76923e5765f320  crates/server/src/handlers/system.rs
+    7697c6b8d4799e86f4d08000101bd048c725684cf5a97a1046ea44aeafe629eb  crates/server/src/handlers/wallet.rs
+    b0087605fc68eeb4f69eaac2128b24512648bd1da5ae1b9ac7c3a763b0fe69bf  crates/server/src/handlers/war_room.rs
     f8658be504f0abf534f3dec0a63f52a38ffded08645ca590451e2734663b11d8  crates/server/src/lib.rs
-    300057c892bc783f97c8fa7f822b9d367ac99d7509581260254439cbd14123d3  crates/server/src/main.rs
+    4116ecef8b2dfcda4e0a260bd6d6a69db754c84ccb2cb2303ee784576bc4ef08  crates/server/src/main.rs
     7c9a9a15eec9fa7603b885f54d0ccaa2b47688fd54bb125d2f4e030f255c21fc  crates/server/src/middleware.rs
-    792858ee57bfe81177035de5d27fd1053100f44fb83aa6048fb6e7c332ec877f  crates/server/src/routes.rs
-    14109121c8b4019efa2f7eda603e18e143ecaae9bdbfacbf478b1f162bb6b15a  crates/server/src/state.rs
+    8beb6a153721b271089362ee636079f72b75d9c9533e629726a1b507103d4c99  crates/server/src/routes.rs
+    a6d37416588ccb9a93746ae4b11b972bc934a8168dac8d5df3eb165700c78578  crates/server/src/state.rs
     5e02f787259b2e8884b7654ab387eb77bc9c68b99b04ae967ae599f5ffb50b82  crates/server/src/views.rs
     63bc808497cb53a30d7ee18cf61fbbde692dfbdb82b6634bea6d0efc6d1f9946  crates/server/tests/m2_gateway_tests.rs
+    ── crates/tooling (70 files)
     e1a5ad0d7b5a79eea93565cdf73a0f70c1f88a5d1599b15dd11a8e707e101205  crates/tooling/Cargo.toml
     1ba4bd98f33c69129863ab45b767646e6d59c1b77fa74897ab2fbb2fd0282c22  crates/tooling/fuzz_suite/Cargo.toml
     c3ab4494199d8778c1c6d75fb8fb615d0d93da174534caa650bf43aea3999181  crates/tooling/fuzz_suite/corpus/fuzz_ai_chat/seed1.json
@@ -630,6 +610,7 @@
     19cb1fe8401a7ff4adf960f62de2655049d91d823b09e8b7647fe7bf28aa8c3a  crates/tooling/vault_pro/tests/golden/unknown_route_envelope.json
     3db3d6672daacaf15f807ff64dc6bc63e8907de40e3a28c2be2f64c3143cba22  crates/tooling/vault_pro/tests/parity_replay.rs
     cfc6c2c2a2134772d15a1a9e97615188b0b1cbeb67d98391fda2b13368eb1658  crates/tooling/vault_pro/tests/properties.rs
+    ── crates/wallet (5 files)
     fdf0085fff96d1229ec90d7e0d813245d7a27f8f83d44e0c3668bfaa3e14e04c  crates/wallet/Cargo.toml
     05ab157a53e81adfd1f1d55f4e32be9fb22897b23b90c200fd6d2a978cc1e36b  crates/wallet/src/base_treasury.rs
     7759b7704a76338e764c9cdcd3febda4ccfa3a9b33d25f0bff74219e5d44b664  crates/wallet/src/ccxt_core.rs
@@ -680,7 +661,7 @@
     4333f43e90f9b4da50cd580c414992f060db8b81a1cc2f0d6e3b33a470ebffc4  docs/dna/omni-model-genome/templates/MODEL_WORKSPACE_TEMPLATE_README.md
     268f815a0cfc0556e650c662a30899b5e960e0ba7041e35487f593ddcef14481  docs/migration-map.md
     49a8c7dc972dfd1fa392b493deb3ffc0c5c098d845c7a848fabf8df5f6da88b0  docs/rea-gates.md
-    8612aa6384e2b5eb5ec438f7a879b8a11c0316e3987c95468d77a7a3ffa8ceda  docs/rea/step6-m6-gate-report.txt
+    638072045ee864d2fecf18bbd380bdb3e5e56df495e73b22f161ca8c9b83f0ac  docs/rea/step6-m6-gate-report.txt
     e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs/runbooks/.gitkeep
     ── infra (3 files)
     d0314df5d1eedd0734734fc129fd95e73955ff3692d44e5fbd651ac62961392e  infra/README.md
@@ -689,16 +670,18 @@
     ── locales (2 files)
     593260989ef783387765a955a6020edb72ede117559bf75378c76f2dbb06faf1  locales/README.locales.json
     aa56f1c537db684498f8dc697147d7372ca6f8ac483b33092857cf7b3c075ea0  locales/fa.patch.json
-    ── packages (56 files)
+    ── packages/analytics (5 files)
     80da277b1044078c3f3dc719a25e88a350eb9cf67787feb180a7e37aee6117c5  packages/analytics/package.json
     11fadee2211207841367b44e8cf7830e66f4a928f02803caf9a0c16aa068bd12  packages/analytics/src/dna.ts
     f473a1974d9b44c3e058e8f76f010bb31de1a2ce44be05a7c9c063057eac9825  packages/analytics/src/hashing.ts
     b7c257f74e16282df4ddd48a098dd840988e2bd6a9f595ef9d8431441e26b65e  packages/analytics/src/index.ts
     0e6795c7e56c9521365e7c01037f06e8b4bee59ce5791b9e18a4e707c958a4d8  packages/analytics/src/preference-pairs.ts
+    ── packages/config (4 files)
     25dfbdeb7d9a518a85c9dd9c4cd93f80df26f9b268586827ad6ad82c8db97fef  packages/config/README.md
-    457743980092c151f03110ded5b92daf083d1cb065bb13e6bb17cbf968ec960d  packages/config/package.json
-    561d88924daaa4960d60a10007263a6d13a35ad85c950c87e26f07eba259ab89  packages/config/src/index.ts
+    950089ad60bd4f3dd452457e38697f6507ba267bf639ac192b6c8970482dc949  packages/config/package.json
+    526371d2d34db122ebe9359f14d191dd0106b1bb5c5f91d5f2d0afb3f7fe001a  packages/config/src/index.ts
     2a692fd8ac39694447f59eb93605decf91e847f19887ff41015571243b08d069  packages/config/tsconfig.base.json
+    ── packages/contracts (13 files)
     56593de347762daa1d138ef7ca73d309c81e274915818767ac163d311fd32adb  packages/contracts/README.md
     c8f493fab37f45173d33e7820893af8d22dd3fef03dfada35e74e6a291492323  packages/contracts/package.json
     6015358765353b566ae55b6bd5e00506e927b86cffa3afd7ebf3da543aff8e77  packages/contracts/src/index.ts
@@ -712,16 +695,19 @@
     28868dd67cbbf68ae3fb6881f866b82c3cf35d82d9d4e81812d958683ea5588f  packages/contracts/src/mairon/warRoom.ts
     cd4bcbb414ee92ca215ee83a051482bb6d592da13da2968d9eadd703100dbc81  packages/contracts/src/mairon/worldState.ts
     08965090444292ead1f7b7ce66e848830e180f888c6292ed1f3d6f62e2f8e11a  packages/contracts/tsconfig.json
+    ── packages/nation (2 files)
     10f4c7da53f19965a9c8b6305a4937234e8a29c342b6e4b02e9438a20ca73ecd  packages/nation/README.md
     6405bda3e7a5c94cc9ed1bc9a63ed53abc47fd44eb2482da7475170701a3538f  packages/nation/package.json
+    ── packages/sdk (8 files)
     d91aa3c28e67896bef88738a1870de1b0c2c7b1c8f157905b84a7d72769900b7  packages/sdk/README.md
     e707202e392a721d3d584ac28a2b503c7cd744b4fd52a1664af7c20e5dfc3971  packages/sdk/package.json
     e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  packages/sdk/src/.gitkeep
     22571458bf5886d1d2f432f44db466d6bb3be990cf05225f887d7ba105446585  packages/sdk/src/core.ts
     5b4180c85bafbb4ca93ebad62f870705000a847c94271f124bf49645dd4e2ad9  packages/sdk/src/index.ts
-    e4db6cf5996eb5e25ce17bf365f62d988f27471ece2d6926424930dbedf4d422  packages/sdk/src/mairon-client.ts
+    a169075a9c91ed235fed80437ee14b4c4972204f65efd07c6936271ce41684c6  packages/sdk/src/mairon-client.ts
     987e53ea075807ad7bf5251a239c825d9ecf9832c24f8ece0bc316844c993f7a  packages/sdk/src/swarm-canvas.ts
     d5fc55c3da4e0cab6e4ccd13d10e738427c06f967ee55ffabd85947bf4201e98  packages/sdk/tsconfig.json
+    ── packages/ui (22 files)
     2c9f9f4966a687af9d3955169e8b3afa51a3f29707a681e1a61c1eb5de4081bd  packages/ui/README.md
     921c2b55352872d09a17d2d0e181779c153030fd4962d5f4c8060384aa99727d  packages/ui/package.json
     e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  packages/ui/src/components/.gitkeep
@@ -744,8 +730,40 @@
     ba44397eb38b3fe37ae6ffabe4c4eeaa68448b319d169b8d7de7900e20a76f8e  packages/ui/src/hooks/use-toast.ts
     9ffa9a842440e9b936d63295d3c3b3e86da203c7804f9c279dc9c2ae1dc5cf69  packages/ui/src/index.ts
     6028704c59be02eda315c52a432d6f2f5eccc7807411ea890c1853242f021d6f  packages/ui/src/lib/utils.ts
+    ── packages/widget (2 files)
     4c75f910784bdef5526c357c917ef43e8886309940157010830e4292b621de48  packages/widget/README.md
     b48ae2464c8da5139ab12e9677cfd1313d27cea831c76ca00331a6fa6b160df5  packages/widget/package.json
+    ── repository root (30 files)
+    0050e6da140597fc721b4b131981e14977fcbe358f65779bbb32ba4a87cd2ada  .dockerignore
+    da57f219287a5e86577454d1955fdd3449b892d2bde1c2382d65909e0a900a35  .env.example
+    bec959330ca3c6ece0c5fc0121c03be3121f8a0bfaee8a599f82ec745f971bd3  .gitignore
+    d778321623682ec7d8db7cb0e3026cebd88c6b42db7524f2879aefe555b32dc5  CHANGELOG.md
+    fb378403471ac14eba7dee21a49e8f7f57604e97af9a001a6f4c8c478e6d888c  Cargo.lock
+    dc9f00b78c16f26b66fd6f1ac8df992da527f539c37cb6ec3395f18e89d695e6  Cargo.toml
+    0da52d56758dfcd87795aa818d73878a3f0d709285fd892a93685fa0e4fc54a3  Dockerfile
+    1cc311dd38975201babee678c416a947fde0e83487626ec8eea2de86ae8ad275  LICENSE
+    269c3df6a4ec2c0cdefb214e64d9761ef504467efc1ee834393985f42aedea81  Makefile
+    623e32114f590291338d62033306c3e2f42047da6e00e85889c9a1f6471871ae  README.md
+    f2cde8efc5c2665f4444b10d6f3a5de3fbba072d3ffe75cfc18f06a5fd5d2a05  REA_FINAL_VERDICT.json
+    46d20fdaa7b504fe830f12a22a26ed7f9010dcd815e263e4cc44594790feadc0  clippy.toml
+    ff1cf8790ffe2667b5a75c928b0093c3499f3eefbbb3471eccc1253294f552df  deny.toml
+    fa68778eba7dbedd76e537bf390c944f7e2261c0640f37d3d91d3079f899edfc  docker-compose.yml
+    094e54d31cd0cebc08d1288c7e134f2e38a5f4e3a7dcc2e5248004ca63b0cc21  next.config.ts
+    b831eebf0d7bb4e15759f7e1fc555eb1cdc74cee82d102d085f34895030820a5  package.json
+    7a8d63e99f2c43ac6ad51a7db8c8e6380cb983100cfbef8a679711d494ea72db  playwright.config.ts
+    6fbb6131e643699276376e493baa55a8c0ec6d722e219697cebad655b3a23269  pnpm-lock.yaml
+    cfa5ff1eff2a964bdb221f8212c57a4bcc1dde5f3e4d613909db1ae100e3ed74  pnpm-workspace.yaml
+    a539c6d0bc47f68e8b5f5d71cc0e6ee5e86e329dd189373f99b16b5aeef8cd3f  railpack.json
+    966078f4bcc2adc629f4f75f68320b31c4f181786876739888050a3bada5da75  railway-env-v1.0.0.json
+    03117b489b1225e996150eee0f62c6917777624240fe30eacb017e42f621c58d  railway.env.example
+    7dcd07cf413c4d8c75d04852dd9476b7bc99f7adb447cb2573f601db0f6dd9df  railway.json
+    d62a6624a7aca238d2f88642793de3e7c18ab1df21a05e939dbcbb0cd0321c70  rea-scorecard.json
+    2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4  rust-toolchain.toml
+    a72f230180ccfaf10db0b4e339b9d9066d2a678174b3da29cd9c905ee92f2cc3  rustfmt.toml
+    1667220ad53964bc3eb1001c7ecb2805b3cb4eefd0c8d1b5945681a116c6d73f  setup.html
+    1938530ca9a06a6ca06991b03cabbfc5723b7af67ac1c95da32cc00610dc611c  start-railway.sh
+    dade41328a214e55d3dcd75ba117831b2bdf2500a19872ab2aeb412cf6e8d64f  tsconfig.json
+    43578cf6231133f3afd8c2aaa73b2e6443c87a1ee12140c553149e73d08b7f41  turbo.json
     ── scripts (19 files)
     65b769a7afbb26eb0c8f2643eef41dbb9276bdceba6ba8482664621fe6279877  scripts/benchmark_9router.py
     d3cf9ccaa0376ab5d7f11364c6bc6812ad997f4a26641aebfb6cf49c1b641a37  scripts/benchmark_openrouter.py
@@ -773,19 +791,15 @@
     757f9473339a0f9dc8bd7420f8f7478536bf58e0dab65c8359ea9ecf2099b484  tests/e2e/fixtures/hermetic-server.mjs
     e2d68056af7466be0be66be3fdfa0dfb5913a1350bbb6623441c9a048ad88424  tests/e2e/mairon.spec.ts
     ── tools (12 files)
-    d77e91d529df80c83d7efa153e67b447ba117cab8d4cb82cbce5ace3af7f676b  tools/check_env_parity.py
+    95f9f2999929b524387bb90018c2e2ef9796942373c1e5b8694584eb2dcc79f0  tools/check_env_parity.py
     44fa984c9355616089a375a9f94da439a9c62a019caa6850926c6a76b9357987  tools/neural-hud/neural_hud.html
     024c0684f74b8af3bae7a249d2fd0606e05361f1364d04eba476e119c76e3458  tools/neural-hud/render_neural_hud.py
-    6886db708fc8f1cad90991a4f2564fb7e695bce3b53f7ca82dba27d7a92a5f91  tools/rea/clean-standalone.mjs
-    5776ef120ccd11de90308e19630232a862cd412b970ed5677056efa1e2044b92  tools/rea/release-exposure.mjs
+    901cc0a196c03e70464eb2d4aafba757f55ac46abb8df4fd6f92606a43aa3443  tools/rea/clean-standalone.mjs
+    859a387205f3aef84b816fe612b2b206eda15f1ab937b1c088887be359060dd1  tools/rea/release-exposure.mjs
     d966aa89ce5d8911124265c441ba1b5db931671664ef31fa47a684938b980b0e  tools/rea/step4-gate.mjs
     6079b235858aa10954db9bedfa3b6950ca23f26becfcdda0d54c7464c4dd018e  tools/rea/step5-gate.mjs
-    d7fa55ae3228ea83fdf61e6c897a55c901b56a1527ad6f731c6f5df3f3884abe  tools/rea/step6-gate.mjs
+    5df8fae8f208374e87ab3a72035a3166fe4de91fe7499c80c68351898aa7ae41  tools/rea/step6-gate.mjs
     e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  tools/seeds/.gitkeep
     555b6732fbdd612b3fcec2909533f9f66018a30e62ed5115f2cadccc8b909622  tools/telegram/make-init-data.mjs
     7174ca85b24c518368e19899aecfb112a293ec020a880f8760d942c03829791f  tools/war-room/render_war_room.py
     6110fac1b7e7ca99774e9aaf359a4ab37ce1a6d002685116b17ac69aa5278e79  tools/war-room/war_room.html
-
-(728 tracked files hash-sealed; MANIFEST.txt itself is finalized by this
- write — its own SHA is computed over the committed bytes and recorded
- in the delivery commit message.)

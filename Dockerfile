@@ -10,6 +10,8 @@ WORKDIR /kian
 RUN apk add --no-cache musl-dev pkgconfig
 COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
 COPY crates ./crates
+# i18n.rs include_str!("../../locales/fa.patch.json") — the patch JSON must ride the build context
+COPY locales ./locales
 RUN cargo build --release -p kian-server
 
 FROM alpine:3.21

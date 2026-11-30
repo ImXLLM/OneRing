@@ -7,7 +7,9 @@
 #      non-compiled historical/archival directory so Railway uploads & builds the
 #      Rust kernel as fast as possible.
 #    • The Dockerfile only needs: Cargo.toml, Cargo.lock, rust-toolchain.toml,
-#      crates/, seed/kian-production.db, start-railway.sh (+ the small deploy configs).
+#      crates/, locales/ (i18n include_str), seed/kian-production.db, start-railway.sh,
+#      tools/war-room + tools/neural-hud dashboards, OMNI-MODEL-GENOME and KIA-BRAIN-OS
+#      runtime assets — every COPY source stays inside the build context (zero collisions).
 # ═══════════════════════════════════════════════════════════════════════════
 
 # ── Build artifacts & caches ──────────────────────────────────────────────
@@ -32,8 +34,6 @@ coverage/
 
 # ── Historical & cognitive vaults (preserved in Git, not compiled) ────────
 docs/
-KIA-BRAIN-OS/
-OMNI-MODEL-GENOME/
 CHANGELOG.md
 REA-SCORECARD-FA.md
 REA_FINAL_VERDICT.json
@@ -53,7 +53,9 @@ tsconfig.json
 
 # ── Ops, tests & local launchers (not needed to compile the Rust kernel) ───
 scripts/
-tools/
+tools/*
+!tools/war-room
+!tools/neural-hud
 tests/
 infra/
 docker-compose.yml
