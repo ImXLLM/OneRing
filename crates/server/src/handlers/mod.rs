@@ -17,6 +17,7 @@ pub mod chains;
 pub mod channels;
 pub mod deposits;
 pub mod escrows;
+pub mod gems;
 pub mod grok_lab;
 pub mod hermes;
 pub mod market;

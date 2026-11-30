@@ -14,6 +14,11 @@ pragma solidity ^0.8.24;
 ///   require(block.chainid == 8453 || block.chainid == 84532,
 ///       "MAIRON: Base 8453/84532 required");
 ///
+/// Seal v8 — this variant inherits every remediation of the parent contract:
+/// the `ETH_WITH_ERC20` strand guard, the self-fee exemption, the creator
+/// zero-address checks, the `processedSales`/`processedBoosts` replay mappings
+/// and the `token.code.length > 0` contract guard.
+///
 /// Revenue charter (identical to the parent contract):
 ///   * Stream 1 — 10% (1000 bps) mandatory platform charter tax.
 ///   * Stream 2 — 10%–50% programmable affiliate split; unreferred sales give

@@ -5,7 +5,7 @@
 //! - [`war_room_step`] — citizen session; single-step causal advance + tick persistence;
 //! - [`war_room_directive`] — citizen session; chairman directive + three
 //!   in-persona replies + log persistence;
-//! - [`war_room_reset`] — citizen session; causal reset to day zero
+//! - [`war_room_reset`] — admin key; causal reset to day zero (Seal v8)
 //!   (ticks and chairman directives are cleared so `step` can be replayed);
 //! - [`war_room_explain_simple`] — public; the "0 to 100" explanation for zero literacy.
 //!
@@ -38,7 +38,7 @@ use kian_hermes::war_room_simulation_engine::{
 };
 
 use crate::error::{ApiFailure, ApiResult};
-use crate::middleware::require_session;
+use crate::middleware::{require_admin, require_session};
 use crate::state::AppState;
 use kian_contracts::HttpFailure;
 
@@ -352,7 +352,7 @@ pub async fn war_room_directive(
     }))
 }
 
-/// `POST /war-room/reset` — citizen session; causal reset to day zero.
+/// `POST /war-room/reset` — admin key; causal reset to day zero.
 ///
 /// All recorded ticks and the chairman-directive log are cleared in one transaction so that
 /// `POST /war-room/step` can be replayed without hitting scenario exhaustion.
@@ -365,7 +365,8 @@ pub async fn war_room_reset(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
 ) -> ApiResult<Json<WarRoomResetResponse>> {
-    let _user = require_session(&state, &headers).await?;
+    // Seal v8 — the causal reset wipes the whole day-zero ledger; it is an admin operation.
+    require_admin(&headers, state.config.admin_key.as_deref())?;
     let (deleted_ticks, deleted_directives) = state
         .store
         .reset_war_room_state()
@@ -607,7 +608,7 @@ mod tests {
             .unwrap();
         let res = app.clone().oneshot(req).await.unwrap();
         assert_eq!(res.status().as_u16(), 200);
-        // Reset — exact count of cleared rows.
+        // Reset — admin-gated (Seal v8): a citizen session alone must not wipe the ledger.
         let req = axum::http::Request::builder()
             .method("POST")
             .uri("/api/v1/war-room/reset")
@@ -617,8 +618,20 @@ mod tests {
         let res = app.clone().oneshot(req).await.unwrap();
         assert_eq!(
             res.status().as_u16(),
+            401,
+            "reset must refuse a bare session"
+        );
+        let req = axum::http::Request::builder()
+            .method("POST")
+            .uri("/api/v1/war-room/reset")
+            .header("x-kian-key", "test-admin-key-0123456789")
+            .body(Body::empty())
+            .unwrap();
+        let res = app.clone().oneshot(req).await.unwrap();
+        assert_eq!(
+            res.status().as_u16(),
             200,
-            "reset must succeed for a citizen session"
+            "reset must succeed for the admin key"
         );
         let json = json_of(res).await;
         assert_eq!(json["signature"], "MAIRON-WAR-ROOM");
@@ -700,11 +713,11 @@ mod tests {
             "state read must reflect the persisted wallet aggregates"
         );
 
-        // Reset — back to pure day zero (the named tables clear with the rest).
+        // Reset — back to pure day zero (the named tables clear with the rest); admin-gated.
         let req = axum::http::Request::builder()
             .method("POST")
             .uri("/api/v1/war-room/reset")
-            .header("authorization", format!("Bearer {token}"))
+            .header("x-kian-key", "test-admin-key-0123456789")
             .body(Body::empty())
             .unwrap();
         let res = app.clone().oneshot(req).await.unwrap();

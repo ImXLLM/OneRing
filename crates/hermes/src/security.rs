@@ -552,6 +552,28 @@ fn v6_embedded_ipv4(v6: std::net::Ipv6Addr) -> Option<std::net::Ipv4Addr> {
     None
 }
 
+/// Seal v8 (Gem 04) — offline first-pass SSRF shape check (no DNS): the scheme must be
+/// `http`/`https`, the host must exist and be credential-free. The public-IP and
+/// anti-rebinding pass runs at egress time ([`validate_egress_url_and_ips`]).
+#[must_use]
+pub fn egress_url_shape_violation(url_str: &str) -> Option<&'static str> {
+    let (scheme, rest) = url_str.split_once("://")?;
+    if !scheme.eq_ignore_ascii_case("https") && !scheme.eq_ignore_ascii_case("http") {
+        return Some("egress URL scheme must be https or http");
+    }
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    if authority.is_empty() {
+        return Some("egress URL has an empty host");
+    }
+    if authority
+        .rsplit_once('@')
+        .is_some_and(|(userinfo, _)| !userinfo.is_empty())
+    {
+        return Some("egress URL embeds credentials (user:pass@host)");
+    }
+    None
+}
+
 /// SSRF guard passes 1+2: the URL must be `https`/`http` with a credential-free host and
 /// **all** IPs resolved before `connect()` must be public and safe; an empty or
 /// mixed public+private set = reject (DNS Rebinding).

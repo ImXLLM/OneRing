@@ -150,7 +150,9 @@ pub async fn create_product(
         affiliate_bps,
         artifact_kind,
         delivery_payload: req.delivery_payload,
-        active: true,
+        // Seal v8 publication quality gate — a fresh listing is an inactive draft until the
+        // two-key `mairon-confirm` seal (REA >= 85 + creator confirmation) publishes it.
+        active: false,
         created_at: now_iso(),
         mairon_score: 0,
         mairon_badge: String::new(),
@@ -1237,7 +1239,7 @@ mod tests {
                     .uri("/api/v1/market/products")
                     .header("authorization", format!("Bearer {token}"))
                     .body(Body::from(
-                        json!({ "title": "bread recipe", "description": "full explanation", "priceDin": 250 })
+                        json!({ "title": "bread recipe", "description": "full explanation", "priceDin": 250, "previewHtml": FORGED_PREVIEW })
                             .to_string(),
                     ))
                     .unwrap(),
@@ -1248,6 +1250,8 @@ mod tests {
         let body = json_body(res).await;
         assert_eq!(body["sellerId"], "citizen:111");
         assert_eq!(body["priceDin"], 250);
+        // Seal v8 — the listing is an inactive draft until the creator confirms the seal.
+        confirm_product(&app, &token, body["id"].as_str().unwrap()).await;
 
         // public listing
         let res = app
@@ -1294,7 +1298,7 @@ mod tests {
                     .uri("/api/v1/market/products")
                     .header("authorization", format!("Bearer {seller}"))
                     .body(Body::from(
-                        json!({ "title": "language class", "description": "one session", "priceDin": 500 })
+                        json!({ "title": "language class", "description": "one session", "priceDin": 500, "previewHtml": FORGED_PREVIEW })
                             .to_string(),
                     ))
                     .unwrap(),
@@ -1302,6 +1306,7 @@ mod tests {
             .await
             .unwrap();
         let product_id = json_body(res).await["id"].as_str().unwrap().to_owned();
+        confirm_product(&app, &seller, &product_id).await;
         mint(&app, "citizen:333", 1_000).await;
 
         // purchase — the escrow must become FUNDED
@@ -1447,7 +1452,7 @@ mod tests {
                     .uri("/api/v1/market/products")
                     .header("authorization", format!("Bearer {seller}"))
                     .body(Body::from(
-                        json!({ "title": "treasure", "description": "very expensive", "priceDin": 900 })
+                        json!({ "title": "treasure", "description": "very expensive", "priceDin": 900, "previewHtml": FORGED_PREVIEW })
                             .to_string(),
                     ))
                     .unwrap(),
@@ -1455,6 +1460,7 @@ mod tests {
             .await
             .unwrap();
         let product_id = json_body(res).await["id"].as_str().unwrap().to_owned();
+        confirm_product(&app, &seller, &product_id).await;
 
         // no mint — zero balance; the purchase must yield a 422 overdraft
         let res = app
@@ -1484,7 +1490,8 @@ mod tests {
         mint(&app, "citizen:602", 2_000).await;
 
         let full_html = "<!doctype html><html><body><h1>Paid full product</h1></body></html>";
-        let preview_html = "<div><h1>Free demo</h1></div>";
+        // Seal v8 — the preview must carry the passing REA artifacts to publish.
+        let preview_html = FORGED_PREVIEW;
 
         // create a product with a preview, full HTML code, and a 20% referrer commission
         let res = app
@@ -1513,6 +1520,7 @@ mod tests {
         assert_eq!(res.status(), 201);
         let created = json_body(res).await;
         let product_id = created["id"].as_str().unwrap().to_owned();
+        confirm_product(&app, &seller, &product_id).await;
         assert_eq!(created["affiliateBps"], 2_000);
         assert_eq!(created["artifactKind"], "html");
         assert_eq!(created["previewHtml"], preview_html);
@@ -1664,6 +1672,7 @@ mod tests {
                             "title": "dashboard template",
                             "description": "full HTML",
                             "priceDin": 300,
+                            "previewHtml": FORGED_PREVIEW,
                             "deliveryPayload": "<html>broken</html>"
                         })
                         .to_string(),
@@ -1673,6 +1682,7 @@ mod tests {
             .await
             .unwrap();
         let product_id = json_body(res).await["id"].as_str().unwrap().to_owned();
+        confirm_product(&app, &seller, &product_id).await;
 
         // a referrer missing from the system must not break the customer's purchase
         let res = app
@@ -1776,6 +1786,29 @@ mod tests {
             .unwrap();
         assert_eq!(res.status(), 201);
         json_body(res).await["id"].as_str().unwrap().to_owned()
+    }
+
+    /// Creator confirmation — the second publication key (valid passing preview required).
+    async fn confirm_product(app: &axum::Router, token: &str, product_id: &str) {
+        let res = app
+            .clone()
+            .oneshot(
+                axum::http::Request::builder()
+                    .method("POST")
+                    .uri(format!(
+                        "/api/v1/market/products/{product_id}/mairon-confirm"
+                    ))
+                    .header("authorization", format!("Bearer {token}"))
+                    .body(Body::from("{}"))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            res.status(),
+            200,
+            "mairon-confirm must publish {product_id}"
+        );
     }
 
     /// The two-key gate: the seal lands only with Mairon's verdict + creator confirmation;

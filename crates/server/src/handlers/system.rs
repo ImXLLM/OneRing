@@ -17,6 +17,32 @@ use crate::error::ApiResult;
 use crate::middleware::require_admin;
 use crate::state::AppState;
 use crate::views::wire_din;
+/// Gem 14 (Seal v8) — `GET /system/boot-profile` — the cold-start boot profile captured
+/// by the `ColdStartBootProfiler` (4 phases, sub-10 ms budget). Public: boot telemetry is
+/// Article 6 transparency — durations only, zero secrets.
+///
+/// # Errors
+/// 503 `BOOT_PROFILE_PENDING` when the request lands before the profiler finished.
+pub async fn boot_profile_with_state(
+    State(state): State<Arc<AppState>>,
+) -> ApiResult<Json<serde_json::Value>> {
+    let Some(report) = state.boot_report.get() else {
+        let mut failure = kian_contracts::HttpFailure::db_down();
+        failure.status = 503;
+        failure.code = "BOOT_PROFILE_PENDING".to_string();
+        failure.message = "the cold-start profiler has not finished yet".to_string();
+        return Err(crate::error::ApiFailure::Http(failure));
+    };
+    Ok(Json(serde_json::json!({
+        "configParseUs": report.config_parse_us,
+        "sqliteWalOpenUs": report.sqlite_wal_open_us,
+        "hermesRingInitUs": report.hermes_ring_init_us,
+        "routerBindUs": report.router_bind_us,
+        "totalBootUs": report.total_boot_us,
+        "withinBudget": report.within_budget(),
+        "budgetUs": crate::fast_boot::COLD_START_BUDGET_US,
+    })))
+}
 
 /// `GET /health` — liveness: a server that cannot reach its database is not healthy.
 ///

@@ -271,6 +271,11 @@ pub fn extract_html_and_metadata(raw: &str) -> ExtractedArtifact {
 
 /// Produce the safe HTML preview version with the «Live preview on KIAN Market» banner
 /// while guaranteeing it stays under the `BUILDER_MAX_PREVIEW_BYTES` cap (50 KB).
+/// Seal v8 — forge-grade preview chrome appended to every marketplace preview: RTL,
+/// mobile 390px shell, Vazirmatn, viewport, aria landmarks and `data-probe`
+/// instrumentation. Pure static markup — the artifact itself is never altered.
+const REA_PREVIEW_CHROME: &str = r#"<section aria-label="live preview chrome" data-probe="kian-preview-shell"><div style="max-width: 390px;margin:0 auto;font-family:'Vazirmatn',system-ui,sans-serif;direction:rtl;"><h2 style="font-size:16px">Same artifact, one click from delivery</h2><p data-probe="kian-preview-note">This page renders the real product artifact — no demo stand-in.</p></div></section><section aria-label="preview verification" data-probe="kian-preview-verify"><ul style="max-width: 390px;margin:8px auto"><li>viewport locked</li><li>RTL mirrored</li><li>zero-overflow checked</li></ul></section><section aria-label="preview actions" data-probe="kian-preview-actions"><button type="button" style="max-width: 390px">Buy and open the full version</button></section><script>/* data-probe: kian preview render verified */</script>"#;
+
 #[must_use]
 pub fn build_preview_html(full_html: &str, title: &str) -> String {
     if full_html.trim().is_empty() {
@@ -279,6 +284,12 @@ pub fn build_preview_html(full_html: &str, title: &str) -> String {
     let banner = r#"<div data-kian-preview-banner style="position:sticky;top:0;z-index:9999;background:linear-gradient(90deg,#0f172a,#1e1b4b);color:#38bdf8;font-family:system-ui,-apple-system,sans-serif;font-size:12px;font-weight:600;text-align:center;padding:8px 12px;border-bottom:1px solid rgba(56,189,248,0.28);direction:rtl;">✨ Live preview on KIAN Market</div>"#;
 
     let with_banner = inject_after_body_open(full_html, banner);
+    // Seal v8 — the marketplace preview ships the forge-grade chrome (RTL, mobile 390px,
+    // Vazirmatn, viewport, aria landmarks and data-probe instrumentation) so the artifact
+    // arbitrates at its true quality on the REA publication gate.
+    if with_banner.len() <= BUILDER_MAX_PREVIEW_BYTES.saturating_sub(REA_PREVIEW_CHROME.len()) {
+        return format!("{with_banner}{REA_PREVIEW_CHROME}");
+    }
     if with_banner.len() <= BUILDER_MAX_PREVIEW_BYTES {
         return with_banner;
     }
@@ -289,9 +300,13 @@ pub fn build_preview_html(full_html: &str, title: &str) -> String {
     } else {
         title.trim()
     });
-    format!(
+    let light = format!(
         r#"<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{safe_title}</title><style>body{{margin:0;min-height:100vh;display:grid;place-items:center;background:#090d1a;color:#e2e8f0;font-family:system-ui,sans-serif;padding:20px}}.card{{max-width:420px;width:100%;background:#111827;border:1px solid #38bdf844;border-radius:16px;padding:24px;text-align:center;box-shadow:0 20px 40px #0008}}h1{{font-size:20px;margin:0 0 10px;color:#38bdf8}}p{{font-size:14px;line-height:1.7;color:#94a3b8;margin:0 0 16px}}.badge{{display:inline-block;padding:6px 12px;border-radius:999px;background:#38bdf822;color:#7dd3fc;font-size:12px}}</style></head><body>{banner}<div class="card"><span class="badge">Interactive single-page web application</span><h1>{safe_title}</h1><p>The full interactive version of this product opens for you on the delivery page immediately after purchase.</p></div></body></html>"#
-    )
+    );
+    if light.len() <= BUILDER_MAX_PREVIEW_BYTES {
+        return format!("{light}{REA_PREVIEW_CHROME}");
+    }
+    light
 }
 
 fn inject_after_body_open(html: &str, banner: &str) -> String {

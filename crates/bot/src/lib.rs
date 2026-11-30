@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! kian-bot — the MAIRON sovereign Telegram adapter — a pure, offline-testable orchestrator.
 //!
 //! Architecture (the same repo-wide pattern — pure domain + thin shell):
@@ -29,6 +30,7 @@ pub mod shell;
 pub mod sovereign;
 pub mod telegram_api9;
 pub mod update;
+pub mod voice_backend;
 pub mod voice_dispatch;
 
 pub use backlog::{DrainOutcome, drain_backlog_offset, next_offset};

@@ -91,6 +91,32 @@ pub fn screen_input(raw: &str) -> ShieldReport {
         };
     }
 
+    // Seal v8 (Gem 04) — invisible-Unicode smuggling is blocked before anything reads it.
+    if crate::security::contains_hidden_variation_selectors(raw) {
+        return ShieldReport {
+            verdict: ShieldVerdict::Blocked,
+            reason: Some("invisible unicode (variation selectors)".to_owned()),
+            text: String::new(),
+            findings: Vec::new(),
+        };
+    }
+    // Seal v8 (Gem 04) — every embedded URL is shape-checked (scheme + credential-free
+    // host); the public-IP pass runs at egress time (`validate_egress_url_and_ips`).
+    for token in raw.split_whitespace() {
+        let start = token.find(|c: char| c.is_ascii_alphabetic()).unwrap_or(0);
+        let candidate = &token[start..];
+        if candidate.contains("://")
+            && let Some(violation) = crate::security::egress_url_shape_violation(candidate)
+        {
+            return ShieldReport {
+                verdict: ShieldVerdict::Blocked,
+                reason: Some(violation.to_owned()),
+                text: String::new(),
+                findings: Vec::new(),
+            };
+        }
+    }
+
     let report = redact(raw);
     let findings: Vec<String> = {
         let mut kinds: Vec<String> = Vec::new();
@@ -195,6 +221,38 @@ mod tests {
         assert_eq!(r.verdict, ShieldVerdict::Allow);
         assert!(r.reason.is_none());
         assert_eq!(r.findings.len(), 0, "findings must be empty");
+    }
+
+    /// Seal v8 (Gem 04) — invisible-Unicode variation selectors are a smuggling channel: blocked.
+    #[test]
+    fn invisible_unicode_is_blocked() {
+        assert_eq!(
+            screen_input("plain clean text").verdict,
+            ShieldVerdict::Allow
+        );
+        let smuggled = "invisible\u{fe0f}selector follows".to_owned();
+        let r = screen_input(&smuggled);
+        assert_eq!(r.verdict, ShieldVerdict::Blocked);
+        assert!(
+            r.reason
+                .as_deref()
+                .unwrap_or("")
+                .contains("invisible unicode")
+        );
+        assert_eq!(r.text, "");
+    }
+
+    /// Seal v8 (Gem 04) — credential-bearing and non-http(s) URLs are blocked at the shield;
+    /// a normal public https URL passes.
+    #[test]
+    fn ssrf_shapes_are_blocked() {
+        let cred = screen_input("log in at https://user:pass@internal.example/x");
+        assert_eq!(cred.verdict, ShieldVerdict::Blocked);
+        assert!(cred.reason.as_deref().unwrap_or("").contains("credential"));
+        let scheme = screen_input("open file:///etc/passwd now");
+        assert_eq!(scheme.verdict, ShieldVerdict::Blocked);
+        let ok = screen_input("see https://example.com/docs");
+        assert_eq!(ok.verdict, ShieldVerdict::Allow);
     }
 
     /// Output — never Blocked; a leaked secret gets sanitized.

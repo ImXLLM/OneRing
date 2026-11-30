@@ -248,25 +248,8 @@ impl V3Store {
     /// # Errors
     /// SQL error.
     pub async fn insert_withdrawal_request(&self, row: &WithdrawalRequestRow) -> DbResult<()> {
-        sqlx::query(
-            r#"INSERT INTO "WithdrawalRequest"
-               ("id","accountId","chain","asset","destinationAddress","amountDin",
-                "txHash","status","createdAt","resolvedAt")
-               VALUES (?,?,?,?,?,?,?,?,?,?)"#,
-        )
-        .bind(&row.id)
-        .bind(&row.account_id)
-        .bind(&row.chain)
-        .bind(&row.asset)
-        .bind(&row.destination_address)
-        .bind(row.amount_din)
-        .bind(&row.tx_hash)
-        .bind(&row.status)
-        .bind(row.created_at)
-        .bind(row.resolved_at)
-        .execute(self.pool_ref())
-        .await?;
-        Ok(())
+        let mut conn = self.pool_ref().acquire().await?;
+        insert_withdrawal_request_exec(&mut conn, row).await
     }
 
     /// Read one withdrawal request by ID.
@@ -403,6 +386,38 @@ impl V3Store {
     }
 }
 
+/// Locked-context INSERT for the fused withdrawal registration — runs inside the
+/// `BEGIN IMMEDIATE` transaction that also posts the ledger debit
+/// ([`V3Store::apply_with_withdrawal_request`]). Keeping one SQL definition for both the
+/// standalone insert and the fused path is the "one definition per write" rule (ADR-005).
+///
+/// # Errors
+/// SQL error (a conflicting `"id"` violates the PRIMARY KEY and fails the whole transaction).
+pub(crate) async fn insert_withdrawal_request_exec(
+    exec: &mut sqlx::SqliteConnection,
+    row: &WithdrawalRequestRow,
+) -> DbResult<()> {
+    sqlx::query(
+        r#"INSERT INTO "WithdrawalRequest"
+           ("id","accountId","chain","asset","destinationAddress","amountDin",
+            "txHash","status","createdAt","resolvedAt")
+           VALUES (?,?,?,?,?,?,?,?,?,?)"#,
+    )
+    .bind(&row.id)
+    .bind(&row.account_id)
+    .bind(&row.chain)
+    .bind(&row.asset)
+    .bind(&row.destination_address)
+    .bind(row.amount_din)
+    .bind(&row.tx_hash)
+    .bind(&row.status)
+    .bind(row.created_at)
+    .bind(row.resolved_at)
+    .execute(&mut *exec)
+    .await?;
+    Ok(())
+}
+
 /// Crypto withdrawal request row — `"WithdrawalRequest"` table (Phase 6).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WithdrawalRequestRow {
@@ -454,6 +469,175 @@ mod tests {
         store.migrate().await.unwrap();
         store.ensure_system_accounts().await.unwrap();
         store
+    }
+
+    /// Atomicity regression (Seal v8) — the withdrawal debit and the request row are ONE
+    /// transaction: a failed row insert rolls the ledger postings back; success writes both.
+    #[tokio::test]
+    #[allow(clippy::too_many_lines)] // the positive + failure control read as one story
+    async fn withdrawal_debit_and_request_row_are_atomic() {
+        use crate::CommandOutcome;
+        use kian_domain::{
+            AccountKind, DomainEvent, MINT_ACCOUNT_ID, PostCommand, Posting, TransactionPostedEvent,
+        };
+
+        fn burn_closure<'a>(
+            account: &'a str,
+            amount: i64,
+            key: &'a str,
+        ) -> impl FnOnce(
+            &kian_domain::LedgerState,
+            &kian_domain::EscrowRegistry,
+        ) -> kian_domain::DomainResult<CommandOutcome>
+        + 'a {
+            move |ledger, _reg| {
+                let posted = kian_domain::post(
+                    ledger,
+                    &PostCommand {
+                        id: None,
+                        idempotency_key: Some(key.to_owned()),
+                        postings: vec![
+                            Posting::new(account, -amount),
+                            Posting::new(kian_domain::BURN_ACCOUNT_ID, amount),
+                        ],
+                        memo: Some("withdrawal lock".into()),
+                        at: Some(now_iso()),
+                    },
+                )?;
+                let event = TransactionPostedEvent::new(&posted.tx.id, &posted.tx.at);
+                Ok(CommandOutcome {
+                    ledger: posted.state,
+                    tx: Some(posted.tx),
+                    escrow: None,
+                    events: vec![DomainEvent::TransactionPosted(event)],
+                })
+            }
+        }
+
+        let store = fresh_store().await;
+        store
+            .create_account_if_missing("citizen:777", AccountKind::User, Some("test"))
+            .await
+            .unwrap();
+        let mint_opts = crate::store::ApplyOptions {
+            actor: "test".into(),
+            action: "wallet.mint".into(),
+            target: Some("citizen:777".into()),
+            escrow_id: None,
+            idempotency_key: Some("mint:777:1000".into()),
+        };
+        store
+            .apply(mint_opts, |ledger, _| {
+                let posted = kian_domain::post(
+                    ledger,
+                    &PostCommand {
+                        id: None,
+                        idempotency_key: Some("mint:777:1000".into()),
+                        postings: vec![
+                            Posting::new(MINT_ACCOUNT_ID, -1_000),
+                            Posting::new("citizen:777", 1_000),
+                        ],
+                        memo: Some("seed".into()),
+                        at: Some(now_iso()),
+                    },
+                )?;
+                let event = TransactionPostedEvent::new(&posted.tx.id, &posted.tx.at);
+                Ok(CommandOutcome {
+                    ledger: posted.state,
+                    tx: Some(posted.tx),
+                    escrow: None,
+                    events: vec![DomainEvent::TransactionPosted(event)],
+                })
+            })
+            .await
+            .unwrap();
+        assert_eq!(store.balance_of("citizen:777").await.unwrap(), Some(1_000));
+
+        let row = WithdrawalRequestRow {
+            id: "wdr:dupe".into(),
+            account_id: "citizen:777".into(),
+            chain: "TON".into(),
+            asset: "TON".into(),
+            destination_address: "UQAAA".into(),
+            amount_din: 400,
+            tx_hash: None,
+            status: "PENDING".into(),
+            created_at: 1,
+            resolved_at: None,
+        };
+
+        // positive control — the fused path debits AND persists the row together.
+        let row_ok = WithdrawalRequestRow {
+            id: "wdr:ok".into(),
+            ..row.clone()
+        };
+        let opts_ok = crate::store::ApplyOptions {
+            actor: "test".into(),
+            action: "wallet.burn".into(),
+            target: Some("citizen:777".into()),
+            escrow_id: None,
+            idempotency_key: Some("withdrawal:wdr:ok:lock".into()),
+        };
+        store
+            .apply_with_withdrawal_request(
+                opts_ok,
+                &row_ok,
+                burn_closure("citizen:777", 400, "withdrawal:wdr:ok:lock"),
+            )
+            .await
+            .unwrap();
+        assert_eq!(store.balance_of("citizen:777").await.unwrap(), Some(600));
+        assert!(
+            store
+                .get_withdrawal_request("wdr:ok")
+                .await
+                .unwrap()
+                .is_some()
+        );
+
+        // failure path — a conflicting row id (PRIMARY KEY) must roll the debit back.
+        let pre_existing = WithdrawalRequestRow {
+            id: "wdr:dupe".into(),
+            ..row.clone()
+        };
+        store
+            .insert_withdrawal_request(&pre_existing)
+            .await
+            .unwrap();
+        assert_eq!(store.balance_of("citizen:777").await.unwrap(), Some(600));
+
+        let opts_bad = crate::store::ApplyOptions {
+            actor: "test".into(),
+            action: "wallet.burn".into(),
+            target: Some("citizen:777".into()),
+            escrow_id: None,
+            idempotency_key: Some("withdrawal:wdr:dupe:lock".into()),
+        };
+        let err = store
+            .apply_with_withdrawal_request(
+                opts_bad,
+                &row,
+                burn_closure("citizen:777", 400, "withdrawal:wdr:dupe:lock"),
+            )
+            .await;
+        assert!(err.is_err(), "conflicting row id must fail the transaction");
+        // the debit rolled back — the balance still shows only the successful withdrawal.
+        assert_eq!(store.balance_of("citizen:777").await.unwrap(), Some(600));
+        // exactly one request row per id — none of the failed attempt survived.
+        assert!(
+            store
+                .get_withdrawal_request("wdr:dupe")
+                .await
+                .unwrap()
+                .is_some()
+        );
+        assert!(
+            store
+                .get_withdrawal_request("wdr:ok")
+                .await
+                .unwrap()
+                .is_some()
+        );
     }
 
     fn deposit(id: &str, chain: &str, hash: &str) -> UsdtDepositRow {

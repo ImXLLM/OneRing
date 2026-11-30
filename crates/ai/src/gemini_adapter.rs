@@ -89,7 +89,7 @@ pub struct GeminiFunctionCall {
 }
 
 /// One request part — text, a function call or a function response.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct GeminiRequestPart {
     /// Plain text (wire `text`).
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -100,6 +100,21 @@ pub struct GeminiRequestPart {
     /// A host tool result (wire `functionResponse`).
     #[serde(rename = "functionResponse", skip_serializing_if = "Option::is_none")]
     pub function_response: Option<Value>,
+    /// Gem 02 (Seal v8) — a multimodal blob (wire `inlineData`): base64 audio/bytes
+    /// plus the exact MIME type. Never logged; rides the same header-only-key channel.
+    #[serde(rename = "inlineData", skip_serializing_if = "Option::is_none")]
+    pub inline_data: Option<GeminiInlineData>,
+}
+
+/// Gem 02 (Seal v8) — the multimodal `inlineData` blob: base64-encoded media bytes
+/// with the exact MIME type (audio for STT; image later, same wire shape).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GeminiInlineData {
+    /// Exact MIME type (`audio/ogg`, `audio/mpeg`, `audio/wav`, ...).
+    pub mime_type: String,
+    /// Base64-encoded media bytes (standard alphabet, padding included).
+    pub data: String,
 }
 
 /// One conversation turn in the wire contents array.
@@ -151,6 +166,45 @@ pub struct GeminiGenerateContentBody {
 }
 
 // ───────────── endpoint / header builders ─────────────
+
+/// Gem 02 (Seal v8) — builds a multimodal STT `generateContent` body: one user turn
+/// carrying the transcribe instruction plus the `inlineData` audio blob. Pure — the
+/// gateway decides transport; the key never touches this structure.
+///
+/// # Panics
+/// None — pure construction over caller-supplied strings.
+#[must_use]
+pub fn build_inline_audio_stt_body(
+    audio_base64: &str,
+    mime: &str,
+    instruction: &str,
+) -> GeminiGenerateContentBody {
+    GeminiGenerateContentBody {
+        system_instruction: None,
+        contents: vec![GeminiRequestContent {
+            role: GeminiRole::User,
+            parts: vec![
+                GeminiRequestPart {
+                    text: Some(instruction.to_owned()),
+                    ..GeminiRequestPart::default()
+                },
+                GeminiRequestPart {
+                    inline_data: Some(GeminiInlineData {
+                        mime_type: mime.to_owned(),
+                        data: audio_base64.to_owned(),
+                    }),
+                    ..GeminiRequestPart::default()
+                },
+            ],
+        }],
+        tools: None,
+        generation_config: Some(GeminiGenerationConfig {
+            temperature: Some(0.0),
+            max_output_tokens: Some(1_024),
+            top_p: None,
+        }),
+    }
+}
 
 /// Builds the `generateContent` endpoint for a canonical model id. The URL
 /// never carries the API key — authentication rides the header only.
@@ -242,6 +296,7 @@ pub fn build_generate_content_body(
                     text: Some(text.clone()),
                     function_call: None,
                     function_response: None,
+                    inline_data: None,
                 }],
             }
         }),
@@ -254,6 +309,7 @@ pub fn build_generate_content_body(
                     text: Some(turn.text.clone()),
                     function_call: None,
                     function_response: None,
+                    inline_data: None,
                 }],
             })
             .collect(),
@@ -798,5 +854,36 @@ mod tests {
         assert!(wire.get("systemInstruction").is_none());
         assert!(wire.get("generationConfig").is_none());
         assert_eq!(wire["contents"][0]["role"], "model");
+    }
+}
+
+#[cfg(test)]
+mod stt_tests {
+    use super::*;
+
+    /// The multimodal STT body carries the instruction text plus the inlineData blob
+    /// in one user turn — the exact camelCase wire shape.
+    #[test]
+    fn inline_stt_body_has_instruction_then_blob() {
+        let body = build_inline_audio_stt_body(
+            "T2dnUwACAAAAAAAA",
+            "audio/ogg",
+            "Transcribe this audio verbatim.",
+        );
+        assert_eq!(body.contents.len(), 1);
+        let parts = &body.contents[0].parts;
+        assert_eq!(parts.len(), 2);
+        assert_eq!(
+            parts[0].text.as_deref(),
+            Some("Transcribe this audio verbatim.")
+        );
+        let blob = parts[1].inline_data.as_ref().expect("inlineData present");
+        assert_eq!(blob.mime_type, "audio/ogg");
+        assert_eq!(blob.data, "T2dnUwACAAAAAAAA");
+        let wire = serde_json::to_value(&body).unwrap();
+        assert_eq!(
+            wire["contents"][0]["parts"][1]["inlineData"]["mimeType"],
+            "audio/ogg"
+        );
     }
 }

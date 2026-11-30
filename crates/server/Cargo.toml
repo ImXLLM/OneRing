@@ -18,6 +18,8 @@ name = "kian-server"
 path = "src/main.rs"
 
 [dependencies]
+base64 = "0.22"
+hex = "0.4"
 kian-ai = { path = "../ai" }
 kian-hermes = { path = "../hermes" }
 kian-agents = { path = "../agents" }

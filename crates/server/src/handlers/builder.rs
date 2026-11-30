@@ -447,7 +447,9 @@ pub async fn publish(
         affiliate_bps,
         artifact_kind: "html".to_owned(),
         delivery_payload: Some(session.generated_html.clone()),
-        active: true,
+        // Seal v8 publication quality gate — the builder also enters as an inactive draft;
+        // the two-key `mairon-confirm` seal publishes it.
+        active: false,
         created_at: now_iso(),
         mairon_score: 0,
         mairon_badge: String::new(),
@@ -1010,6 +1012,26 @@ mod builder_tests {
         assert_eq!(
             published["shareStartParam"],
             format!("p_{product_id}_r_801")
+        );
+        // Seal v8 — the builder draft becomes buyable only through the two-key seal.
+        let res = app
+            .clone()
+            .oneshot(
+                axum::http::Request::builder()
+                    .method("POST")
+                    .uri(format!(
+                        "/api/v1/market/products/{product_id}/mairon-confirm"
+                    ))
+                    .header("authorization", format!("Bearer {creator}"))
+                    .body(Body::from(b"{}".to_vec()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            res.status(),
+            200,
+            "the builder artifact must pass the REA publication gate"
         );
 
         // republishing is idempotent and returns the same product

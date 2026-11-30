@@ -84,7 +84,8 @@ pub async fn export_sft_dpo(
         combined.push('\n');
     }
     combined.push_str(&export.dpo_jsonl);
-    Ok(combined)
+    // Seal v8 — zero raw secrets cross the export boundary, same dual scrub as persist.
+    Ok(scrub_jsonl_export(&combined))
 }
 
 /// `GET /grok-lab/summary` — cohort-health aggregate (session-gated).
@@ -128,6 +129,29 @@ fn thinking_trace_is_valid(trace: &str) -> bool {
         && serde_json::from_str::<serde_json::Value>(trace).is_ok()
 }
 
+/// Seal v8 — dual-scrub: the trajectory secret scrubber first (domain markers such as
+/// `<REDACTED:GITHUB_PAT>`), then the host `kian_ai::redaction` engine (PEM/JWT/hex/token
+/// catch-all). Both engines apply to every free-text field at persist AND export time.
+fn scrub_secrets_dual(text: &str) -> String {
+    let (scrubbed, _redactions) = scrub_trajectory_secrets(text);
+    kian_ai::redaction::redact(&scrubbed).text
+}
+
+/// Seal v8 — the export leaves the process with zero raw secrets: every JSONL line
+/// passes through the same dual scrub as persist time (trailing newline preserved).
+fn scrub_jsonl_export(combined: &str) -> String {
+    let trailing = combined.ends_with('\n');
+    let mut out = combined
+        .lines()
+        .map(scrub_secrets_dual)
+        .collect::<Vec<_>>()
+        .join("\n");
+    if trailing {
+        out.push('\n');
+    }
+    out
+}
+
 /// Assembles the persisted telemetry row — fail-closed: the thinking trace is
 /// scrubbed against raw credentials via
 /// `kian_hermes::eigen_bench_and_corpus::scrub_trajectory_secrets` before it
@@ -144,7 +168,7 @@ fn harden_telemetry_row(
         body.thinking_trace_json.clone()
     };
     let trace_valid = thinking_trace_is_valid(&trace_raw);
-    let (thinking_trace_json, _redactions) = scrub_trajectory_secrets(&trace_raw);
+    let thinking_trace_json = scrub_secrets_dual(&trace_raw);
     kian_db::UserLabTelemetryLogRow {
         id: body.id.clone(),
         dna_code: body.dna_code.clone(),
@@ -159,9 +183,9 @@ fn harden_telemetry_row(
             body.model_slug.clone()
         },
         routing_mode: body.routing_mode.clone(),
-        prompt_text: body.prompt_text.clone(),
+        prompt_text: scrub_secrets_dual(&body.prompt_text),
         thinking_trace_json,
-        response_text: body.response_text.clone(),
+        response_text: scrub_secrets_dual(&body.response_text),
         rea_score: body.rea_score,
         latency_ms: body.latency_ms,
         usable_for_training: is_admin && trace_valid && body.usable_for_training,
@@ -309,6 +333,42 @@ mod tests {
         let row = harden_telemetry_row(&body, true, "now".to_owned());
         assert!(row.thinking_trace_json.contains("<REDACTED:GITHUB_PAT>"));
         assert!(!row.thinking_trace_json.contains("ghp_"));
+    }
+
+    /// Seal v8 — prompt and response are dual-scrubbed before storage, not just the trace.
+    #[test]
+    fn prompt_and_response_are_dual_scrubbed() {
+        let mut body = sample();
+        let pat = concat!("gh", "p_", "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789");
+        body.prompt_text = format!("run this with token {pat}");
+        body.response_text = format!("echo {pat}");
+        let row = harden_telemetry_row(&body, true, "now".to_owned());
+        assert!(!row.prompt_text.contains("ghp_"));
+        assert!(!row.response_text.contains("ghp_"));
+        assert!(row.prompt_text.contains("<REDACTED:GITHUB_PAT>"));
+        assert!(row.response_text.contains("<REDACTED:GITHUB_PAT>"));
+    }
+
+    /// Seal v8 — the export path dual-scrubs every JSONL line (JWT-class catch-all included).
+    #[test]
+    fn export_lines_are_dual_scrubbed() {
+        let pat = concat!("gh", "p_", "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789");
+        let jwt = concat!(
+            "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJraWEifQ.",
+            "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789AbCdEfGhIjKlMnOpQrStUvWxYz01"
+        );
+        let line = format!("{{\"prompt\":\"tok {pat}\",\"jwt\":\"{jwt}\"}}");
+        let out = scrub_jsonl_export(&format!("{line}\n"));
+        assert!(out.ends_with('\n'), "trailing newline preserved");
+        assert!(!out.contains("ghp_"), "trajectory scrubber must fire");
+        assert!(
+            !out.contains("eyJhbGciOiJIUzI1NiJ9"),
+            "redaction engine must fire"
+        );
+        assert!(
+            out.starts_with('{'),
+            "JSONL line structure survives scrubbing"
+        );
     }
 
     /// Trace validation fails closed: a non-JSON trace never trains.

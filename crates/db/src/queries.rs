@@ -697,6 +697,21 @@ impl V3Store {
     /// # Errors
     /// SQL error.
     pub async fn insert_product(&self, p: &ProductRow) -> DbResult<()> {
+        // Seal v8 publication quality gate — `active = 1` requires Mairon REA >= 85;
+        // a fresh listing always enters as an inactive draft.
+        if p.active
+            && p.mairon_score < kian_domain::mairon_rea_and_reviews::MARKETPLACE_APPROVAL_THRESHOLD
+        {
+            return Err(DomainError::new(
+                DomainErrorCode::InvalidTransition,
+                format!(
+                    "publication quality gate: a product with REA score {} cannot go active (bar {})",
+                    p.mairon_score,
+                    kian_domain::mairon_rea_and_reviews::MARKETPLACE_APPROVAL_THRESHOLD
+                ),
+            )
+            .into());
+        }
         sqlx::query(
             r#"INSERT INTO "Product"
                ("id","sellerId","title","description","category","priceDin",
@@ -740,14 +755,20 @@ impl V3Store {
     /// # Errors
     /// Missing product → `PRODUCT_NOT_FOUND` (domain); SQL error.
     pub async fn stamp_product_mairon(&self, id: &str, score: u8, badge: &str) -> DbResult<()> {
-        let updated =
-            sqlx::query(r#"UPDATE "Product" SET "maironScore"=?, "maironBadge"=? WHERE "id"=?"#)
-                .bind(i64::from(score))
-                .bind(badge)
-                .bind(id)
-                .execute(self.pool_ref())
-                .await?
-                .rows_affected();
+        // Seal v8 publication quality gate — the stamp IS the publication switch: a verdict
+        // at the REA bar publishes (`active = 1`); anything below unpublishes. The invariant
+        // `active = 1 => maironScore >= 85` therefore holds after every stamp.
+        let publish = score >= kian_domain::mairon_rea_and_reviews::MARKETPLACE_APPROVAL_THRESHOLD;
+        let updated = sqlx::query(
+            r#"UPDATE "Product" SET "maironScore"=?, "maironBadge"=?, "active"=? WHERE "id"=?"#,
+        )
+        .bind(i64::from(score))
+        .bind(badge)
+        .bind(i64::from(publish))
+        .bind(id)
+        .execute(self.pool_ref())
+        .await?
+        .rows_affected();
         if updated == 0 {
             return Err(DomainError::new(
                 DomainErrorCode::ProductNotFound,
@@ -914,6 +935,21 @@ impl V3Store {
             active: active.unwrap_or(existing.active),
             ..existing.clone()
         };
+        // Seal v8 publication quality gate — an edit may never publish below the REA bar.
+        if merged.active
+            && merged.mairon_score
+                < kian_domain::mairon_rea_and_reviews::MARKETPLACE_APPROVAL_THRESHOLD
+        {
+            return Err(DomainError::new(
+                DomainErrorCode::InvalidTransition,
+                format!(
+                    "publication quality gate: product {id} has REA score {} and cannot go active (bar {})",
+                    merged.mairon_score,
+                    kian_domain::mairon_rea_and_reviews::MARKETPLACE_APPROVAL_THRESHOLD
+                ),
+            )
+            .into());
+        }
         sqlx::query(
             r#"UPDATE "Product" SET "title"=?, "category"=?, "priceDin"=?,
                "description"=?, "active"=? WHERE "id"=?"#,

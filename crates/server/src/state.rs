@@ -37,6 +37,9 @@ pub struct AppState {
     /// never both pass the daily-cap precheck. One Mutex per user id.
     pub budget_locks:
         std::sync::Mutex<std::collections::HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
+    /// Gem 14 (Seal v8) — the cold-start boot profile, captured once at boot by the
+    /// `ColdStartBootProfiler` and served verbatim on `GET /system/boot-profile`.
+    pub boot_report: std::sync::OnceLock<crate::fast_boot::ColdStartBootReport>,
 }
 
 impl std::fmt::Debug for AppState {
@@ -68,6 +71,7 @@ impl AppState {
             started_at: Instant::now(),
             bot,
             budget_locks: std::sync::Mutex::new(std::collections::HashMap::new()),
+            boot_report: std::sync::OnceLock::new(),
         }
     }
 

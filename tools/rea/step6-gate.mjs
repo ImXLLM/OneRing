@@ -144,16 +144,17 @@ say("════ 4) whole-workspace tests green ════");
   const failed = [...t.out.matchAll(/test result: FAILED/g)].length;
   const err = /error\[E|error: could not compile/.test(t.out);
   check("cargo test --workspace", !err && failed === 0, `${passed} tests passed, ${failed} failing suites`);
-  // kian-server surface = lib unit tests (148) + m2_gateway_tests integration (7) = 155.
+  // kian-server surface = lib unit tests (169) + m2_gateway_tests integration (7) = 176.
   // The suite is split across two test binaries, so the count must be summed — no
-  // single `test result` line ever reads "155 passed". History: Seal v6 sealed
-  // 131+7=138; Seal v7 Part 1 landed the fast_boot/channels gem tests (144 lib)
-  // and Part 2 the grok-lab fail-closed hardening tests (148 lib).
+  // single `test result` line ever reads "176 passed". History: Seal v6 sealed
+  // 131+7=138; Seal v7 sealed 148+7=155; Seal v8 Part 1 wires all 16 gems into the
+  // runtime (boot-profile + channel webhook dispatch + 11 gem endpoints) and lands
+  // the dual-scrub grok-lab tests + guard/atomicity regression tests (169 lib).
   const ks = run("cargo", ["test", "-p", "kian-server"], { timeout: 300_000 });
   const ksTotal = [...ks.out.matchAll(/test result: (?:ok|FAILED)\. (\d+) passed/g)].reduce((a, m) => a + Number(m[1]), 0);
   const ksFailed = [...ks.out.matchAll(/test result: FAILED/g)].length;
   check("server integration surface covers M6 flows",
-    ksFailed === 0 && ksTotal === 155, `kian-server lib + integration = ${ksTotal} tests`);
+    ksFailed === 0 && ksTotal === 176, `kian-server lib + integration = ${ksTotal} tests`);
 }
 say("");
 

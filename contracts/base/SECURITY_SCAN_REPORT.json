@@ -1,7 +1,7 @@
 {
-  "scan_id": "kia-base-l2-static-verification-w8-seal-v5",
-  "generated_at": "2026-11-29T00:00:00Z",
-  "scan_class": "deterministic static verification (GoPlus Security API v2 + TokenSniffer invariants)",
+  "scan_id": "kia-base-l2-static-verification-w8-seal-v8",
+  "generated_at": "2026-11-30T00:00:00Z",
+  "scan_class": "deterministic static verification (GoPlus Security API v2 + TokenSniffer invariants) \u2014 Seal v8 remediation sweep",
   "chain": {
     "name": "Base Mainnet",
     "chain_id": 8453,
@@ -20,7 +20,9 @@
       "path": "contracts/base/ZeroXKiaToken.sol",
       "solidity_version": ">=0.8.24",
       "score": "100/100",
-      "supported_assets": ["$0xKIA (18 dec)"],
+      "supported_assets": [
+        "$0xKIA (18 dec)"
+      ],
       "is_honeypot": false,
       "is_mintable": false,
       "can_take_back_ownership": false,
@@ -29,7 +31,8 @@
       "buy_tax": 0,
       "sell_tax": 0,
       "reentrancy_guarded": true,
-      "notes": "Fixed 1,000,000,000 * 10^18 supply minted once in the constructor; no post-constructor mint path; EIP-2612 permit + user burn only; no owner-reclaim, no blacklist, no pause, no mutable tax traps."
+      "notes": "Fixed 1,000,000,000 * 10^18 supply minted once in the constructor; no post-constructor mint path; EIP-2612 permit + user burn only; no owner-reclaim, no blacklist, no pause, no mutable tax traps. Seal v8: D6 live totalSupply() + D7 EIP-2 permit hardening (v/low-s), fork-safe EIP-712 separator recomputed against the current chain id, Base 8453/84532 constructor guard.",
+      "seal_v8_remediations": "applied"
     },
     "KiaBaseEscrowTreasury.sol": {
       "path": "contracts/base/KiaBaseEscrowTreasury.sol",
@@ -48,7 +51,8 @@
       "buy_tax": 0,
       "sell_tax": 0,
       "reentrancy_guarded": true,
-      "notes": "Non-custodial atomic 4-stream splitter with nonReentrant guards on every entrypoint, closed asset whitelist (native ETH, USDC, $0xKIA), zero-sum settlement invariant verified per split. Seal v5: UnauthorizedBuyer(msg.sender, buyer) charter guard on settleMarketplaceSale; decimal-aware tierPriceForAsset (USDC 6 dec micro-units 5_000_000/2_000_000/10_000_000; $0xKIA 18 dec 5e18/2e18/10e18; native ETH 0.002/0.0008/0.004 ether); SafeERC20-style low-level token calls; chain guard accepts 8453 or 84532."
+      "notes": "Non-custodial atomic 4-stream splitter with nonReentrant guards on every entrypoint, closed asset whitelist (native ETH, USDC, $0xKIA), zero-sum settlement invariant verified per split. Seal v5: UnauthorizedBuyer(msg.sender, buyer) charter guard on settleMarketplaceSale; decimal-aware tierPriceForAsset (USDC 6 dec micro-units 5_000_000/2_000_000/10_000_000; $0xKIA 18 dec 5e18/2e18/10e18; native ETH 0.002/0.0008/0.004 ether); SafeERC20-style low-level token calls; chain guard accepts 8453 or 84532. Seal v8: D1 msg.value==0 on ERC-20 pulls; D2 treasury self-fee exemption; D4 processedSales[saleId] + processedBoosts[(buyer,tier,asset)] replay mappings; D5 token.code.length > 0 guard.",
+      "seal_v8_remediations": "applied"
     },
     "KianSovereignTreasury.sol": {
       "path": "contracts/base/KianSovereignTreasury.sol",
@@ -67,7 +71,8 @@
       "buy_tax": 0,
       "sell_tax": 0,
       "reentrancy_guarded": true,
-      "notes": "Sovereign 4-stream splitter (100%-margin boosts routed to sovereignTreasury) with nonReentrant guards, closed asset whitelist, zero-sum settlement invariant. Seal v5: InsufficientBoostGross(provided, required) enforcement via decimal-aware minBoostGross (USDC 6 dec 5_000_000/2_000_000/10_000_000; $0xKIA 5e18/2e18/10e18; native ETH 0.002/0.0008/0.004 ether) in purchaseInstantBoost; SafeERC20-style low-level token calls; chain guard accepts 8453 or 84532."
+      "notes": "Sovereign 4-stream splitter (100%-margin boosts routed to sovereignTreasury) with nonReentrant guards, closed asset whitelist, zero-sum settlement invariant. Seal v5: InsufficientBoostGross(provided, required) enforcement via decimal-aware minBoostGross (USDC 6 dec 5_000_000/2_000_000/10_000_000; $0xKIA 5e18/2e18/10e18; native ETH 0.002/0.0008/0.004 ether) in purchaseInstantBoost; SafeERC20-style low-level token calls; chain guard accepts 8453 or 84532. Seal v8: D1 msg.value==0 on ERC-20 pulls; D2 treasury self-fee exemption; D3 creator != address(0) on settle+boost; D4 processedSales[saleId] + processedBoosts[boostId] replay mappings; D5 token.code.length > 0 guard.",
+      "seal_v8_remediations": "applied"
     },
     "KianSovereignTreasury8453.sol": {
       "path": "contracts/base/KianSovereignTreasury8453.sol",
@@ -86,7 +91,8 @@
       "buy_tax": 0,
       "sell_tax": 0,
       "reentrancy_guarded": true,
-      "notes": "Deployment variant of KianSovereignTreasury inheriting the full charter incl. Seal v5 minBoostGross floors; constructor re-asserts the chain guard (8453 canonical, 84532 rehearsal); DEPLOYMENT_CHAIN_ID = 8453 remains the canonical production constant."
+      "notes": "Deployment variant of KianSovereignTreasury inheriting the full charter incl. Seal v5 minBoostGross floors; constructor re-asserts the chain guard (8453 canonical, 84532 rehearsal); DEPLOYMENT_CHAIN_ID = 8453 remains the canonical production constant. Seal v8: inherits all parent remediations (D1-D5); DEPLOYMENT_CHAIN_ID stays 8453.",
+      "seal_v8_remediations": "applied"
     }
   },
   "deterministic_invariants": [
@@ -99,5 +105,16 @@
     "sell_tax == 0 (no fee on sell leg)",
     "reentrancy_guarded == true (ReentrancyGuard on external state-changing entrypoints)"
   ],
-  "methodology": "Static source-level verification of the deployed bytecode invariants that the GoPlus / TokenSniffer scanners grade; the sources in this directory are the canonical audit surface and every invariant above is asserted against the committed Solidity sources."
+  "methodology": "Static source-level verification of the deployed bytecode invariants that the GoPlus / TokenSniffer scanners grade; the sources in this directory are the canonical audit surface and every invariant above is asserted against the committed Solidity sources.",
+  "seal_v8": {
+    "status": "remediated",
+    "findings_closed": 7,
+    "solidity_version_locked": "0.8.24",
+    "replay_protection": {
+      "processedSales": true,
+      "processedBoosts": true
+    },
+    "eip2_permit_hardening": true,
+    "chain_guard": "8453 (canonical) / 84532 (rehearsal)"
+  }
 }

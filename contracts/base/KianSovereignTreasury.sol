@@ -73,6 +73,12 @@ contract KianSovereignTreasury {
     /// Spendable balance per (asset, account) — creators withdraw from here.
     mapping(AssetKind => mapping(address => uint256)) public escrowBalance;
 
+    // ── Seal v8 D4 — replay protection ─────────────────────────────────────
+    /// One settlement per sale id — a replayed `settleMarketplaceSale` reverts.
+    mapping(bytes32 => bool) public processedSales;
+    /// One purchase per boost id — a replayed `purchaseInstantBoost` reverts.
+    mapping(bytes32 => bool) public processedBoosts;
+
     bool private _entered;
 
     modifier nonReentrant() {
@@ -118,6 +124,11 @@ contract KianSovereignTreasury {
         uint256 affiliateBps
     ) external payable onlyBase8453 nonReentrant {
         require(gross > 0, "MAIRON: empty sale");
+        // Seal v8 D3 — the creator leg has a real beneficiary or it is burned.
+        require(creator != address(0), "MAIRON: creator is zero");
+        // Seal v8 D4 — replay guard: one settlement per sale id.
+        require(!processedSales[saleId], "MAIRON: sale already processed");
+        processedSales[saleId] = true;
         require(affiliateBps >= AFFILIATE_MIN_BPS && affiliateBps <= AFFILIATE_MAX_BPS, "MAIRON: affiliate bps out of charter");
         _pull(asset, msg.sender, gross);
 
@@ -169,6 +180,10 @@ contract KianSovereignTreasury {
         uint256 gross
     ) external payable onlyBase8453 nonReentrant {
         require(gross > 0, "MAIRON: empty boost");
+        // Seal v8 D3 + D4 — a real creator and one purchase per boost id.
+        require(creator != address(0), "MAIRON: creator is zero");
+        require(!processedBoosts[boostId], "MAIRON: boost already processed");
+        processedBoosts[boostId] = true;
         if (gross < minBoostGross(tier, asset)) revert InsufficientBoostGross(gross, minBoostGross(tier, asset));
         _pull(asset, msg.sender, gross);
         uint256 treasuryLeg = (gross * INSTANT_BOOST_BPS) / BPS_DENOMINATOR; // == gross
@@ -181,7 +196,10 @@ contract KianSovereignTreasury {
     // ── Stream 4 — withdrawal with the 1.5% settlement spread ───────────────
     function withdrawWithSpread(AssetKind asset, uint256 amount) external onlyBase8453 nonReentrant {
         require(amount > 0 && amount <= escrowBalance[asset][msg.sender], "MAIRON: bad amount");
-        uint256 spreadLeg = (amount * WITHDRAWAL_SPREAD_BPS) / BPS_DENOMINATOR;
+        // Seal v8 D2 — self-fee exemption: the treasury never charges itself.
+        uint256 spreadLeg = msg.sender == sovereignTreasury
+            ? 0
+            : (amount * WITHDRAWAL_SPREAD_BPS) / BPS_DENOMINATOR;
         uint256 netLeg = amount - spreadLeg;
         escrowBalance[asset][msg.sender] -= amount;
         escrowBalance[asset][sovereignTreasury] += spreadLeg;
@@ -194,6 +212,8 @@ contract KianSovereignTreasury {
         if (asset == AssetKind.NativeEth) {
             require(msg.value == value, "MAIRON: eth mismatch");
         } else if (asset == AssetKind.Usdc) {
+            // Seal v8 D1 — an ERC-20 flow must never carry native ETH (strand risk).
+            require(msg.value == 0, "MAIRON: eth sent with erc20 flow");
             _safeTokenCall(usdcToken, abi.encodeWithSelector(IERC20Minimal.transferFrom.selector, from, address(this), value), "MAIRON: usdc pull failed");
         } else {
             _safeTokenCall(kiaToken, abi.encodeWithSelector(IERC20Minimal.transferFrom.selector, from, address(this), value), "MAIRON: kia pull failed");
@@ -215,6 +235,8 @@ contract KianSovereignTreasury {
     /// token must either return empty returndata (non-standard bool-less
     /// ERC-20) or decode to `true`. Anything else reverts with `reason`.
     function _safeTokenCall(address token, bytes memory data, string memory reason) private {
+        // Seal v8 D5 — the token address must actually be a contract.
+        require(token.code.length > 0, reason);
         (bool success, bytes memory returndata) = token.call(data);
         require(success, reason);
         if (returndata.length > 0) {

@@ -353,27 +353,11 @@ pub async fn create_withdrawal(
 
     let id = format!("wdr:{}", uuid::Uuid::now_v7());
     let amount = Din::new(req.amount_din.get())?;
-
-    // atomic Din lock/burn at registration time — if the balance is insufficient, 422 and no record is created
-    let _burn = wallet_move(
-        &state.store,
-        MoveCmd {
-            account_id: user.account_id.clone(),
-            amount,
-            memo: Some(format!(
-                "withdrawal lock {id} ({} {})",
-                chain.as_str(),
-                asset
-            )),
-            key: Some(format!("withdrawal:{id}:lock")),
-        },
-        false,
-    )
-    .await?;
-
+    let account_id = user.account_id.clone();
+    let memo = format!("withdrawal lock {id} ({} {})", chain.as_str(), asset);
     let row = WithdrawalRequestRow {
-        id,
-        account_id: user.account_id,
+        id: id.clone(),
+        account_id: account_id.clone(),
         chain: chain.as_str().to_owned(),
         asset,
         destination_address: dest.to_owned(),
@@ -383,11 +367,51 @@ pub async fn create_withdrawal(
         created_at: chrono::Utc::now().timestamp(),
         resolved_at: None,
     };
-    state
+    // Seal v8 atomicity — the Din lock/burn and the request row share ONE `BEGIN IMMEDIATE`
+    // transaction: insufficient balance → 422 with no record; row-insert failure → the debit
+    // rolls back. A debit can never exist without its request row (and vice versa).
+    let _burn = state
         .store
-        .insert_withdrawal_request(&row)
-        .await
-        .map_err(ApiFailure::from)?;
+        .apply_with_withdrawal_request(
+            ApplyOptions {
+                actor: "admin".into(),
+                action: "wallet.burn".into(),
+                target: Some(account_id.clone()),
+                escrow_id: None,
+                idempotency_key: Some(format!("withdrawal:{id}:lock")),
+            },
+            &row,
+            |ledger: &LedgerState, _reg: &EscrowRegistry| -> DomainResult<CommandOutcome> {
+                let postings = vec![
+                    Posting::new(account_id.clone(), -amount.as_i64()),
+                    Posting::new(BURN_ACCOUNT_ID, amount.as_i64()),
+                ];
+                let posted = post(
+                    ledger,
+                    &PostCommand {
+                        id: None,
+                        idempotency_key: Some(format!("withdrawal:{id}:lock")),
+                        postings,
+                        memo: Some(memo),
+                        at: Some(now_iso()),
+                    },
+                )?;
+                let event = TransactionPostedEvent::new(&posted.tx.id, &posted.tx.at);
+                // complete memo/key/correlation — the Phase 5 event wire shape
+                let event = TransactionPostedEvent {
+                    memo: posted.tx.memo.clone(),
+                    idempotency_key: posted.tx.idempotency_key.clone(),
+                    ..event
+                };
+                Ok(CommandOutcome {
+                    ledger: posted.state,
+                    tx: Some(posted.tx),
+                    escrow: None,
+                    events: vec![DomainEvent::TransactionPosted(event)],
+                })
+            },
+        )
+        .await?;
     Ok((StatusCode::CREATED, Json(withdrawal_view(&row))))
 }
 

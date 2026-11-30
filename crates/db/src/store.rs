@@ -852,6 +852,37 @@ impl V3Store {
     where
         F: FnOnce(&LedgerState, &EscrowRegistry) -> DomainResult<CommandOutcome>,
     {
+        self.apply_inner(opts, None, run).await
+    }
+
+    /// The withdrawal-registration adapter — the ledger debit (pure domain) and the
+    /// `"WithdrawalRequest"` row land in **one** `BEGIN IMMEDIATE` transaction. The balance
+    /// can never be debited without its request row surviving (and vice versa): any failure
+    /// rolls the whole transaction back, postings included.
+    ///
+    /// # Errors
+    /// SQL error (a row conflict fails and rolls back everything), or a domain error.
+    pub async fn apply_with_withdrawal_request<F>(
+        &self,
+        opts: ApplyOptions,
+        withdrawal: &crate::wallet_chains::WithdrawalRequestRow,
+        run: F,
+    ) -> DbResult<ApplyResult>
+    where
+        F: FnOnce(&LedgerState, &EscrowRegistry) -> DomainResult<CommandOutcome>,
+    {
+        self.apply_inner(opts, Some(withdrawal), run).await
+    }
+
+    async fn apply_inner<F>(
+        &self,
+        opts: ApplyOptions,
+        withdrawal: Option<&crate::wallet_chains::WithdrawalRequestRow>,
+        run: F,
+    ) -> DbResult<ApplyResult>
+    where
+        F: FnOnce(&LedgerState, &EscrowRegistry) -> DomainResult<CommandOutcome>,
+    {
         let mut conn = self.pool.acquire().await?;
         sqlx::query("BEGIN IMMEDIATE").execute(&mut *conn).await?;
 
@@ -880,6 +911,9 @@ impl V3Store {
 
                 // 4) insert all domain effects within the same transaction.
                 persist_outcome(&mut conn, &opts, &outcome).await?;
+                if let Some(wdr) = withdrawal {
+                    crate::wallet_chains::insert_withdrawal_request_exec(&mut conn, wdr).await?;
+                }
 
                 Ok(ApplyResult {
                     replayed: false,

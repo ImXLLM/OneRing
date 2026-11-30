@@ -98,55 +98,79 @@ pub fn identity_score(ok_runs: i64, blocked_runs: i64) -> i64 {
 #[must_use]
 pub fn auto_route(input: &str) -> &'static SkillDef {
     let lower = input.to_lowercase();
-    let pairs: [(&str, [&str; 2]); 10] = [
+    // Persian primary, English secondary — the sovereign voice routes in both tongues.
+    let pairs: &[(&str, &[&str])] = &[
         (
             "wallet.balance",
-            [
+            &[
                 "\u{62a}\u{631}\u{627}\u{632}",
                 "\u{628}\u{6cc}\u{644}\u{627}\u{646}\u{633}",
+                "balance",
             ],
         ),
         (
             "wallet.txs",
-            ["\u{62a}\u{631}\u{627}\u{6a9}\u{646}\u{634}", ""],
+            &[
+                "\u{62a}\u{631}\u{627}\u{6a9}\u{646}\u{634}",
+                "transaction",
+                "tx",
+            ],
         ),
         (
             "market.list",
-            [
+            &[
                 "\u{645}\u{62d}\u{635}\u{648}\u{644}",
                 "\u{628}\u{627}\u{632}\u{627}\u{631}",
+                "market",
+                "product",
             ],
         ),
-        ("market.my", ["\u{633}\u{641}\u{627}\u{631}\u{634}", ""]),
+        (
+            "market.my",
+            &["\u{633}\u{641}\u{627}\u{631}\u{634}", "order"],
+        ),
         (
             "escrow.status",
-            ["escrow:", "\u{627}\u{645}\u{627}\u{646}\u{62a}"],
+            &["escrow:", "\u{627}\u{645}\u{627}\u{646}\u{62a}", "escrow"],
         ),
         (
             "economy.report",
-            [
+            &[
                 "\u{627}\u{642}\u{62a}\u{635}\u{627}\u{62f}",
                 "\u{639}\u{631}\u{636}\u{647}",
+                "economy",
+                "report",
             ],
         ),
-        ("kb.search", ["\u{62f}\u{627}\u{646}\u{634}", ""]),
-        ("deposits.mine", ["\u{648}\u{627}\u{631}\u{6cc}\u{632}", ""]),
+        (
+            "kb.search",
+            &["\u{62f}\u{627}\u{646}\u{634}", "knowledge", "search"],
+        ),
+        (
+            "deposits.mine",
+            &["\u{648}\u{627}\u{631}\u{6cc}\u{632}", "deposit"],
+        ),
         (
             "hermes.help",
-            [
+            &[
                 "\u{645}\u{647}\u{627}\u{631}\u{62a}",
                 "\u{631}\u{627}\u{647}\u{646}\u{645}\u{627}",
+                "help",
+                "skill",
+                "guide",
             ],
         ),
         (
             "identity.report",
-            [
+            &[
                 "\u{627}\u{645}\u{62a}\u{6cc}\u{627}\u{632}",
                 "\u{627}\u{639}\u{62a}\u{628}\u{627}\u{631}",
+                "identity",
+                "trust",
             ],
         ),
     ];
-    for (id, keys) in &pairs {
+    for (id, keys) in pairs {
         if keys.iter().any(|k| !k.is_empty() && lower.contains(k)) {
             return find_skill(id).unwrap_or(&SKILLS[10]);
         }
@@ -156,7 +180,31 @@ pub fn auto_route(input: &str) -> &'static SkillDef {
 
 /// Prompt templates for LLM skills — fixed and auditable.
 #[must_use]
-fn llm_prompt(skill: &SkillDef) -> &'static str {
+fn llm_prompt(skill: &SkillDef, input: &str) -> &'static str {
+    // Latin-script input gets the English templates; Persian stays the sovereign default.
+    if !input.is_empty() && input.is_ascii() {
+        return match skill.id {
+            "market.describe" => {
+                "You are the studio sales copilot. Write a short persuasive English description (max 3 sentences) for the product below:\nseller input: {input}"
+            }
+            "support.faq" => {
+                "You are the support desk. Answer only from the official knowledge base; if you do not know the answer, say so honestly:\nquestion: {input}"
+            }
+            "nation.explain" => {
+                "You are the governance guide. The parliament operates with a steady 10,000 Din for major actions, and major monetary decisions require human-in-the-loop (HITL) approval. Explain briefly in English:\nquestion: {input}"
+            }
+            "charter.explain" => {
+                "You are the charter guide. Key articles: 3 strike with the backing, 6 fully transparent economy, 8 escrow 8 states with 10% tax. Brief, in English:\nquestion: {input}"
+            }
+            "growth.quest" => {
+                "You are the growth designer. Suggest one small practical growth quest for the user (e.g. the first sale or referring a friend):\nuser situation: {input}"
+            }
+            // ai.chat and any unknown skill — free-form chat
+            _ => {
+                "You are Hermes, the brain. Honest, brief answers in English, and money talk only from the real ledger:\nmessage: {input}"
+            }
+        };
+    }
     match skill.id {
         "market.describe" => {
             "\u{62a}\u{648} \u{62f}\u{633}\u{62a}\u{6cc}\u{627}\u{631} \u{641}\u{631}\u{648}\u{634} \u{6a9}\u{6cc}\u{627}\u{646} \u{647}\u{633}\u{62a}\u{6cc}. \u{628}\u{631}\u{627}\u{6cc} \u{645}\u{62d}\u{635}\u{648}\u{644} \u{632}\u{6cc}\u{631} \u{6cc}\u{6a9} \u{62a}\u{648}\u{636}\u{6cc}\u{62d} \u{641}\u{631}\u{648}\u{634}‌\u{67e}\u{630}\u{6cc}\u{631} \u{6a9}\u{648}\u{62a}\u{627}\u{647} \u{641}\u{627}\u{631}\u{633}\u{6cc} \u{628}\u{646}\u{648}\u{6cc}\u{633} (\u{62d}\u{62f}\u{627}\u{6a9}\u{62b}\u{631} \u{6f3} \u{62c}\u{645}\u{644}\u{647}):\n\u{648}\u{631}\u{648}\u{62f}\u{6cc} \u{641}\u{631}\u{648}\u{634}\u{646}\u{62f}\u{647}: {input}"
@@ -262,7 +310,7 @@ impl HermesEngine {
                 {
                     return Err(HermesError::BudgetExhausted { used, cap });
                 }
-                let prompt = llm_prompt(skill).replace("{input}", &screened.text);
+                let prompt = llm_prompt(skill, &screened.text).replace("{input}", &screened.text);
                 let messages = vec![
                     PacketMessage {
                         role: "system".into(),
@@ -635,6 +683,32 @@ mod tests {
         assert_eq!(auto_route("\u{631}\u{627}\u{647}\u{646}\u{645}\u{627}\u{6cc} \u{645}\u{647}\u{627}\u{631}\u{62a}‌\u{647}\u{627}").id, "hermes.help");
     }
 
+    /// English keyword routing — the second tongue lands on the same skills.
+    #[test]
+    fn auto_route_english_keywords() {
+        assert_eq!(auto_route("what is my balance?").id, "wallet.balance");
+        assert_eq!(auto_route("show my transactions").id, "wallet.txs");
+        assert_eq!(auto_route("list marketplace products").id, "market.list");
+        assert_eq!(
+            auto_route("track my escrow escrow:esc:9").id,
+            "escrow.status"
+        );
+        assert_eq!(auto_route("help me with skills").id, "hermes.help");
+        assert_eq!(auto_route("tell me a poem").id, "ai.chat");
+    }
+
+    /// English input gets the English templates; Persian keeps the sovereign voice.
+    #[test]
+    fn llm_prompt_switches_language_by_script() {
+        let sk = find_skill("market.describe").unwrap();
+        assert!(llm_prompt(sk, "english input").is_ascii());
+        assert!(!llm_prompt(sk, "\u{633}\u{644}\u{627}\u{645}").is_ascii());
+        assert_eq!(
+            llm_prompt(sk, ""),
+            llm_prompt(sk, "\u{633}\u{644}\u{627}\u{645}")
+        );
+    }
+
     /// Shield — injection blocked, secrets redacted.
     #[test]
     fn shield_matrix_is_honest() {
@@ -658,7 +732,7 @@ mod tests {
     #[test]
     fn prompt_templates_contain_input_slot_semantics() {
         for sk in SKILLS.iter().filter(|s| s.kind == SkillKind::Llm) {
-            let p = llm_prompt(sk);
+            let p = llm_prompt(sk, "");
             assert_ne!(p, "", "prompt must not be empty");
         }
     }

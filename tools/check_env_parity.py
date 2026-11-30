@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Gate 8 parity check — the 69 env keys must be index-for-index identical
-(index 0..68) across .env.example, railway.env.example, and the
+"""Gate 8 parity check — the 76 env keys must be index-for-index identical
+(index 0..75) across .env.example, railway.env.example, and the
 MAIRON_ENV_SPEC in packages/config/src/index.ts. Exit 0 = parity."""
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ keys_config = re.findall(r'\{ key: "([A-Z0-9_]+)", tier: "P\d"', cfg_text)
 ok = True
 for name, keys in ((".env.example", keys_env), ("railway.env.example", keys_railway), ("packages/config/src/index.ts", keys_config)):
     print(f"{name}: {len(keys)} keys")
-    if len(keys) != 69:
+    if len(keys) != 76:
         ok = False
 if keys_env != keys_railway:
     print("FAIL: .env.example and railway.env.example diverge")
@@ -41,5 +41,5 @@ if keys_env != keys_config:
             break
     ok = False
 if ok:
-    print("OK: keys_env == keys_railway == keys_config (69 keys, index 0..68)")
+    print("OK: keys_env == keys_railway == keys_config (76 keys, index 0..75)")
 sys.exit(0 if ok else 1)

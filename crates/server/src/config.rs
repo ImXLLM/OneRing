@@ -81,6 +81,21 @@ pub struct ServerConfig {
     /// never turns `dev_mode` on; tests set `config.dev_mode = true` explicitly
     /// ([`ServerConfig::base`] is the test base, not production).
     pub dev_mode: bool,
+    // ── Gem 01 (Seal v8) — the seven MAIRON_* channel secrets, locked in config ──
+    /// Telegram webhook signature secret — `MAIRON_TELEGRAM_WEBHOOK_SECRET`.
+    pub mairon_telegram_webhook_secret: Option<String>,
+    /// Discord Ed25519 public key — `MAIRON_DISCORD_PUBLIC_KEY`.
+    pub mairon_discord_public_key: Option<String>,
+    /// Slack request signing secret — `MAIRON_SLACK_SIGNING_SECRET`.
+    pub mairon_slack_signing_secret: Option<String>,
+    /// Lark encrypt key — `MAIRON_LARK_ENCRYPT_KEY`.
+    pub mairon_lark_encrypt_key: Option<String>,
+    /// `WhatsApp` app secret (`HMAC`) — `MAIRON_WHATSAPP_APP_SECRET`.
+    pub mairon_whatsapp_app_secret: Option<String>,
+    /// `WhatsApp` meta verify token — `MAIRON_WHATSAPP_VERIFY_TOKEN`.
+    pub mairon_whatsapp_verify_token: Option<String>,
+    /// Generic webhook HMAC secret — `MAIRON_WEBHOOK_SECRET`.
+    pub mairon_webhook_secret: Option<String>,
 }
 
 impl ServerConfig {
@@ -120,6 +135,14 @@ impl ServerConfig {
             // fail-closed (only `KIAN_DEV_MODE=1|true|yes` turns it on) and
             // the demo tests set this field explicitly.
             dev_mode: true,
+            // Gem 01 — channels are disabled in the test base (fail-closed).
+            mairon_telegram_webhook_secret: None,
+            mairon_discord_public_key: None,
+            mairon_slack_signing_secret: None,
+            mairon_lark_encrypt_key: None,
+            mairon_whatsapp_app_secret: None,
+            mairon_whatsapp_verify_token: None,
+            mairon_webhook_secret: None,
         }
     }
 
@@ -178,6 +201,14 @@ impl ServerConfig {
             treasury_ton: env("KIAN_TREASURY_TON").unwrap_or_default(),
             treasury_bsc: env("KIAN_TREASURY_BSC").unwrap_or_default(),
             ai: AiConfig::from_env(),
+            // Gem 01 (Seal v8) — the seven channel secrets; unset = the channel is disabled.
+            mairon_telegram_webhook_secret: env("MAIRON_TELEGRAM_WEBHOOK_SECRET"),
+            mairon_discord_public_key: env("MAIRON_DISCORD_PUBLIC_KEY"),
+            mairon_slack_signing_secret: env("MAIRON_SLACK_SIGNING_SECRET"),
+            mairon_lark_encrypt_key: env("MAIRON_LARK_ENCRYPT_KEY"),
+            mairon_whatsapp_app_secret: env("MAIRON_WHATSAPP_APP_SECRET"),
+            mairon_whatsapp_verify_token: env("MAIRON_WHATSAPP_VERIFY_TOKEN"),
+            mairon_webhook_secret: env("MAIRON_WEBHOOK_SECRET"),
             database_url: env("KIAN_DATABASE_URL").unwrap_or_else(|| "data/kian.sqlite".into()),
             host: env("KIAN_HOST").unwrap_or_else(|| "127.0.0.1".into()),
             port: env("KIAN_PORT")
@@ -325,10 +356,11 @@ mod tests {
             .collect()
     }
 
-    /// All three env files must carry exactly the same 69 canonical keys in the same
-    /// P0 → P5 order — the deterministic Gate 2 lock (D6).
+    /// All three env files must carry exactly the same 76 canonical keys in the same
+    /// P0 → P6 order — the deterministic Gate 2 lock (D6). Seal v8 Gem 01 added the
+    /// seven MAIRON_* channel secrets as the P6 tail.
     #[test]
-    fn env_files_have_exact_69_key_p0_to_p5_parity() {
+    fn env_files_have_exact_76_key_p0_to_p6_parity() {
         let root = workspace_root();
         let env_path = root.join(".env.example");
         let railway_path = root.join("railway.env.example");
@@ -337,8 +369,8 @@ mod tests {
         let canonical = parse_env_keys(&env_path);
         assert_eq!(
             canonical.len(),
-            69,
-            ".env.example must carry exactly 69 keys"
+            76,
+            ".env.example must carry exactly 76 keys"
         );
         let p0 = [
             "KIAN_DATABASE_URL",
@@ -359,8 +391,8 @@ mod tests {
         let railway = parse_env_keys(&railway_path);
         assert_eq!(
             railway.len(),
-            69,
-            "railway.env.example must carry exactly 69 keys"
+            76,
+            "railway.env.example must carry exactly 76 keys"
         );
         assert_eq!(
             railway, canonical,
@@ -379,6 +411,7 @@ mod tests {
             "P3_telegram_bridge",
             "P4_non_custodial_treasury_rails",
             "P5_runtime_governance_build_vars",
+            "P6_channel_ingress_secrets",
         ];
         let mut json_keys = Vec::new();
         for g in groups {
@@ -389,14 +422,14 @@ mod tests {
                 .unwrap_or_else(|| panic!("group {g} must be an object"));
             json_keys.extend(obj.keys().cloned());
         }
-        assert_eq!(json_keys.len(), 69, "json must carry exactly 69 env keys");
+        assert_eq!(json_keys.len(), 76, "json must carry exactly 76 env keys");
         let mut sorted_json = json_keys.clone();
         sorted_json.sort();
         let mut sorted_canonical = canonical.clone();
         sorted_canonical.sort();
         assert_eq!(
             sorted_json, sorted_canonical,
-            "json key set must equal the 69 canonical keys"
+            "json key set must equal the 76 canonical keys"
         );
         // KIAN_DEV_MODE=0 and a >=16-character admin key on the JSON wire
         assert_eq!(

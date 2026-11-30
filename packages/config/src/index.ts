@@ -262,10 +262,17 @@ export const MAIRON_ENV_SPEC: readonly MaironEnvKeySpec[] = [
   { key: "KIAN_QUANT_MAX_LIST", tier: "P0", description: "Max persisted strategies listed per request", reader: "kernel", required: false, secret: false },
   { key: "KIAN_GENOME_ROOT_PATH", tier: "P0", description: "OMNI-MODEL-GENOME root directory for the genome loader", reader: "kernel", required: false, secret: false },
   { key: "KIAN_MONOPOLY_MAX_LIST", tier: "P0", description: "Max genome rows listed per request", reader: "kernel", required: false, secret: false },
+  { key: "MAIRON_TELEGRAM_WEBHOOK_SECRET", tier: "P2", description: "Telegram webhook signature secret", reader: "channels", required: false, secret: true },
+  { key: "MAIRON_DISCORD_PUBLIC_KEY", tier: "P2", description: "Discord Ed25519 public key for webhook signatures", reader: "channels", required: false, secret: true },
+  { key: "MAIRON_SLACK_SIGNING_SECRET", tier: "P2", description: "Slack request signing secret", reader: "channels", required: false, secret: true },
+  { key: "MAIRON_LARK_ENCRYPT_KEY", tier: "P2", description: "Lark encrypt key for webhook callbacks", reader: "channels", required: false, secret: true },
+  { key: "MAIRON_WHATSAPP_APP_SECRET", tier: "P2", description: "WhatsApp Cloud API app secret (HMAC verify)", reader: "channels", required: false, secret: true },
+  { key: "MAIRON_WHATSAPP_VERIFY_TOKEN", tier: "P2", description: "WhatsApp meta subscription verify token", reader: "channels", required: false, secret: true },
+  { key: "MAIRON_WEBHOOK_SECRET", tier: "P2", description: "Generic webhook HMAC secret", reader: "channels", required: false, secret: true },
 ];
 
-/** Total keys in the environment schema — the hard contract is exactly 69. */
-export const MAIRON_ENV_SPEC_TOTAL = MAIRON_ENV_SPEC.length;
+/** Total keys in the environment schema — the hard contract is exactly 76 (Seal v8 — Gem 01 channel secrets). */
+export const MAIRON_ENV_SPEC_TOTAL = MAIRON_ENV_SPEC.length; // 76 — Seal v8
 
 /** Tier ordering P0 -> P5. */
 export const MAIRON_ENV_TIERS: readonly MaironEnvTier[] = ["P0", "P1", "P2", "P3", "P4", "P5"];

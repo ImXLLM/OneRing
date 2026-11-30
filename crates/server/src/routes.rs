@@ -29,7 +29,7 @@ use tower_http::trace::TraceLayer;
 
 use crate::handlers::{
     accounts, admin, agents, ai, arda, auth, bot, builder, chains, channels, deposits, escrows,
-    grok_lab, hermes, market, monopoly, nation, quant, studio, system, wallet, war_room,
+    gems, grok_lab, hermes, market, monopoly, nation, quant, studio, system, wallet, war_room,
 };
 use crate::middleware::rate_limit_middleware;
 use crate::state::AppState;
@@ -141,6 +141,41 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         )
         .route("/economy", get(system::get_economy))
         .route("/system/backup", post(system::create_backup))
+        // Gem 14 (Seal v8) — the cold-start boot profile (public transparency).
+        .route("/system/boot-profile", get(system::boot_profile_with_state))
+        // ── Gem 07 (Seal v8) — the 11 authenticated gem endpoints (session-gated) ──
+        .route(
+            "/agents/swarm-canvas/schedule",
+            post(gems::swarm_canvas_schedule),
+        )
+        .route(
+            "/agents/execution-profile/evaluate",
+            post(gems::execution_profile_evaluate),
+        )
+        .route("/agents/safety-net/check", post(gems::safety_net_check))
+        .route(
+            "/agents/action-burst/validate",
+            post(gems::action_burst_validate),
+        )
+        .route("/agents/plan-act/verify", post(gems::plan_act_verify))
+        .route(
+            "/agents/proactive-recipes/evaluate",
+            post(gems::proactive_recipes_evaluate),
+        )
+        .route(
+            "/agents/mcp-session/validate",
+            post(gems::mcp_session_validate),
+        )
+        .route(
+            "/hermes/skill-distiller/evaluate",
+            post(gems::skill_distiller_evaluate),
+        )
+        .route(
+            "/hermes/episodic-recall/query",
+            post(gems::episodic_recall_query),
+        )
+        .route("/hermes/memory-fs/exec", post(gems::memory_fs_exec))
+        .route("/hermes/voice-dispatch", post(gems::voice_dispatch))
         // accounts — double-entry ledger (admin, or the account owner for details/balance)
         .route(
             "/accounts",

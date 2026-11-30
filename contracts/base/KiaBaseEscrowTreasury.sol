@@ -75,6 +75,12 @@ contract KiaBaseEscrowTreasury {
     /// Spendable balance per (asset, account) — creators withdraw from here.
     mapping(AssetKind => mapping(address => uint256)) public escrowBalance;
 
+    // ── Seal v8 D4 — replay protection ─────────────────────────────────────
+    /// One settlement per sale id — a replayed `settleMarketplaceSale` reverts.
+    mapping(bytes32 => bool) public processedSales;
+    /// One purchase per boost id — a replayed `purchaseInstantBoost` reverts.
+    mapping(bytes32 => bool) public processedBoosts;
+
     bool private _entered;
     modifier nonReentrant() {
         require(!_entered, "KIA: reentrant call");
@@ -144,6 +150,10 @@ contract KiaBaseEscrowTreasury {
         // ── Charter guard — only the real buyer may settle their own sale. ──
         if (buyer != msg.sender) revert UnauthorizedBuyer(msg.sender, buyer);
 
+        // ── Seal v8 D4 — replay guard: one settlement per sale id. ──────────
+        require(!processedSales[saleId], "KIA: sale already processed");
+        processedSales[saleId] = true;
+
         // ── Pull the whole gross from the buyer first (interactions last). ──
         _pullFrom(buyer, asset, gross);
 
@@ -168,6 +178,10 @@ contract KiaBaseEscrowTreasury {
     /// `kiaTreasury` (10000 bps = 100%).
     function purchaseInstantBoost(AssetKind asset, BoostTier tier) external payable nonReentrant {
         uint256 price = tierPriceForAsset(tier, asset);
+        // ── Seal v8 D4 — replay guard: one purchase per (buyer, tier, asset). ──
+        bytes32 boostKey = keccak256(abi.encode(msg.sender, tier, asset));
+        require(!processedBoosts[boostKey], "KIA: boost already processed");
+        processedBoosts[boostKey] = true;
         _pullFrom(msg.sender, asset, price);
         escrowBalance[asset][kiaTreasury] += price;
         emit InstantBoostPurchased(msg.sender, tier, asset, price, kiaTreasury);
@@ -228,7 +242,12 @@ contract KiaBaseEscrowTreasury {
         uint256 balance = escrowBalance[asset][msg.sender];
         require(balance >= gross, "KIA: balance too low");
 
-        uint256 spread = (gross * WITHDRAWAL_SPREAD_BPS) / BPS_DENOMINATOR;
+        // Seal v8 D2 — self-fee exemption: the treasury never charges itself the
+        // settlement spread (a fee paid to itself is a fiction that only breaks
+        // the zero-sum invariant for treasury-side treasury flows).
+        uint256 spread = msg.sender == kiaTreasury
+            ? 0
+            : (gross * WITHDRAWAL_SPREAD_BPS) / BPS_DENOMINATOR;
         uint256 net = gross - spread;
 
         escrowBalance[asset][msg.sender] = balance - gross;
@@ -243,6 +262,10 @@ contract KiaBaseEscrowTreasury {
         if (asset == AssetKind.NativeEth) {
             require(msg.value == amount, "KIA: exact msg.value required");
         } else {
+            // Seal v8 D1 — an ERC-20 settlement must never carry native ETH: an
+            // unspent msg.value would strand in the contract forever (the
+            // receive hook reverts, so nothing could ever reclaim it).
+            require(msg.value == 0, "KIA: eth sent with erc20 settlement");
             address token = asset == AssetKind.Usdc ? usdcToken : kiaToken;
             // interactions happen AFTER the caller has been validated; the
             // external call is the last thing this branch does per leg.
@@ -267,6 +290,9 @@ contract KiaBaseEscrowTreasury {
     /// token must either return empty returndata (non-standard bool-less
     /// ERC-20) or decode to `true`. Anything else reverts with `reason`.
     function _safeTokenCall(address token, bytes memory data, string memory reason) private {
+        // Seal v8 D5 — the token address must actually be a contract; an EOA
+        // "token" would silently no-op the pull/push and break the ledger.
+        require(token.code.length > 0, reason);
         (bool success, bytes memory returndata) = token.call(data);
         require(success, reason);
         if (returndata.length > 0) {

@@ -3,13 +3,14 @@
 use axum::{
     Json,
     body::Bytes,
-    extract::{Path, Query},
+    extract::{Path, Query, State},
     http::{HeaderMap, StatusCode},
     response::{IntoResponse, Response},
 };
 use kian_bot::channels::{self, MaironChannelKind};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
+use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 fn header<'a>(headers: &'a HeaderMap, name: &str) -> &'a str {
@@ -18,8 +19,21 @@ fn header<'a>(headers: &'a HeaderMap, name: &str) -> &'a str {
         .and_then(|h| h.to_str().ok())
         .unwrap_or("")
 }
-fn configured(name: &str) -> Option<String> {
-    std::env::var(name).ok().filter(|s| !s.is_empty())
+/// Gem 01 (Seal v8) — channel secrets are locked in `ServerConfig` at boot; the env is
+/// never re-read per request. `keyname` is the same `MAIRON_*` contract name, resolved
+/// against the immutable config.
+fn configured(config: &crate::config::ServerConfig, keyname: &str) -> Option<String> {
+    match keyname {
+        "MAIRON_TELEGRAM_WEBHOOK_SECRET" => config.mairon_telegram_webhook_secret.clone(),
+        "MAIRON_DISCORD_PUBLIC_KEY" => config.mairon_discord_public_key.clone(),
+        "MAIRON_SLACK_SIGNING_SECRET" => config.mairon_slack_signing_secret.clone(),
+        "MAIRON_LARK_ENCRYPT_KEY" => config.mairon_lark_encrypt_key.clone(),
+        "MAIRON_WHATSAPP_APP_SECRET" => config.mairon_whatsapp_app_secret.clone(),
+        "MAIRON_WHATSAPP_VERIFY_TOKEN" => config.mairon_whatsapp_verify_token.clone(),
+        "MAIRON_WEBHOOK_SECRET" => config.mairon_webhook_secret.clone(),
+        _ => None,
+    }
+    .filter(|s| !s.is_empty())
 }
 fn fail(status: StatusCode, code: &str) -> Response {
     (status, Json(json!({"error":{"code":code}}))).into_response()
@@ -40,13 +54,14 @@ pub async fn catalog() -> Json<Value> {
 
 /// Meta subscription challenge; no event is dispatched from this GET.
 pub async fn verify_subscription(
+    State(state): State<Arc<crate::state::AppState>>,
     Path(provider): Path<String>,
     Query(query): Query<BTreeMap<String, String>>,
 ) -> Response {
     if provider != "whatsapp" {
         return fail(StatusCode::NOT_FOUND, "UNKNOWN_PROVIDER");
     }
-    let Some(token) = configured("MAIRON_WHATSAPP_VERIFY_TOKEN") else {
+    let Some(token) = configured(&state.config, "MAIRON_WHATSAPP_VERIFY_TOKEN") else {
         return fail(StatusCode::SERVICE_UNAVAILABLE, "CHANNEL_DISABLED");
     };
     if query.get("hub.mode").map(String::as_str) != Some("subscribe")
@@ -66,7 +81,13 @@ pub async fn verify_subscription(
 }
 
 /// Verify raw body before parsing. Does not authenticate users for MAIRON money/session APIs.
-pub async fn webhook(Path(provider): Path<String>, headers: HeaderMap, body: Bytes) -> Response {
+#[allow(clippy::too_many_lines)] // the signature matrix + dispatch is one coherent read
+pub async fn webhook(
+    State(state): State<Arc<crate::state::AppState>>,
+    Path(provider): Path<String>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
     let Some(now) = clock() else {
         return fail(StatusCode::SERVICE_UNAVAILABLE, "CLOCK_UNAVAILABLE");
     };
@@ -82,7 +103,7 @@ pub async fn webhook(Path(provider): Path<String>, headers: HeaderMap, body: Byt
         "webhook" => (MaironChannelKind::Webhook, "MAIRON_WEBHOOK_SECRET"),
         _ => return fail(StatusCode::NOT_FOUND, "UNKNOWN_PROVIDER"),
     };
-    let Some(key) = configured(keyname) else {
+    let Some(key) = configured(&state.config, keyname) else {
         return fail(StatusCode::SERVICE_UNAVAILABLE, "CHANNEL_DISABLED");
     };
     let verified = match kind {
@@ -146,6 +167,26 @@ pub async fn webhook(Path(provider): Path<String>, headers: HeaderMap, body: Byt
     if envelopes.is_empty() {
         return fail(StatusCode::UNPROCESSABLE_ENTITY, "UNSUPPORTED_EVENT");
     }
+    // Gem 01 (Seal v8) — live dispatch: a verified Telegram update goes straight through
+    // the pure `BotCore::handle` kernel on the shared runtime (the same InProcessPort the
+    // Telegram webhook uses). Other providers still need a durable consumer.
+    if kind == MaironChannelKind::Telegram
+        && let Some(runtime) = state.bot.as_ref()
+        && let Some(update) = kian_bot::update::BotUpdate::from_json(&value)
+    {
+        let actions = {
+            let mut core = runtime.core.lock().await;
+            core.handle(
+                &update,
+                u64::try_from(now_ms).unwrap_or(u64::MAX),
+                &runtime.port,
+            )
+            .await
+        };
+        let dispatched = actions.len();
+        tracing::info!(dispatched, "channel webhook dispatched through BotCore");
+        return Json(json!({"ok": true, "dispatched": dispatched})).into_response();
+    }
     // Integration point: atomically enqueue ALL envelopes with provider event IDs and acknowledge
     // only after durable acceptance. Never log the contents or treat sender IDs as sessions.
     fail(
@@ -157,17 +198,49 @@ pub async fn webhook(Path(provider): Path<String>, headers: HeaderMap, body: Byt
 #[cfg(test)]
 mod tests {
     use super::*;
-    use axum::{
-        Router,
-        body::Body,
-        http::Request,
-        routing::{get, post},
-    };
+    use crate::state::AppState;
+    use axum::{Router, body::Body, http::Request, routing::get};
     use tower::ServiceExt;
+
+    async fn app() -> Router {
+        let store = kian_db::V3Store::connect_in_memory().await.unwrap();
+        store.migrate().await.unwrap();
+        store.ensure_system_accounts().await.unwrap();
+        let mut cfg = crate::config::ServerConfig::base();
+        cfg.mairon_telegram_webhook_secret = Some("test-channel-secret-0123456789".to_owned());
+        cfg.bot_token = Some("123456:TEST-BOT-TOKEN-CHANNELS".to_owned());
+        // offline-deterministic runtime: the recording sender captures the BotCore replies.
+        let runtime = crate::handlers::bot::BotRuntime {
+            core: tokio::sync::Mutex::new(kian_bot::orchestrator::BotCore::new(
+                kian_bot::orchestrator::BotPolicy::default(),
+            )),
+            sender: Arc::new(crate::handlers::bot::RecordingSender::default()),
+            port: crate::handlers::bot::InProcessPort::new(
+                store.clone(),
+                cfg.bot_token.as_deref().unwrap_or_default(),
+                cfg.session_ttl_hours,
+            ),
+        };
+        Router::new()
+            .route("/api/v1/channels/catalog", get(catalog))
+            .route(
+                "/api/v1/channels/{provider}/webhook",
+                axum::routing::post(webhook).get(verify_subscription),
+            )
+            .with_state(
+                AppState::with_parts(
+                    store,
+                    cfg,
+                    Arc::new(kian_ai::client::UnavailableClient),
+                    Some(runtime),
+                )
+                .shared(),
+            )
+    }
 
     #[tokio::test]
     async fn catalog_route_reports_no_consumer() {
-        let app = Router::new().route("/api/v1/channels/catalog", get(catalog));
+        let app = app().await;
         let response = app
             .oneshot(
                 Request::builder()
@@ -187,7 +260,7 @@ mod tests {
 
     #[tokio::test]
     async fn unknown_provider_is_rejected() {
-        let app = Router::new().route("/api/v1/channels/{provider}/webhook", post(webhook));
+        let app = app().await;
         let response = app
             .oneshot(
                 Request::builder()
@@ -199,5 +272,66 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    }
+
+    /// Gem 01 (Seal v8) — a signed Telegram webhook update dispatches live through
+    /// `BotCore::handle` on the shared runtime; an unsigned call is refused.
+    #[tokio::test]
+    async fn telegram_webhook_dispatches_through_botcore() {
+        let app = app().await;
+        let secret = "test-channel-secret-0123456789";
+        let payload = serde_json::json!({
+            "update_id": 1,
+            "message": {
+                "message_id": 7,
+                "date": 1,
+                "chat": {"id": 42, "type": "private", "first_name": "kia"},
+                "from": {"id": 42, "is_bot": false, "first_name": "kia"},
+                "text": "/start"
+            }
+        })
+        .to_string();
+
+        // unsigned → 401 first (fail-closed signature verification)
+        let response = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/v1/channels/telegram/webhook")
+                    .header("content-type", "application/json")
+                    .body(Body::from(payload.clone()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            response.status(),
+            StatusCode::UNAUTHORIZED,
+            "unsigned must fail"
+        );
+
+        // the Telegram channel compares the secret token in constant time — the header
+        // carries the configured secret itself.
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/v1/channels/telegram/webhook")
+                    .header("content-type", "application/json")
+                    .header("x-telegram-bot-api-secret-token", secret)
+                    .body(Body::from(payload))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK, "signed must dispatch");
+        let body = axum::body::to_bytes(response.into_body(), 8192)
+            .await
+            .unwrap();
+        let data: Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(data["ok"], true);
+        let dispatched = data["dispatched"].as_u64().expect("dispatched count");
+        assert!(dispatched >= 1, "the /start welcome action must dispatch");
     }
 }

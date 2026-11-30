@@ -553,6 +553,9 @@ mod tests {
         json_body(res).await["token"].as_str().unwrap().to_owned()
     }
 
+    /// Forge-grade preview — the artifacts that pass the REA publication gate (Seal v8).
+    const PARLIAMENT_PREVIEW: &str = "<!doctype html><html lang=\"fa\" dir=\"rtl\"><head><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>body{font-family:'Vazirmatn',sans-serif;max-width: 390px;}</style></head><body><section aria-label=\"A\">dashboard</section><section>report</section><section>settings</section><script>/* assert: 390px zero-overflow */</script></body></html>";
+
     #[tokio::test]
     #[allow(clippy::too_many_lines)] // full market→bill→execute cycle — test readability matters more
     async fn parliament_full_lifecycle_passes_and_executes() {
@@ -592,7 +595,8 @@ mod tests {
                         json!({
                             "title": "test the parliament",
                             "description": "treasury-cycle product",
-                            "priceDin": 1000
+                            "priceDin": 1000,
+                            "previewHtml": PARLIAMENT_PREVIEW
                         })
                         .to_string(),
                     ))
@@ -602,6 +606,22 @@ mod tests {
             .unwrap();
         assert_eq!(res.status(), 201, "seller product");
         let product_id = json_body(res).await["id"].as_str().unwrap().to_owned();
+        // Seal v8 — the listing is buyable only after the two-key publication seal.
+        let res = app
+            .clone()
+            .oneshot(
+                axum::http::Request::builder()
+                    .method("POST")
+                    .uri(format!(
+                        "/api/v1/market/products/{product_id}/mairon-confirm"
+                    ))
+                    .header("authorization", format!("Bearer {t1}"))
+                    .body(Body::from("{}"))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), 200, "publication seal");
         let res = app
             .clone()
             .oneshot(

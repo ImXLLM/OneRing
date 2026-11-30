@@ -21,7 +21,7 @@ use kian_db::SkillSeed;
 
 use crate::error::{ApiFailure, ApiResult};
 use crate::handlers::safe_wire_id;
-use crate::middleware::require_session;
+use crate::middleware::{require_admin, require_session};
 use crate::state::AppState;
 
 /// Seed the Hermes skills — called from boot (`main`); idempotent.
@@ -186,10 +186,10 @@ pub async fn my_runs(
 // ── supremacy — Wave 8: the competitive supremacy engine (Commit #28) ───────────────────
 //
 // the five endpoints of the four supremacy pillars on the wire:
-// - [`supremacy_surgical_patch`] — Bolt/Lovable surgical patcher + DOM inspector (public);
+// - [`supremacy_surgical_patch`] — Bolt/Lovable surgical patcher + DOM inspector (session);
 // - [`supremacy_checkpoint_fork`] — LangGraph time travel (session);
 // - [`supremacy_workflow_execute`] — Dify/n8n dynamic DAG (session);
-// - [`supremacy_mcp`] — MCP JSON-RPC 2.0 bridge (public; for inter-app use);
+// - [`supremacy_mcp`] — MCP JSON-RPC 2.0 bridge (admin; for inter-app use);
 // - [`supremacy_swe_verify`] — OpenHands self-healing loop (session).
 
 use kian_contracts::{
@@ -216,9 +216,12 @@ pub type TimeTravelCheckpointer = TimeTravelLedger;
 /// # Errors
 /// 400 invalid payload or `SEARCH` block not found.
 pub async fn supremacy_surgical_patch(
-    State(_state): State<Arc<AppState>>,
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
     bytes: axum::body::Bytes,
 ) -> ApiResult<Json<SupremacySurgicalPatchResponse>> {
+    // Seal v8 — the patcher rewrites arbitrary source text; it is session-gated.
+    let _user = require_session(&state, &headers).await?;
     let req: SupremacySurgicalPatchRequest = crate::handlers::parse_body(&bytes)?;
     if req.original_source.len() > 512_000 || req.patch_payload.len() > 256_000 {
         return Err(HttpFailure::invalid_request(1).into());
@@ -407,9 +410,12 @@ pub async fn supremacy_workflow_execute(
 /// # Errors
 /// 400 invalid JSON-RPC body or `jsonrpc != "2.0"`.
 pub async fn supremacy_mcp(
-    State(_state): State<Arc<AppState>>,
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
     bytes: axum::body::Bytes,
 ) -> ApiResult<Json<SupremacyMcpResponse>> {
+    // Seal v8 — the MCP bridge exposes internal tools; it is admin-gated.
+    require_admin(&headers, state.config.admin_key.as_deref())?;
     let req: SupremacyMcpRequest = crate::handlers::parse_body(&bytes)?;
     if req.jsonrpc.trim() != "2.0" {
         return Err(HttpFailure::invalid_request(1).into());
@@ -507,7 +513,7 @@ pub async fn supremacy_swe_verify(
 // - [`grok_ui_bundle`] — the "cosmic dark matter" UI bundle (public);
 // - [`grok_chat_turn`] — a signature chat turn with thinking/citations/souls (session);
 // - [`i18n_ecosystem_matrix`] — the 20-locale matrix (public);
-// - [`i18n_apply_patch`] — hot translation patch + persistence (session).
+// - [`i18n_apply_patch`] — hot translation patch + persistence (admin).
 
 use kian_contracts::{
     GrokChatTurnRequest, GrokChatTurnResponse, GrokCitationView, GrokThinkStepView,
@@ -780,7 +786,8 @@ pub async fn i18n_apply_patch(
     headers: HeaderMap,
     bytes: axum::body::Bytes,
 ) -> ApiResult<Json<I18nApplyPatchResponse>> {
-    let _user = require_session(&state, &headers).await?;
+    // Seal v8 — a locale patch mutates the shipped translation state; it is admin-gated.
+    require_admin(&headers, state.config.admin_key.as_deref())?;
     let req: I18nApplyPatchRequest = crate::handlers::parse_body(&bytes)?;
     if req.patch_entries.len() > 200 || req.patch_entries.iter().any(|e| e.value.len() > 4_000) {
         return Err(HttpFailure::invalid_request(1).into());
@@ -1158,11 +1165,10 @@ mod tests {
         assert_eq!(app.clone().oneshot(req).await.unwrap().status(), 401);
 
         // patch with a session → 555 bps + persistence
-        let tok = token(&app).await;
         let req = axum::http::Request::builder()
             .method("POST")
             .uri("/api/v1/i18n/apply-patch")
-            .header("authorization", format!("Bearer {tok}"))
+            .header("x-kian-key", ADMIN)
             .header("content-type", "application/json")
             .body(Body::from(
                 r#"{"localeCode":"ar","patchEntries":[{"module":"nav","key":"brand","value":"Hello Kian"},{"module":"nav","key":"market","value":"The Market"}]}"#,
@@ -1181,7 +1187,7 @@ mod tests {
         let req = axum::http::Request::builder()
             .method("POST")
             .uri("/api/v1/i18n/apply-patch")
-            .header("authorization", format!("Bearer {tok}"))
+            .header("x-kian-key", ADMIN)
             .header("content-type", "application/json")
             .body(Body::from(
                 r#"{"localeCode":"xx","patchEntries":[{"module":"nav","key":"brand","value":"y"}]}"#,
@@ -1361,10 +1367,36 @@ mod tests {
             .unwrap()
     }
 
-    /// The surgical patcher is public — 200 with before/after SHA-256 and the applied block.
+    /// POST with the admin key header — the Seal v8 admin-gated routes (`supremacy/mcp`).
+    async fn post_json_admin(
+        app: &axum::Router,
+        path: &str,
+        body: &str,
+    ) -> axum::response::Response {
+        let builder = axum::http::Request::builder()
+            .method("POST")
+            .uri(path)
+            .header("content-type", "application/json")
+            .header("x-kian-key", ADMIN);
+        app.clone()
+            .oneshot(builder.body(Body::from(body.to_owned())).unwrap())
+            .await
+            .unwrap()
+    }
+
+    /// The surgical patcher is session-gated (Seal v8) — 200 with before/after SHA-256
+    /// and the applied block; a bare call is refused with 401.
     #[tokio::test]
-    async fn supremacy_surgical_patch_is_public_and_deterministic() {
+    async fn supremacy_surgical_patch_is_session_gated_and_deterministic() {
         let (app, _store) = app_and_store().await;
+        let bare = serde_json::json!({
+            "originalSource": "<!DOCTYPE html><html><body></body></html>\n",
+            "patchPayload": "<<<<<<< SEARCH\nx\n=======\ny\n>>>>>>> REPLACE\n"
+        })
+        .to_string();
+        let res = post_json(&app, "/api/v1/supremacy/surgical-patch", None, &bare).await;
+        assert_eq!(res.status(), 401, "the patcher must refuse a bare call");
+        let tok = token(&app).await;
         let body = serde_json::json!({
             "originalSource": "<!DOCTYPE html>\n<html><body><main>\n<p id=\"price\">price: 1</p>\n</main></body></html>\n",
             "patchPayload": "<<<<<<< SEARCH\n<p id=\"price\">price: 1</p>\n=======\n<p id=\"price\">price: 42</p>\n>>>>>>> REPLACE\n",
@@ -1372,7 +1404,7 @@ mod tests {
             "injectSandboxInspector": true
         })
         .to_string();
-        let res = post_json(&app, "/api/v1/supremacy/surgical-patch", None, &body).await;
+        let res = post_json(&app, "/api/v1/supremacy/surgical-patch", Some(&tok), &body).await;
         assert_eq!(res.status(), 200);
         let v = body_json(res).await;
         assert_eq!(v["patchApplied"], true);
@@ -1395,21 +1427,25 @@ mod tests {
             "patchPayload": "<<<<<<< SEARCH\nghost\n=======\nx\n>>>>>>> REPLACE\n"
         })
         .to_string();
-        let res = post_json(&app, "/api/v1/supremacy/surgical-patch", None, &bad).await;
+        let res = post_json(&app, "/api/v1/supremacy/surgical-patch", Some(&tok), &bad).await;
         assert_eq!(res.status(), 400);
         assert_eq!(body_json(res).await["error"]["code"], "INVALID_REQUEST");
     }
 
-    /// The MCP bridge is public — tools/list returns the five internal tools; an unknown
-    /// method returns a JSON-RPC error inside a 200 envelope.
+    /// The MCP bridge is admin-gated (Seal v8) — tools/list returns the five internal
+    /// tools; an unknown method returns a JSON-RPC error inside a 200 envelope; a bare
+    /// call is refused with 401.
     #[tokio::test]
-    async fn supremacy_mcp_bridge_serves_jsonrpc_20() {
+    async fn supremacy_mcp_bridge_is_admin_gated_jsonrpc_20() {
         let (app, _store) = app_and_store().await;
-        let body = serde_json::json!({
+        let bare = serde_json::json!({
             "jsonrpc": "2.0", "id": 11, "method": "tools/list", "params": null
         })
         .to_string();
-        let res = post_json(&app, "/api/v1/supremacy/mcp", None, &body).await;
+        let res = post_json(&app, "/api/v1/supremacy/mcp", None, &bare).await;
+        assert_eq!(res.status(), 401, "the MCP bridge must refuse a bare call");
+        let body = bare;
+        let res = post_json_admin(&app, "/api/v1/supremacy/mcp", &body).await;
         assert_eq!(res.status(), 200);
         let v = body_json(res).await;
         assert_eq!(v["jsonrpc"], "2.0");
@@ -1430,7 +1466,7 @@ mod tests {
             "jsonrpc": "2.0", "id": 12, "method": "resources/list"
         })
         .to_string();
-        let res = post_json(&app, "/api/v1/supremacy/mcp", None, &unknown).await;
+        let res = post_json_admin(&app, "/api/v1/supremacy/mcp", &unknown).await;
         assert_eq!(res.status(), 200);
         let v = body_json(res).await;
         assert_eq!(v["error"]["code"], -32601);
@@ -1441,7 +1477,7 @@ mod tests {
             "params": { "name": "base_treasury", "arguments": { "grossMicros": 1000 } }
         })
         .to_string();
-        let res = post_json(&app, "/api/v1/supremacy/mcp", None, &call).await;
+        let res = post_json_admin(&app, "/api/v1/supremacy/mcp", &call).await;
         let v = body_json(res).await;
         assert!(
             v["result"]["content"][0]["text"]
