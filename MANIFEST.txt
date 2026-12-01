@@ -1,22 +1,27 @@
 ===============================================================================
  MAIRON — Sovereign Intelligence, Quantitative Execution & Autonomous Capital OS
- Documentation Seal v8.2: self-contained interactive setup portal, definitive
- engineering specification, and concat!() test-token hardening
+ Production Seal v8.3: Railway boot hotfix — unconditional sqlx migration
+ checksum reconciliation, seed DB checksum verification, start-railway hardening
 ===============================================================================
- Packaged: 2026-12-01 · base 79c5cfc — Seal v8.2 on top of Seal v8.1
- (cargo-deny green CI, self-contained rea exposure scanner, exact 45/45
- fail-closed gate — infrastructure closed). Seal v8.2 delta: setup.html fully
- rewritten as a zero-dependency interactive Sovereign Setup, Architecture &
- Operations Portal (telemetry header 10-domain X-Ray 100.0/100 + 5 tabs);
- README.md rewritten as the definitive engineering specification; synthetic
- test credentials in crates/ai split into compile-time concat!() fragments
- (byte-identical runtime values, zero contiguous AIza.../123456789:AA...
- literals; cargo test -p kian-ai re-verified 134 passed / 0 failed);
- REA_FINAL_VERDICT.json + rea-scorecard.json lineage re-anchored (79c5cfc
- HISTORICAL_LINEAGE, Seal v8.2 ACTIVE_PRIMARY). Standing verification of the
- underlying v8.1 tree (cargo fmt + cargo test --workspace 1,127/0 + clippy -D
- warnings 0 + cargo deny check exit 0 against the live advisory DB + step6-gate
- exit 0 with 45/45 rows green):
+ Packaged: 2026-12-02 · base aa9df5d — Seal v8.3 on top of Seal v8.2 (self-
+ contained setup portal + README spec + concat!() token hardening). Seal v8.3
+ delta: the live Railway deployment of aa9df5d crash-looped at boot with
+ «migration 1 was previously applied but has been modified» — a /data volume
+ seeded from an older image carried a stale _sqlx_migrations SHA-384 blob while
+ the in-kernel reconciliation remained opt-in. Fix (fail-safe, not fail-open):
+  1) V3Store::migrate() now runs reconcile_sqlx_checksums UNCONDITIONALLY before
+     sqlx::migrate!().run(...) on every open/migration entrypoint (kian-server
+     boot included); the KIAN_RECONCILE_MIGRATION_CHECKSUMS opt-in gate and the
+     test-only atomic setter were removed
+  2) seed/kian-production.db verified checksum-synced: all 14 recorded SHA-384
+     blobs byte-identical to the embedded migration files; seed invariants hold
+     (466 citizens, 20 products, 334 KbEntry skills, 24 War-Room ticks, 108
+     escrows, SUM(amount) == 0)
+  3) start-railway.sh: DB_PATH normalization (file:///data/kian.db now logs and
+     boots as /data/kian.db) + operator-only KIAN_FORCE_RESEED=1 reseed flag
+  4) regression test railway_volume_stale_checksum_heals_on_default_boot pins
+     the heal: corrupted migration-1 blob on a seeded volume, stock migrator
+     refuses, default boot path heals all 14 blobs with Ok(())
  1) SCOPE OF THE SEAL
     Runtime  all 16 Surgical Gems live on HTTP routes: Gem 14 cold-start boot
             profiler (4 startup phases + GET /api/v1/system/boot-profile), Gem 01
@@ -31,7 +36,7 @@
             scrub_trajectory_secrets); war-room/i18n/supremacy routes locked to
             require_admin / require_session; market quality gate enforced at the
             DB boundary (active = 1 => mairon_score >= 85); #![forbid(unsafe_code)]
-            on all 11 crates
+            on all 11 crates; Seal v8.3 unconditional checksum reconciliation
     Chain    7 Solidity findings remediated across the 4 Base contracts and
             verified under solc 0.8.24
     Frontend SDK bearer propagation + 12 typed gem client methods + real market
@@ -39,7 +44,7 @@
             interactive escrow release/refund; miniapp forge score alignment;
             monorepo typecheck + lint clean without deprecated `next lint`
     Gate     step6-gate.mjs fail-closed, exactly 45/45 checks (runner exit 0 &&
-            passed >= 1127 && failed === 0 + exact per-crate pins + 76/76 parity
+            passed >= 1128 && failed === 0 + exact per-crate pins + 76/76 parity
             + deny.toml policy integrity as check #45) and the 4-target exposure
             sweep (kernel/web/admin/miniapp, 0/0/0/0) served by the self-contained
             in-repo scanner tools/rea/bin/rea — no globally pre-installed binary
@@ -51,14 +56,15 @@
             apps/miniapp build now runs the REA clean-standalone strip (6 leaked
             server source maps removed from the release bundle)
  2) VERIFICATION RESULTS (this seal)
-    cargo test -p kian-ai (post concat!() hardening) -> 134 passed / 0 failed
+    cargo test -p kian-db (Railway heal regression included) -> 58 passed / 0 failed
+    cargo test --workspace                           -> 1,128 passed / 0 failed
+                                                        (3 ignored)
     env parity (tools/check_env_parity.py)           -> 76/76 index-locked (exit 0)
     rea audit-release-exposure (in-repo scanner)     -> 4/4 clean, 0/0/0/0 (exit 0)
     pnpm build (turbo typecheck+lint+3x standalone)  -> 3/3 successful (exit 0)
     MANIFEST completeness                            -> 734 entries / 0 mismatches
- 2.b) STANDING RESULTS (Seal v8.1 verification of the underlying tree)
+ 2.b) STANDING RESULTS (Seal v8.3 verification of the sealed tree)
     cargo fmt --all -- --check                       -> clean
-    cargo test --workspace                           -> 1,127 passed / 0 failed
     cargo clippy --workspace --all-targets -D warn   -> 0 errors
     cargo deny check (live advisory DB)              -> exit 0 — advisories ok,
                                                         bans ok, licenses ok,
@@ -457,7 +463,7 @@
     294c4fe81f7231e4a6624db266748e1f5a510ba166b2e5af8a4ff1a86f078586  crates/db/src/brain.rs
     5da805ff1fb2dc5269b82bd24faea5f3bd2677ea17c63200e6d076a40d279d07  crates/db/src/error.rs
     7736a5551652da30110359c51be3ccb47840bec349450a1854e09b486f96ad71  crates/db/src/genesis.rs
-    f130be6e0295c5309e2cd8c6c530a2e72500938cef045a84f2f3e57cea91345e  crates/db/src/integration_tests.rs
+    2dc39b7bb7627e310df95306cd366a184811c415f3126cc757ee286f36bdbce2  crates/db/src/integration_tests.rs
     e0a0a8b759fe23d863fcc7101a72ff7c6f70d16d6376942e3eb71e4c06898902  crates/db/src/legacy.rs
     d6f35199d8786569a74f291a4afec474f953511a732e15023d45f43cdd0c82bf  crates/db/src/lib.rs
     73e1c7323c065e3433b0a1de578e52d266884ee31228ac2af4e30035bec303f3  crates/db/src/migrate.rs
@@ -468,7 +474,7 @@
     3a2f2db1c6b3f7957d9d8ca744ffb98b0021113cf2874b12df2944a1d57772f4  crates/db/src/quant.rs
     c481725d1e6109dec74f38f0a8344d502c2df14ff97b6f6ad8a3c2ab7e8b2a91  crates/db/src/queries.rs
     79e9eff0f7a7fd97dc0c0e93c72e1ecc847ea4f4dd72a8bb6ad76efc12bcf137  crates/db/src/sqlsafe.rs
-    159b1233aff4db94a844e0fa73e0f7e807c79fe6278cd29134c049f3ecd657ca  crates/db/src/store.rs
+    f8c305cdc0d8a11b2333167bb3a1784623e29053f4db326c56bbd8c7b0a21f54  crates/db/src/store.rs
     b6e0b32ee52ac7171c90ad244115779701b2d32932f62b6e7a6d7e91847ef67b  crates/db/src/studio.rs
     d29a0148dba0c047a113cdcfd7bc23198eb5cbca27b9a02062e840700d443577  crates/db/src/supremacy.rs
     183e4d340e97038ab49a6595166272ab4ee97559425cbf7e7b5a461b23b4f9a5  crates/db/src/users.rs
@@ -687,7 +693,7 @@
     4333f43e90f9b4da50cd580c414992f060db8b81a1cc2f0d6e3b33a470ebffc4  docs/dna/omni-model-genome/templates/MODEL_WORKSPACE_TEMPLATE_README.md
     268f815a0cfc0556e650c662a30899b5e960e0ba7041e35487f593ddcef14481  docs/migration-map.md
     49a8c7dc972dfd1fa392b493deb3ffc0c5c098d845c7a848fabf8df5f6da88b0  docs/rea-gates.md
-    c11122399618f196528260b00da352d3518f3514b288a9bf7c28005198d74afc  docs/rea/step6-m6-gate-report.txt
+    bb4f3daf7ff3a4464d68fab32d814308d98fdc6bb91b148a3e8cc2cb3df6a344  docs/rea/step6-m6-gate-report.txt
     e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs/runbooks/.gitkeep
     ── infra (3 files)
     d0314df5d1eedd0734734fc129fd95e73955ff3692d44e5fbd651ac62961392e  infra/README.md
@@ -770,8 +776,8 @@
     0da52d56758dfcd87795aa818d73878a3f0d709285fd892a93685fa0e4fc54a3  Dockerfile
     1cc311dd38975201babee678c416a947fde0e83487626ec8eea2de86ae8ad275  LICENSE
     269c3df6a4ec2c0cdefb214e64d9761ef504467efc1ee834393985f42aedea81  Makefile
-    590bc5a33167c19487a7866a83d92b6f416de03e8267f00b8b1d3921e992a4a1  README.md
-    cfeaf61eee3ccd4d386dc9775ad3a310f6b90d47163962107c29a5a15fded2cf  REA_FINAL_VERDICT.json
+    58e150b9c2826a28210e4e12472415589d4ebc87ad22a9a1fb0345f50e5c29f2  README.md
+    3b146c56120ae3d7e19b8312941a2c19a38c397bf3bb736aa4640415632af749  REA_FINAL_VERDICT.json
     46d20fdaa7b504fe830f12a22a26ed7f9010dcd815e263e4cc44594790feadc0  clippy.toml
     689921d1b6dc8bf7ae02784dcd029e738efd227e58eb65b459bfbecece513a57  deny.toml
     fa68778eba7dbedd76e537bf390c944f7e2261c0640f37d3d91d3079f899edfc  docker-compose.yml
@@ -784,11 +790,11 @@
     966078f4bcc2adc629f4f75f68320b31c4f181786876739888050a3bada5da75  railway-env-v1.0.0.json
     03117b489b1225e996150eee0f62c6917777624240fe30eacb017e42f621c58d  railway.env.example
     7dcd07cf413c4d8c75d04852dd9476b7bc99f7adb447cb2573f601db0f6dd9df  railway.json
-    b1d529966b5cba6e1beec84cca67d3d19957b606a8de44e54770571a73bb4591  rea-scorecard.json
+    80e9e7b01d26f0819fd278081a3016d3a522083c1c13554099db6e2bf7929adf  rea-scorecard.json
     2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4  rust-toolchain.toml
     a72f230180ccfaf10db0b4e339b9d9066d2a678174b3da29cd9c905ee92f2cc3  rustfmt.toml
-    dea12b07e63b16e01fd07184c3782d02b5569f2db52b3b6b4d3d599b7f8f7d24  setup.html
-    1938530ca9a06a6ca06991b03cabbfc5723b7af67ac1c95da32cc00610dc611c  start-railway.sh
+    0c1a8e7049a827b49e089e3d613e4c0d0e2091d6fa088827e885535108065a22  setup.html
+    841192e36ef4ec130116039021517c51eb0badb227f232bb48834541a1adbeb2  start-railway.sh
     dade41328a214e55d3dcd75ba117831b2bdf2500a19872ab2aeb412cf6e8d64f  tsconfig.json
     43578cf6231133f3afd8c2aaa73b2e6443c87a1ee12140c553149e73d08b7f41  turbo.json
     ── scripts (20 files)
@@ -799,7 +805,7 @@
     dd00cfbe9c108c08f66d1d1cd8d31e1c9b379f07fc7dc9a5047983a2e996f4be  scripts/e2e_builder_live.sh
     ba7ce4b61d93c81c1dc4dc5220919c51a48223bb56a1e9bed5b6d22ac08ad563  scripts/e2e_openrouter_live.sh
     729d2bd5545e571322b6e553830cc48d7982ec62ac716c5df75948e462af36d9  scripts/e2e_verify_migrated.sh
-    5dcff1d21f015ce00c7c3397dc97263cb664136f27b8c5b95f8fc404ca5eb5cb  scripts/gen_manifest.py
+    9eb51f9a266f769d4a39e81802ce81bc1b619296731e80babb313c87ec081ec5  scripts/gen_manifest.py
     3af6ec9cbdeecff5ee24e4760479cffacd29e97458d8c0ba0baeced223431502  scripts/hermes_lane_probe.json
     00ab92b686c7c91f45f6fa4c3ace25a14bf9d438c57ff73dbe34b134e692dcbc  scripts/inject_copilotkit_gems.py
     bb847b64452929c64f658d6e74278089c9f253e909d593903d62f6441ed8c3a5  scripts/inject_nousresearch_gems.py
@@ -827,7 +833,7 @@
     26629a70e932e66627e31cb42fbea4aacbe8fefc8a11261936ad08876bb62835  tools/rea/release-exposure.mjs
     d966aa89ce5d8911124265c441ba1b5db931671664ef31fa47a684938b980b0e  tools/rea/step4-gate.mjs
     6079b235858aa10954db9bedfa3b6950ca23f26becfcdda0d54c7464c4dd018e  tools/rea/step5-gate.mjs
-    9b8d5eb3efbe2637848c9893a0e84b21d8f6bc61654cbd039782e8bfe8ab7e02  tools/rea/step6-gate.mjs
+    f883d414927c500d0f0a26da0a01c8a34d5fadfa85f990261a9dd1bbaea72ce3  tools/rea/step6-gate.mjs
     e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  tools/seeds/.gitkeep
     555b6732fbdd612b3fcec2909533f9f66018a30e62ed5115f2cadccc8b909622  tools/telegram/make-init-data.mjs
     7174ca85b24c518368e19899aecfb112a293ec020a880f8760d942c03829791f  tools/war-room/render_war_room.py

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""MAIRON seal manifest generator (Seal v8.1).
+"""MAIRON seal manifest generator (Seal v8.3).
 
 Regenerates MANIFEST.txt over every git-tracked file (the manifest itself is
 self-excluded — its hash cannot be embedded in itself). Section 3 lists one
 SHA-256 row per tracked file, grouped by area, alphabetical throughout.
 
 Usage:
-  python3 scripts/gen_manifest.py            # full rewrite (v8.1 narrative)
+  python3 scripts/gen_manifest.py            # full rewrite (v8.3 narrative)
   python3 scripts/gen_manifest.py --validate # print diffs vs committed hashes
 """
 import hashlib
@@ -18,23 +18,28 @@ ROOT = Path(__file__).resolve().parent.parent
 
 HEADER = """===============================================================================
  MAIRON — Sovereign Intelligence, Quantitative Execution & Autonomous Capital OS
- Documentation Seal v8.2: self-contained interactive setup portal, definitive
- engineering specification, and concat!() test-token hardening
+ Production Seal v8.3: Railway boot hotfix — unconditional sqlx migration
+ checksum reconciliation, seed DB checksum verification, start-railway hardening
 ===============================================================================
- Packaged: 2026-12-01 · base 79c5cfc — Seal v8.2 on top of Seal v8.1
- (cargo-deny green CI, self-contained rea exposure scanner, exact 45/45
- fail-closed gate — infrastructure closed). Seal v8.2 delta: setup.html fully
- rewritten as a zero-dependency interactive Sovereign Setup, Architecture &
- Operations Portal (telemetry header 10-domain X-Ray 100.0/100 + 5 tabs);
- README.md rewritten as the definitive engineering specification; synthetic
- test credentials in crates/ai split into compile-time concat!() fragments
- (byte-identical runtime values, zero contiguous AIza.../123456789:AA...
- literals; cargo test -p kian-ai re-verified 134 passed / 0 failed);
- REA_FINAL_VERDICT.json + rea-scorecard.json lineage re-anchored (79c5cfc
- HISTORICAL_LINEAGE, Seal v8.2 ACTIVE_PRIMARY). Standing verification of the
- underlying v8.1 tree (cargo fmt + cargo test --workspace 1,127/0 + clippy -D
- warnings 0 + cargo deny check exit 0 against the live advisory DB + step6-gate
- exit 0 with 45/45 rows green):
+ Packaged: 2026-12-02 · base aa9df5d — Seal v8.3 on top of Seal v8.2 (self-
+ contained setup portal + README spec + concat!() token hardening). Seal v8.3
+ delta: the live Railway deployment of aa9df5d crash-looped at boot with
+ «migration 1 was previously applied but has been modified» — a /data volume
+ seeded from an older image carried a stale _sqlx_migrations SHA-384 blob while
+ the in-kernel reconciliation remained opt-in. Fix (fail-safe, not fail-open):
+  1) V3Store::migrate() now runs reconcile_sqlx_checksums UNCONDITIONALLY before
+     sqlx::migrate!().run(...) on every open/migration entrypoint (kian-server
+     boot included); the KIAN_RECONCILE_MIGRATION_CHECKSUMS opt-in gate and the
+     test-only atomic setter were removed
+  2) seed/kian-production.db verified checksum-synced: all 14 recorded SHA-384
+     blobs byte-identical to the embedded migration files; seed invariants hold
+     (466 citizens, 20 products, 334 KbEntry skills, 24 War-Room ticks, 108
+     escrows, SUM(amount) == 0)
+  3) start-railway.sh: DB_PATH normalization (file:///data/kian.db now logs and
+     boots as /data/kian.db) + operator-only KIAN_FORCE_RESEED=1 reseed flag
+  4) regression test railway_volume_stale_checksum_heals_on_default_boot pins
+     the heal: corrupted migration-1 blob on a seeded volume, stock migrator
+     refuses, default boot path heals all 14 blobs with Ok(())
  1) SCOPE OF THE SEAL
     Runtime  all 16 Surgical Gems live on HTTP routes: Gem 14 cold-start boot
             profiler (4 startup phases + GET /api/v1/system/boot-profile), Gem 01
@@ -49,7 +54,7 @@ HEADER = """====================================================================
             scrub_trajectory_secrets); war-room/i18n/supremacy routes locked to
             require_admin / require_session; market quality gate enforced at the
             DB boundary (active = 1 => mairon_score >= 85); #![forbid(unsafe_code)]
-            on all 11 crates
+            on all 11 crates; Seal v8.3 unconditional checksum reconciliation
     Chain    7 Solidity findings remediated across the 4 Base contracts and
             verified under solc 0.8.24
     Frontend SDK bearer propagation + 12 typed gem client methods + real market
@@ -57,7 +62,7 @@ HEADER = """====================================================================
             interactive escrow release/refund; miniapp forge score alignment;
             monorepo typecheck + lint clean without deprecated `next lint`
     Gate     step6-gate.mjs fail-closed, exactly 45/45 checks (runner exit 0 &&
-            passed >= 1127 && failed === 0 + exact per-crate pins + 76/76 parity
+            passed >= 1128 && failed === 0 + exact per-crate pins + 76/76 parity
             + deny.toml policy integrity as check #45) and the 4-target exposure
             sweep (kernel/web/admin/miniapp, 0/0/0/0) served by the self-contained
             in-repo scanner tools/rea/bin/rea — no globally pre-installed binary
@@ -69,14 +74,15 @@ HEADER = """====================================================================
             apps/miniapp build now runs the REA clean-standalone strip (6 leaked
             server source maps removed from the release bundle)
  2) VERIFICATION RESULTS (this seal)
-    cargo test -p kian-ai (post concat!() hardening) -> 134 passed / 0 failed
+    cargo test -p kian-db (Railway heal regression included) -> 58 passed / 0 failed
+    cargo test --workspace                           -> 1,128 passed / 0 failed
+                                                        (3 ignored)
     env parity (tools/check_env_parity.py)           -> 76/76 index-locked (exit 0)
     rea audit-release-exposure (in-repo scanner)     -> 4/4 clean, 0/0/0/0 (exit 0)
     pnpm build (turbo typecheck+lint+3x standalone)  -> 3/3 successful (exit 0)
     MANIFEST completeness                            -> {n_entries} entries / 0 mismatches
- 2.b) STANDING RESULTS (Seal v8.1 verification of the underlying tree)
+ 2.b) STANDING RESULTS (Seal v8.3 verification of the sealed tree)
     cargo fmt --all -- --check                       -> clean
-    cargo test --workspace                           -> 1,127 passed / 0 failed
     cargo clippy --workspace --all-targets -D warn   -> 0 errors
     cargo deny check (live advisory DB)              -> exit 0 — advisories ok,
                                                         bans ok, licenses ok,

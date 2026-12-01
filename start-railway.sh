@@ -10,14 +10,20 @@
 #       334 KbEntry skills, 108 escrows, 14 migrations, 24 war-room ticks,
 #       a sanitized 58,700.2 KIAN genesis) is copied into that same path.
 #    3) If the database already exists (later boots) — nothing is overwritten;
-#       the kernel checks the sqlx migrations and continues.
-#    4) exec kian-server — the boot PID replaces the script (signal-safe).
+#       the kernel reconciles the sqlx migration checksums (Seal v8.3, unconditional)
+#       and continues.
+#    4) KIAN_FORCE_RESEED=1 — explicitly overwrite the volume DB from the seed
+#       (operator-only escape hatch; every other value keeps the volume intact).
+#    5) exec kian-server — the boot PID replaces the script (signal-safe).
 # ═══════════════════════════════════════════════════════════════════════════
 set -eu
 
 DB_URL="${KIAN_DATABASE_URL:-file:/data/kian.db}"
 # The same kernel normalization (crates/db/src/store.rs::connect): schema and ?query are stripped
 DB_PATH=$(printf '%s' "$DB_URL" | sed -e 's|^file:||' -e 's|^sqlite:||' -e 's|?.*$||')
+# Seal v8.3 — collapse repeated leading slashes (file:///data/kian.db used to
+# log as ///data/kian.db); the kernel and the logs now both see /data/kian.db.
+DB_PATH=$(printf '%s' "$DB_PATH" | sed -e 's|^//*|/|')
 [ -n "$DB_PATH" ] || DB_PATH="/data/kian.db"
 # Seed source — overridable via the P0 env tier (KIAN_SEED_DATABASE_PATH):
 SEED="${KIAN_SEED_DATABASE_PATH:-/app/seed/kian-production.db}"
@@ -32,7 +38,17 @@ if [ ! -w "$(dirname "$DB_PATH")" ]; then
     mkdir -p "$(dirname "$DB_PATH")"
 fi
 
-if [ ! -f "$DB_PATH" ]; then
+if [ "${KIAN_FORCE_RESEED:-0}" = "1" ]; then
+    # Seal v8.3 — explicit operator override: overwrite the volume DB from the
+    # seed image (any other value, including unset, keeps the volume intact).
+    if [ -f "$SEED" ]; then
+        echo "[start-railway] KIAN_FORCE_RESEED=1 — overwriting $DB_PATH from $SEED"
+        cp "$SEED" "$DB_PATH"
+        echo "[start-railway] reseeded: 466 citizens, 20 products, 334 KbEntry skills, 108 escrows, 14 migrations, 24 War-Room ticks, genesis 58,700.2 KIAN"
+    else
+        echo "[start-railway] KIAN_FORCE_RESEED=1 but no seed found at $SEED — volume kept"
+    fi
+elif [ ! -f "$DB_PATH" ]; then
     if [ -f "$SEED" ]; then
         echo "[start-railway] first boot — seeding $DB_PATH from migrated community DB"
         cp "$SEED" "$DB_PATH"

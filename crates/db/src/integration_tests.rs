@@ -793,3 +793,94 @@ async fn read_only_connection_refuses_writes() {
     assert!(err.is_err());
     let _ = std::fs::remove_file(&path);
 }
+
+/// Seal v8.3 — Railway production boot hotfix regression test.
+///
+/// Reproduces the EXACT incident state of a Railway `/data/kian.db` volume
+/// that was seeded from an older image: `_sqlx_migrations` records a stale
+/// SHA-384 blob for migration 1 (the file was edited after seeding), so the
+/// stock `sqlx::migrate!` fails with «migration 1 was previously applied but
+/// has been modified» and the container crash-loops.
+///
+/// The DEFAULT production path (`V3Store::connect` + `migrate`, no flags, no
+/// env vars) must heal the volume: reconciliation rewrites the recorded blobs
+/// to the embedded checksums, migration succeeds, and all seed invariants
+/// survive untouched.
+#[tokio::test]
+async fn railway_volume_stale_checksum_heals_on_default_boot() {
+    // 1. Copy the pre-seeded community database to a temp volume path.
+    let seed =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../seed/kian-production.db");
+    assert!(seed.exists(), "seed/kian-production.db must exist");
+    let volume = temp_path("railway-checksum-heal");
+    std::fs::copy(&seed, &volume).expect("seed copy must succeed");
+
+    // 2. Reproduce the incident: corrupt the recorded blob of migration 1.
+    let migrator = sqlx::migrate!();
+    let v1 = migrator
+        .migrations
+        .iter()
+        .find(|m| m.version == 1)
+        .expect("migration 1 must be embedded");
+    let stale: Vec<u8> = [0x5E_u8, 0xED, 0x5E, 0xED].repeat(12); // 48 bytes of garbage
+    assert_eq!(stale.len(), 48);
+    assert_ne!(stale.as_slice(), v1.checksum.as_ref());
+    {
+        let corrupt = sqlx::SqlitePool::connect(volume.to_str().unwrap())
+            .await
+            .unwrap();
+        let n = sqlx::query("UPDATE _sqlx_migrations SET checksum = ?1 WHERE version = 1")
+            .bind(&stale)
+            .execute(&corrupt)
+            .await
+            .unwrap()
+            .rows_affected();
+        assert_eq!(n, 1, "the stale blob must be written exactly once");
+        // The stock migrator must reject this volume — the incident, verbatim.
+        let refused = migrator.run(&corrupt).await;
+        assert!(
+            refused.is_err(),
+            "stock sqlx::migrate! must fail on the stale blob"
+        );
+    }
+
+    // 3. The default production boot path — no flags, no env vars — heals it.
+    let store = V3Store::connect(volume.to_str().unwrap()).await.unwrap();
+    let migrated = store.migrate().await;
+    assert!(
+        migrated.is_ok(),
+        "default boot must succeed on a stale-checksum volume: {migrated:?}"
+    );
+
+    // 4. Every recorded blob now matches the embedded SHA-384 checksum — 14/14.
+    assert_eq!(migrator.migrations.len(), 14, "14 embedded migrations");
+    for m in migrator.migrations.iter() {
+        let stored: Vec<u8> =
+            sqlx::query_scalar("SELECT checksum FROM _sqlx_migrations WHERE version = ?1")
+                .bind(m.version)
+                .fetch_one(store.pool_ref())
+                .await
+                .unwrap();
+        assert_eq!(
+            stored.as_slice(),
+            m.checksum.as_ref(),
+            "recorded blob of migration {} must be healed to the embedded checksum",
+            m.version
+        );
+    }
+
+    // 5. Seed invariants survived the heal — the volume is the same community DB.
+    let users: i64 = sqlx::query_scalar(r#"SELECT COUNT(*) FROM "User""#)
+        .fetch_one(store.pool_ref())
+        .await
+        .unwrap();
+    assert_eq!(users, 466, "466 citizens must survive");
+    let trial: i64 = sqlx::query_scalar(r#"SELECT COALESCE(SUM("amount"), 0) FROM "Posting""#)
+        .fetch_one(store.pool_ref())
+        .await
+        .unwrap();
+    assert_eq!(trial, 0, "the double-entry ledger must stay balanced");
+
+    drop(store);
+    let _ = std::fs::remove_file(&volume);
+}

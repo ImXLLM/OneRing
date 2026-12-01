@@ -1,9 +1,15 @@
 # MAIRON - Sovereign Intelligence, Quantitative Execution & Autonomous Capital OS
 
-**Seal v8.2 - obsessive institutional-grade documentation seal** on top of `79c5cfc`
-(`Seal v8.1`): a fully self-contained interactive `setup.html` portal and this definitive
-engineering specification, plus compile-time `concat!()` hardening of every synthetic
-test-token literal so GitHub's secret scanner never sees a contiguous dummy credential.
+**Seal v8.3 - Railway production boot hotfix** on top of `aa9df5d` (`Seal v8.2`): the
+sqlx migration checksum reconciliation is now UNCONDITIONAL on every boot path (no env
+flag, no opt-in), the pre-seeded community database is verified checksum-synced against
+the embedded migrations, `start-railway.sh` logs a normalized `/data/kian.db` path and
+gains the operator-only `KIAN_FORCE_RESEED=1` escape hatch, and a regression test
+reproduces the exact Railway incident state (stale `_sqlx_migrations` blob on a seeded
+volume) and proves the default boot heals it. On top of `79c5cfc` (`Seal v8.1`), the
+v8.2 seal had made the repository fully self-documenting with an interactive
+`setup.html` portal, this definitive engineering specification, and compile-time
+`concat!()` hardening of every synthetic test-token literal.
 
 MAIRON is a sovereign, production-hardened operating system for autonomous capital:
 an 11-crate Rust kernel (`#![forbid(unsafe_code)]` workspace-wide), a double-entry `Din`
@@ -14,9 +20,9 @@ profiles against the `ImXLLM/ArenaAgent` corpus.
 
 ```text
 +------------------------------------------------------------------------------+
-|                           VERIFIED SEAL v8.2 BADGES                          |
+|                           VERIFIED SEAL v8.3 BADGES                          |
 +------------------------------------------------------------------------------+
-| Rust tests      | 1,127 passed / 0 failed / 3 ignored (29 suites, 11 crates) |
+| Rust tests      | 1,128 passed / 0 failed / 3 ignored (29 suites, 11 crates) |
 | unsafe code     | 0 blocks - #![forbid(unsafe_code)] in 11/11 crates         |
 | Env parity      | 76/76 keys index-locked (P0 -> P6 priority order)          |
 | Step-6 gate     | 45/45 PASS, exit 0 (fail-closed, deny.toml is check #45)   |
@@ -93,7 +99,8 @@ weight is exclusive to the latest seal:
 | `a9b378d` | 2026-11-30 | Seal v8 Part 1 - 16 gems wired into runtime, backend/db/solidity remediation | `[EXEC_WEIGHT: 0.00 | HISTORICAL_LINEAGE]` |
 | `3a3afe9` | 2026-11-30 | Seal v8 Part 2 - frontend, sdk, docker, fail-closed gate, exposure scan | `[EXEC_WEIGHT: 0.00 | HISTORICAL_LINEAGE]` |
 | `79c5cfc` | 2026-11-30 | Seal v8.1 - cargo-deny green CI, self-contained rea scanner, 45/45 gate | `[EXEC_WEIGHT: 0.00 | HISTORICAL_LINEAGE]` |
-| `Seal v8.2` | 2026-12-01 | THIS COMMIT - setup.html portal + README spec + concat!() token hardening | `[EXEC_WEIGHT: 1.00 | ACTIVE_PRIMARY]` |
+| `aa9df5d` | 2026-12-01 | Seal v8.2 - setup.html portal + README spec + concat!() token hardening | `[EXEC_WEIGHT: 0.00 | HISTORICAL_LINEAGE]` |
+| `Seal v8.3` | 2026-12-02 | THIS COMMIT - unconditional sqlx checksum reconciliation, seed sync, Railway boot hotfix | `[EXEC_WEIGHT: 1.00 | ACTIVE_PRIMARY]` |
 
 Every prior seal remains fully auditable in the git log, in `docs/rea/` gate reports and in
 `MANIFEST.txt`; the present commit is the single active primary.
@@ -105,7 +112,7 @@ is the arithmetic mean over all ten domains.
 
 | # | Domain | Verified result | Evidence anchor |
 | --- | --- | --- | --- |
-| 1 | Rust Workspace Tests | 1,127 / 0 | 29 suites, 11/11 crates #![forbid(unsafe_code)] |
+| 1 | Rust Workspace Tests | 1,128 / 0 | 29 suites, 11/11 crates #![forbid(unsafe_code)] |
 | 2 | Env Parity | 76 / 76 | P0..P6 index-locked across .env.example / railway.env.example / MAIRON_ENV_SPEC |
 | 3 | Step-6 Fail-Closed Gate | 45 / 45 PASS | exit 0 - deny.toml policy integrity is check #45 |
 | 4 | Release Exposure | 4 / 4 CLEAN | 0/0/0/0 at --fail_on low via in-repo tools/rea/bin/rea |
@@ -114,13 +121,13 @@ is the arithmetic mean over all ten domains.
 | 7 | Monorepo Typecheck | 6 / 6 | turbo typecheck exit 0 |
 | 8 | Monorepo Lint | 8 / 8 | turbo lint exit 0 |
 | 9 | Manifest Seal | 734 / 734 | SHA-256 OK, 0 mismatch, 0 missing |
-| 10 | Composite X-Ray | 100.0 / 100 | Seal v8.2 - 10/10 domains at ceiling |
+| 10 | Composite X-Ray | 100.0 / 100 | Seal v8.3 - 10/10 domains at ceiling |
 
-### 11-Crate Test Matrix - `1,127 passed / 0 failed / 3 ignored`
+### 11-Crate Test Matrix - `1,128 passed / 0 failed / 3 ignored`
 
 The fail-closed step-6 gate pins each crate's `cargo test -p` total; a deleted test, a
 silently skipped binary or a stealth regression breaks the gate. The pins sum to exactly
-1,127 - the same total `cargo test --workspace` reports.
+1,128 - the same total `cargo test --workspace` reports.
 
 | Crate | Pinned tests | unsafe |
 | --- | --- | --- |
@@ -128,14 +135,14 @@ silently skipped binary or a stealth regression breaks the gate. The pins sum to
 | `kian-ai` | 134 | `#![forbid(unsafe_code)]` |
 | `kian-bot` | 75 | `#![forbid(unsafe_code)]` |
 | `kian-contracts` | 68 | `#![forbid(unsafe_code)]` |
-| `kian-db` | 57 | `#![forbid(unsafe_code)]` |
+| `kian-db` | 58 | `#![forbid(unsafe_code)]` |
 | `kian-domain` | 77 | `#![forbid(unsafe_code)]` |
 | `kian-hermes` | 330 | `#![forbid(unsafe_code)]` |
 | `kian-nation` | 14 | `#![forbid(unsafe_code)]` |
 | `kian-server` | 176 | `#![forbid(unsafe_code)]` |
 | `kian-tooling` | 27 | `#![forbid(unsafe_code)]` |
 | `kian-wallet` | 43 | `#![forbid(unsafe_code)]` |
-| **Total** | **1,127** (0 failed, 3 ignored) | 11/11 crates |
+| **Total** | **1,128** (0 failed, 3 ignored) | 11/11 crates |
 
 
 ## The 16 Surgical Gems - Runtime & SDK Specification
@@ -735,7 +742,7 @@ cargo build --release -p kian-server      # target/release/kian-server
 cargo build --profile release-ultra -p kian-server   # opt-in fat-LTO size profile
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings   # 0 warnings
-cargo test --workspace                    # 1,127 passed / 0 failed / 3 ignored
+cargo test --workspace                    # 1,128 passed / 0 failed / 3 ignored
 ```
 ### 2. Monorepo: typecheck, lint, split-perimeter builds
 
@@ -782,7 +789,7 @@ node tools/rea/step6-gate.mjs
 
 ```bash
 python3 tools/check_env_parity.py         # 76/76, exit 0
-python3 scripts/gen_manifest.py           # regenerate MANIFEST.txt (Seal v8.2)
+python3 scripts/gen_manifest.py           # regenerate MANIFEST.txt (Seal v8.3)
 python3 scripts/gen_manifest.py --validate  # 734/734 SHA-256 OK, 0 mismatch, 0 missing
 ```
 ### 7. Physical Android limb (Gem 08)
@@ -793,18 +800,42 @@ cargo test -p kian-tooling   # android limb bounded-parsing tests
 # host-side; the device never talks to the kernel directly.
 ```
 
-## Seal v8.2 Verification Evidence
+## Seal v8.3 Verification Evidence - Railway production boot hotfix
 
-- `cargo test -p kian-ai` re-run on the sealed tree: **134 passed / 0 failed** (2 live
-  upstream tests network-gated/ignored) after the `concat!()` token hardening - the
-  synthetic `AIza...` and `123456789:AA...` test literals are now compile-time splits,
-  byte-identical at runtime, and the source carries no contiguous dummy credential.
-- Workspace totals stand at **1,127 passed / 0 failed / 3 ignored** (per-crate gate pins).
+Incident: a Railway `/data/kian.db` volume seeded from an older image carried a stale
+`_sqlx_migrations.checksum` blob for migration 1; `sqlx::migrate!` refused the boot with
+«migration 1 was previously applied but has been modified» and the container
+crash-looped. Root cause: reconciliation was opt-in (`KIAN_RECONCILE_MIGRATION_CHECKSUMS=true`)
+and the Railway boot never opted in.
+
+- `V3Store::migrate()` now runs `reconcile_sqlx_checksums` UNCONDITIONALLY before
+  `sqlx::migrate!().run(...)` - on every open/migration entrypoint (the single choke
+  point covers `kian-server` boot and all tooling). The opt-in flag and the env gate
+  were removed (`Seal v8.3`).
+- Regression test `railway_volume_stale_checksum_heals_on_default_boot`
+  (`crates/db/src/integration_tests.rs`): copies `seed/kian-production.db` to a temp
+  volume, corrupts the recorded blob of migration 1 (the exact incident state), proves
+  the stock migrator rejects it, then proves the DEFAULT boot path heals all 14 blobs
+  to the embedded SHA-384 checksums with `Ok(())` and every seed invariant intact
+  (466 citizens, `SUM(amount) == 0`).
+- `seed/kian-production.db` verified checksum-synced: all 14 recorded SHA-384 blobs
+  byte-identical to `hashlib.sha384(file).digest()` of the embedded migrations (the
+  sync script is idempotent and left the seed untouched); invariants 466 citizens,
+  20 products, 334 KbEntry skills, 24 War-Room ticks, 108 escrows, `SUM(amount) == 0`
+  all hold.
+- `start-railway.sh`: `DB_PATH` normalization collapses repeated leading slashes
+  (`file:///data/kian.db` now logs and boots as `/data/kian.db`), and the operator-only
+  `KIAN_FORCE_RESEED=1` flag overwrites the volume DB from the seed image.
+- `cargo test -p kian-db`: **58 passed / 0 failed** (57 + the new heal regression test).
+- Workspace totals stand at **1,128 passed / 0 failed / 3 ignored** (per-crate gate pins
+  re-pinned in `tools/rea/step6-gate.mjs`).
 - `python3 tools/check_env_parity.py`: **76/76**, exit 0 (this seal).
 - `node tools/rea/release-exposure.mjs`: **4/4 CLEAN**, `0/0/0/0` at `--fail_on low` (this seal).
 - `python3 scripts/gen_manifest.py`: **734/734 SHA-256 OK**, 0 mismatch, 0 missing (this seal).
-- Step-6 gate: **45/45 PASS** (`Seal v8.1` sealed evidence; no gate input regressed in v8.2).
-- `cargo deny check`: **exit 0** against the live advisory DB (`Seal v8.1`).
+- `cargo fmt --all -- --check` and `cargo clippy --workspace --all-targets -- -D warnings`:
+  clean (this seal).
+- Seal v8.2 evidence (`134/0` kian-ai `concat!()` hardening, 45/45 gate) remains sealed
+  at `aa9df5d`; no gate input regressed in v8.3.
 
 ## Documentation Map
 

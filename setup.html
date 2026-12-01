@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MAIRON - Sovereign Setup, Architecture & Operations Portal - Seal v8.2</title>
+<title>MAIRON - Sovereign Setup, Architecture & Operations Portal - Seal v8.3</title>
 <style>
 :root{--bg:#07090E;--panel:#0C101A;--panel2:#101623;--line:#1C2534;--gold:#D4AF37;--gold-dim:#8a7420;
 --emerald:#10B981;--text:#D7DEE8;--muted:#8B95A6;--red:#EF4444;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
@@ -97,7 +97,7 @@ footer{border-top:1px solid var(--line);padding:18px 26px;color:var(--muted);fon
   <h2>11-Crate Rust Workspace - Verified Test Matrix</h2>
   <p class="lead">The fail-closed step-6 gate pins every crate's <span class="mono">cargo test -p</span> total.
   A deleted test, a silently skipped binary or a stealth regression breaks the gate - the pins sum to
-  exactly <b>1,127</b>. All 11 crates compile under <span class="mono">#![forbid(unsafe_code)]</span>.</p>
+  exactly <b>1,128</b>. All 11 crates compile under <span class="mono">#![forbid(unsafe_code)]</span>.</p>
   <div class="bar">
     <input type="text" id="crateQ" placeholder="filter crates...">
     <span class="count" id="crateCount"></span>
@@ -105,7 +105,7 @@ footer{border-top:1px solid var(--line);padding:18px 26px;color:var(--muted);fon
   <table id="crateTable">
     <thead><tr><th>Crate</th><th>Tests (pinned)</th><th>unsafe</th><th>Share</th></tr></thead>
     <tbody></tbody>
-    <tfoot><tr><td><b>Total</b></td><td class="mono"><b>1,127 passed / 0 failed / 3 ignored</b></td><td class="mono">0 unsafe blocks</td><td></td></tr></tfoot>
+    <tfoot><tr><td><b>Total</b></td><td class="mono"><b>1,128 passed / 0 failed / 3 ignored</b></td><td class="mono">0 unsafe blocks</td><td></td></tr></tfoot>
   </table>
 
   <h2>Architectural Deep-Dives</h2>
@@ -114,6 +114,7 @@ footer{border-top:1px solid var(--line);padding:18px 26px;color:var(--muted);fon
     <div class="card"><h4>Fused Atomic Withdrawal</h4><p><span class="mono">apply_with_withdrawal_request</span> fuses the balance debit and the withdrawal-request insert into one <span class="mono">BEGIN IMMEDIATE</span> transaction on a single connection - failure rolls back both legs, so no debit can exist without its request and vice versa.</p><span class="mono">crates/db/src/store.rs</span></div>
     <div class="card"><h4>Constant-Time AuthZ</h4><p>Admin and session guards verify secrets through <span class="mono">ct_eq</span> constant-time comparison in <span class="mono">verify_kian_key</span>; extractors <span class="mono">require_admin</span> / <span class="mono">require_session</span> gate every privileged route. No early-exit timing oracle on secret bytes.</p><span class="mono">crates/contracts/src/security.rs</span></div>
     <div class="card"><h4>Dual-Scrubbed Telemetry</h4><p>Grok-Lab trajectories are scrubbed twice: <span class="mono">scrub_secrets_dual</span> before persistence and <span class="mono">scrub_jsonl_export</span> before SFT/DPO export. <span class="mono">usable_for_training</span> is fail-closed on trace validation - admin AND valid trace.</p><span class="mono">crates/server/src/handlers/grok_lab.rs</span></div>
+    <div class="card"><h4>Unconditional Migration Checksum Reconciliation (Seal v8.3)</h4><p>Before every <span class="mono">sqlx::migrate!().run(...)</span>, the recorded <span class="mono">_sqlx_migrations</span> SHA-384 blobs are reconciled to the embedded checksums - unconditionally, on every boot path (no env flag, no opt-in). A volume seeded from an older image (stale migration-1 blob) heals on boot instead of crash-looping with <span class="mono">VersionMismatch</span>; the <span class="mono">railway_volume_stale_checksum_heals_on_default_boot</span> regression test pins the heal.</p><span class="mono">crates/db/src/store.rs</span></div>
     <div class="card"><h4>Publication Quality Gate</h4><p><span class="mono">MARKETPLACE_APPROVAL_THRESHOLD: u8 = 85</span> - Mairon's 100-point product REA gate must score at least 85 before a listing can publish. Enforced at the SQL query layer, not a client-side suggestion.</p><span class="mono">crates/domain/src/mairon_rea_and_reviews.rs</span></div>
   </div>
 </section>
@@ -261,14 +262,14 @@ python3 scripts/gen_manifest.py --validate</code></pre></div>
 
 <script>
 const DATA = {
- "seal": "Seal v8.2",
- "base": "79c5cfc",
- "date": "2026-12-01",
+ "seal": "Seal v8.3",
+ "base": "aa9df5d",
+ "date": "2026-12-02",
  "xray": [
   {
    "id": 1,
    "name": "Rust Workspace Tests",
-   "value": "1,127 / 0",
+   "value": "1,128 / 0",
    "detail": "29 suites, 11/11 crates #![forbid(unsafe_code)]"
   },
   {
@@ -323,7 +324,7 @@ const DATA = {
    "id": 10,
    "name": "Composite X-Ray",
    "value": "100.0 / 100",
-   "detail": "Seal v8.2 \u2014 10/10 domains at ceiling"
+   "detail": "Seal v8.3 \u2014 10/10 domains at ceiling"
   }
  ],
  "crates": [
@@ -345,7 +346,7 @@ const DATA = {
   },
   {
    "crate": "kian-db",
-   "tests": 57
+   "tests": 58
   },
   {
    "crate": "kian-domain",
@@ -372,7 +373,7 @@ const DATA = {
    "tests": 43
   }
  ],
- "testsTotal": 1127,
+ "testsTotal": 1128,
  "gems": [
   {
    "num": "01",

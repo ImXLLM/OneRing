@@ -157,9 +157,10 @@ say("════ 4) whole-workspace tests green ════");
   const failed = [...t.out.matchAll(/test result: FAILED/g)].length;
   const err = /error\[E|error: could not compile/.test(t.out);
   // Seal v8 — strictly fail-closed: the runner must exit 0 AND the verified
-  // workspace total (1,127) must be present AND zero suites may fail. A test
-  // binary that silently fails to build or a deleted suite can no longer pass.
-  check("cargo test --workspace (fail-closed)", !err && t.code === 0 && passed >= 1127 && failed === 0,
+  // workspace total (1,128 since Seal v8.3) must be present AND zero suites may
+  // fail. A test binary that silently fails to build or a deleted suite can no
+  // longer pass.
+  check("cargo test --workspace (fail-closed)", !err && t.code === 0 && passed >= 1128 && failed === 0,
     `${passed} tests passed, ${failed} failing suites`);
   // Seal v8 — the env-parity hard contract: 76 keys, index-locked (P0..P6).
   const parity = run("python3", ["tools/check_env_parity.py"], { timeout: 60_000 });
@@ -177,17 +178,19 @@ say("════ 4) whole-workspace tests green ════");
   check("server integration surface covers M6 flows",
     ksFailed === 0 && ksTotal === 176, `kian-server lib + integration = ${ksTotal} tests`);
 
-  // Seal v8 — the per-crate pin table (verified on a9b378d, 2026-11-30): every
-  // crate's `cargo test -p` total (unit + integration + doc) is pinned. A
-  // deleted test, a silently skipped binary or a stealth regression breaks the
-  // gate — fail-closed, no `passed > 0` pass-open loophole anywhere.
-  // 126+134+75+68+57+77+330+14+176(kian-server above)+27+43 = 1,127 exactly.
+  // Seal v8 — the per-crate pin table (verified on aa9df5d/Seal v8.3,
+  // 2026-12-02): every crate's `cargo test -p` total (unit + integration + doc)
+  // is pinned. A deleted test, a silently skipped binary or a stealth
+  // regression breaks the gate — fail-closed, no `passed > 0` pass-open
+  // loophole anywhere. Seal v8.3 adds the Railway stale-checksum heal
+  // regression test to kian-db (57 → 58).
+  // 126+134+75+68+58+77+330+14+176(kian-server above)+27+43 = 1,128 exactly.
   const CRATE_TEST_PINS = [
     ["kian-agents", 126],
     ["kian-ai", 134],
     ["kian-bot", 75],
     ["kian-contracts", 68],
-    ["kian-db", 57],
+    ["kian-db", 58],
     ["kian-domain", 77],
     ["kian-hermes", 330],
     ["kian-nation", 14],
@@ -195,7 +198,7 @@ say("════ 4) whole-workspace tests green ════");
     ["kian-wallet", 43],
   ];
   const pinSum = CRATE_TEST_PINS.reduce((a, [, n]) => a + n, 0) + 176;
-  check("per-crate pins sum to the verified workspace total", pinSum === 1127, `pins sum to ${pinSum}`);
+  check("per-crate pins sum to the verified workspace total", pinSum === 1128, `pins sum to ${pinSum}`);
   for (const [crate, pin] of CRATE_TEST_PINS) {
     const ct = run("cargo", ["test", "-p", crate], { timeout: 600_000 });
     const total = [...ct.out.matchAll(/test result: (?:ok|FAILED)\. (\d+) passed/g)].reduce((a, m) => a + Number(m[1]), 0);

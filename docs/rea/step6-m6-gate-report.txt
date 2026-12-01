@@ -1,5 +1,5 @@
 # KIAN REA gate — step 6 (M6 telegram bot — teloxide 0.17 pure orchestrator — 45/45)
-# date: 2026-11-30T18:07:40.728Z
+# date: 2026-12-01T18:27:58.206Z
 # kernel:  target/release/kian-server — audit-release-exposure --fail_on low
 # admin:   apps/admin/.next/standalone — audit-release-exposure --fail_on low
 # web:     apps/web/.next/standalone — audit-release-exposure --fail_on low
@@ -35,15 +35,15 @@
   PASS  kian-server webhook tests green (guard matrix + full flow offline) — 8 passed
 
 ════ 4) whole-workspace tests green ════
-  PASS  cargo test --workspace (fail-closed) — 1127 tests passed, 0 failing suites
+  PASS  cargo test --workspace (fail-closed) — 1128 tests passed, 0 failing suites
   PASS  env parity 76/76 index-locked — OK: keys_env == keys_railway == keys_config (76 keys, index 0..75)
   PASS  server integration surface covers M6 flows — kian-server lib + integration = 176 tests
-  PASS  per-crate pins sum to the verified workspace total — pins sum to 1127
+  PASS  per-crate pins sum to the verified workspace total — pins sum to 1128
   PASS  kian-agents test pin (fail-closed) — 126/126 passed
   PASS  kian-ai test pin (fail-closed) — 134/134 passed
   PASS  kian-bot test pin (fail-closed) — 75/75 passed
   PASS  kian-contracts test pin (fail-closed) — 68/68 passed
-  PASS  kian-db test pin (fail-closed) — 57/57 passed
+  PASS  kian-db test pin (fail-closed) — 58/58 passed
   PASS  kian-domain test pin (fail-closed) — 77/77 passed
   PASS  kian-hermes test pin (fail-closed) — 330/330 passed
   PASS  kian-nation test pin (fail-closed) — 14/14 passed

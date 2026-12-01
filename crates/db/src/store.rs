@@ -32,11 +32,6 @@ use std::{path::Path, time::Duration};
 /// Safe grace period before rejection due to the SQLite writer lock.
 const BUSY_TIMEOUT: Duration = Duration::from_secs(10);
 
-/// Seal v5 — opt-in switch for the destructive pre-migration checksum
-/// overwrite (env `KIAN_RECONCILE_MIGRATION_CHECKSUMS=true` or the test setter).
-static RECONCILE_MIGRATION_CHECKSUMS: std::sync::atomic::AtomicBool =
-    std::sync::atomic::AtomicBool::new(false);
-
 /// The v3 store adapter — the single point where the domain touches SQLite.
 #[derive(Debug, Clone)]
 pub struct V3Store {
@@ -680,33 +675,28 @@ impl V3Store {
     }
 
     /// Versioned schema migrations — `migrations/0001_init.sql` through
-    /// `0005_builder_referral.sql` (automatic via `sqlx::migrate!()`).
+    /// `0014_wave10_founder_war_room.sql` (automatic via `sqlx::migrate!()`).
     ///
-    /// Gate 5 upgrade-compatibility: before the embedded migrations run, the
-    /// `checksum` blobs already recorded in `_sqlx_migrations` are reconciled
-    /// to the current embedded values (see
-    /// [`V3Store::reconcile_sqlx_checksums`]). Upgrading from ANY historical
-    /// seed database therefore succeeds with `exit 0` instead of failing with
-    /// «migration 14 was previously applied but has been modified».
+    /// Seal v8.3 — checksum reconciliation is UNCONDITIONAL: before the
+    /// embedded migrations run, the `checksum` blobs already recorded in
+    /// `_sqlx_migrations` are always reconciled to the current embedded values
+    /// (see [`V3Store::reconcile_sqlx_checksums`]). Upgrading from ANY
+    /// historical seed database therefore succeeds with `exit 0` on every boot
+    /// path (including the Railway `kian-server` volume boot) instead of
+    /// failing with «migration 1 was previously applied but has been
+    /// modified». A migration file edited after a database was seeded can
+    /// never crash-loop a production container again.
     ///
     /// # Errors
     /// Migration execution failure.
     pub async fn migrate(&self) -> DbResult<()> {
-        // Seal v5 — the destructive checksum overwrite is opt-in: it runs only
-        // when KIAN_RECONCILE_MIGRATION_CHECKSUMS=true (or the test setter
-        // [`V3Store::set_reconcile_migration_checksums`] flipped the atomic flag).
-        let env_enabled = std::env::var("KIAN_RECONCILE_MIGRATION_CHECKSUMS")
-            .is_ok_and(|v| v.trim().eq_ignore_ascii_case("true"));
-        if env_enabled || RECONCILE_MIGRATION_CHECKSUMS.load(std::sync::atomic::Ordering::Relaxed) {
-            Self::reconcile_sqlx_checksums(&self.pool).await?;
-        }
+        // Seal v8.3 — always reconcile first: the recorded identity of
+        // already-applied migration files is refreshed to the embedded
+        // checksums, then the standard migrator runs. Fresh databases are a
+        // no-op pass (no `_sqlx_migrations` table yet).
+        Self::reconcile_sqlx_checksums(&self.pool).await?;
         sqlx::migrate!().run(&self.pool).await?;
         Ok(())
-    }
-
-    /// Enable the destructive pre-migration checksum reconciliation (tests).
-    pub fn set_reconcile_migration_checksums(enabled: bool) {
-        RECONCILE_MIGRATION_CHECKSUMS.store(enabled, std::sync::atomic::Ordering::Relaxed);
     }
 
     /// Pre-migration checksum reconciliation for `_sqlx_migrations`.
@@ -1365,15 +1355,15 @@ mod tests {
         assert!(store.economy_summary().await.unwrap().balanced);
     }
 
-    /// Gate 5 — a historical seed DB whose recorded `_sqlx_migrations` blobs
-    /// belong to an older commit must still migrate with `exit 0`: the
-    /// reconciliation updates the recorded blobs to the embedded checksums,
-    /// so plain `sqlx::migrate!` never fails with «migration 14 was previously
-    /// applied but has been modified».
+    /// Gate 5 / Seal v8.3 — a historical seed DB whose recorded
+    /// `_sqlx_migrations` blobs belong to an older commit must still migrate
+    /// with `exit 0` on the DEFAULT path: the unconditional reconciliation
+    /// updates the recorded blobs to the embedded checksums, so plain
+    /// `sqlx::migrate!` never fails with «migration 14 was previously applied
+    /// but has been modified» — no env flag, no setter, no opt-in.
     #[tokio::test]
     async fn migrate_reconciles_historical_checksum_blobs() {
-        // Seal v5 — the reconcile pass is opt-in; this is the canonical user.
-        V3Store::set_reconcile_migration_checksums(true);
+        // Seal v8.3 — reconciliation is the default; no set_reconcile_* call.
         let store = V3Store::connect_in_memory().await.unwrap();
         store.migrate().await.unwrap();
 
@@ -1391,7 +1381,7 @@ mod tests {
             "plain sqlx::migrate! must reject a modified migration blob"
         );
 
-        // The store's guarded path reconciles first and therefore succeeds.
+        // The store's default migration path reconciles first and succeeds.
         store
             .migrate()
             .await
