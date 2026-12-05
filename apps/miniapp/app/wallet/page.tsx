@@ -1,6 +1,5 @@
-import { redirect } from "next/navigation";
+import { MiniAppScreen } from "@/components/claude/mini-app-screen";
 
-/** Legacy `/wallet` route — the MAIRON OS keeps everything in the one-page four-tab shell. */
-export default function WalletRedirect(): never {
-  redirect("/?tab=wallet");
+export default function MiniAppWalletPage() {
+  return <MiniAppScreen initialTab="tools" initialTool="wallet" />;
 }

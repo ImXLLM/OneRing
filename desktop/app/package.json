@@ -1,0 +1,9 @@
+{
+  "name": "mairon-code",
+  "productName": "MAIRON Code",
+  "version": "0.2.0",
+  "description": "MAIRON Code — personal coding agent desktop app",
+  "main": "main/main.js",
+  "author": "MAIRON",
+  "private": true
+}

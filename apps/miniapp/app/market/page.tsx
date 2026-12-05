@@ -1,6 +1,5 @@
-import { redirect } from "next/navigation";
+import { MiniAppScreen } from "@/components/claude/mini-app-screen";
 
-/** Legacy `/market` route — the MAIRON OS keeps everything in the one-page four-tab shell. */
-export default function MarketRedirect(): never {
-  redirect("/?tab=desk");
+export default function MiniAppMarketPage() {
+  return <MiniAppScreen initialTab="tools" initialTool="market" />;
 }

@@ -1,0 +1,52 @@
+name: Build MAIRON Code Desktop (Windows)
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download Electron runtime
+        shell: pwsh
+        run: |
+          $v = "33.4.11"
+          Invoke-WebRequest -Uri "https://registry.npmmirror.com/-/binary/electron/$v/electron-v$v-win32-x64.zip" -OutFile electron.zip
+          Expand-Archive electron.zip -DestinationPath app-root
+          Remove-Item app-root\electron.exe
+
+      - name: Patch icon with go-winres
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/tc-hib/go-winres/releases/download/v0.3.3/go-winres_v0.3.3_windows_amd64.7z" -OutFile gw.7z
+          7z x gw.7z -o"$env:RUNNER_TEMP\gw"
+          Copy-Item installer\winres.json installer\icon.ico app-root\
+          & "$env:RUNNER_TEMP\gw\go-winres.exe" patch --in winres.json --product-version 0.2.0.0 --file-version 0.2.0.0 app-root\MAIRON-Code.exe
+          Remove-Item app-root\winres.json, app-root\icon.ico, "app-root\MAIRON-Code.exe.bak" -ErrorAction SilentlyContinue
+
+      - name: Add app sources
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force app-root\resources\app | Out-Null
+          Copy-Item -Recurse -Force app\* app-root\resources\app\
+          New-Item -ItemType Directory -Force app-root\resources\app\bin | Out-Null
+          Invoke-WebRequest -Uri "$env:CLI_URL" -OutFile app-root\resources\app\bin\mairon-cli.exe
+        env:
+          CLI_URL: ${{ vars.MAIRON_CLI_EXE_URL || '' }}
+
+      - name: Build NSIS installer
+        shell: pwsh
+        run: |
+          choco install nsis -y
+          & "C:\Program Files (x86)\NSIS\makensis.exe" installer\mairon.nsi
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: MAIRON-Code-windows
+          path: |
+            download/mairon-code/MAIRON-Code-Setup-0.2.0.exe

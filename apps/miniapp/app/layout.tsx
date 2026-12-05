@@ -1,8 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Geist_Mono } from "next/font/google";
+import { Geist_Mono, Inter, Newsreader, Vazirmatn } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@kian/ui";
-import { SessionProvider } from "@/components/kian/session";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -15,15 +14,34 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const newsreader = Newsreader({
+  variable: "--font-claude-serif",
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  display: "swap",
+});
+
+const vazirmatn = Vazirmatn({
+  variable: "--font-vazirmatn",
+  subsets: ["arabic", "latin"],
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "MAIRON — Sovereign Telegram Mini-App OS",
-  description:
-    "The official MAIRON Telegram mini-app: ToySpark & Trinity quick-forge, the causal Vibe-Trading pocket desk, the Base-8453 USDC & XTR sovereign wallet, and the Founder War-Room & Grok Voice HUD — one authoritative world state, lossless four-tab switching.",
-  applicationName: "MAIRON",
+  title: "OneRing — Mini Web App",
+  description: "OneRing Mini Web App with Neon Themes",
+  applicationName: "OneRing Mini",
+  icons: {
+    icon: [
+      { url: "/dragon-logo.png", sizes: "256x256", type: "image/png" },
+      { url: "/dragon-logo-lg.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: "/dragon-logo.png",
+  },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b0a12",
+  themeColor: "#1E1E1C",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -35,9 +53,9 @@ export default function RootLayout({
   return (
     <html lang="en" dir="ltr" suppressHydrationWarning>
       <body
-        className={`${inter.variable} ${geistMono.variable} antialiased bg-background text-foreground min-h-screen flex flex-col`}
+        className={`${inter.variable} ${geistMono.variable} ${newsreader.variable} ${vazirmatn.variable} antialiased bg-[#1E1E1C] text-[#ECEAE4] min-h-[100dvh] flex flex-col`}
       >
-        <SessionProvider>{children}</SessionProvider>
+        {children}
         <Toaster />
       </body>
     </html>

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist_Mono } from "next/font/google";
+import { Geist_Mono, Inter, Newsreader, Vazirmatn } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@kian/ui";
 import { SwRegister } from "@/components/kian/sw-register";
@@ -10,58 +10,47 @@ const geistMono = Geist_Mono({
   display: "swap",
 });
 
+const inter = Inter({
+  variable: "--font-inter",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+const newsreader = Newsreader({
+  variable: "--font-claude-serif",
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  display: "swap",
+});
+
+const vazirmatn = Vazirmatn({
+  variable: "--font-vazirmatn",
+  subsets: ["arabic", "latin"],
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
-  title: "MAIRON — Sovereign Intelligence, Quantitative Execution & Autonomous Capital OS",
-  description:
-    "MAIRON unifies the Cognitive Super-Studio, the quantitative CCXT execution desk, the Base-8453 sovereign treasury with the 45-model Omni-Model Genome, the 3D Neural-HUD with the Grok 10-DNA lab, and the Founder War-Room behind one authoritative world state.",
-  keywords: [
-    "MAIRON",
-    "sovereign intelligence",
-    "quantitative execution",
-    "autonomous capital",
-    "Base 8453",
-    "CCXT",
-    "Trinity Engine",
-    "Neural HUD",
-    "War-Room",
-  ],
-  authors: [{ name: "MAIRON" }],
+  title: "OneRing",
+  description: "OneRing — Conversational AI Workspace",
   manifest: "/manifest.webmanifest",
-  applicationName: "MAIRON",
+  applicationName: "OneRing",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "MAIRON",
+    title: "OneRing",
   },
   icons: {
     icon: [
-      { url: "/favicon.ico", sizes: "48x48" },
-      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      { url: "/dragon-logo.png", sizes: "256x256", type: "image/png" },
+      { url: "/dragon-logo-lg.png", sizes: "512x512", type: "image/png" },
     ],
-    apple: "/icons/apple-touch-icon.png",
-  },
-  openGraph: {
-    title: "MAIRON — Sovereign Intelligence, Quantitative Execution & Autonomous Capital OS",
-    description:
-      "One authoritative world state across the Super-Studio, the Quant Desk, the Base-8453 Treasury, the 3D Neural-HUD, and the Founder War-Room.",
-    siteName: "MAIRON",
-    type: "website",
-    locale: "en_US",
-    images: [
-      {
-        url: "/og-image.png",
-        width: 1200,
-        height: 630,
-        alt: "MAIRON — Sovereign Intelligence, Quantitative Execution & Autonomous Capital OS",
-      },
-    ],
+    apple: "/dragon-logo.png",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b0a12",
+  themeColor: "#262624",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -75,7 +64,7 @@ export default function RootLayout({
   return (
     <html lang="en" dir="ltr" suppressHydrationWarning>
       <body
-        className={`${geistMono.variable} antialiased bg-background text-foreground min-h-screen flex flex-col`}
+        className={`${inter.variable} ${geistMono.variable} ${newsreader.variable} ${vazirmatn.variable} antialiased bg-[#262624] text-[#ECEAE4] min-h-screen flex flex-col`}
       >
         {children}
         <Toaster />

@@ -8,7 +8,7 @@ const securityHeaders = [
     key: "Strict-Transport-Security",
     value: "max-age=63072000; includeSubDomains; preload",
   },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=()" },
 ];
 
 const nextConfig: NextConfig = {
@@ -23,6 +23,13 @@ const nextConfig: NextConfig = {
   reactStrictMode: false,
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
+  },
+  async rewrites() {
+    const kernelUrl = (process.env.KIAN_KERNEL_URL || "").replace(/\/+$/, "");
+    if (!kernelUrl) return [];
+    return [
+      { source: "/api/v1/:path*", destination: `${kernelUrl}/api/v1/:path*` },
+    ];
   },
 };
 

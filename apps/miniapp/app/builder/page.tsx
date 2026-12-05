@@ -1,6 +1,5 @@
-import { redirect } from "next/navigation";
+import { MiniAppScreen } from "@/components/claude/mini-app-screen";
 
-/** Legacy `/builder` route — the MAIRON OS keeps everything in the one-page four-tab shell. */
-export default function BuilderRedirect(): never {
-  redirect("/?tab=forge");
+export default function MiniAppBuilderPage() {
+  return <MiniAppScreen initialTab="tools" initialTool="projects" />;
 }

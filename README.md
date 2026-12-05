@@ -850,6 +850,19 @@ and the Railway boot never opted in.
 - `REA_FINAL_VERDICT.json` / `rea-scorecard.json` - machine-readable seal state with the
   `[EXEC_WEIGHT]` lineage table.
 
+## MAIRON Distributions (v0.2.0)
+
+The MAIRON Code personal coding agent ships in three native builds — no API keys, fully local:
+
+| Version | Path | Artifact |
+| --- | --- | --- |
+| **Terminal** (Rust CLI, Claude Code style) | [`terminal/`](./terminal) | `terminal/artifacts/MAIRON-Code.exe` |
+| **Android** (native port, offline agent loop) | [`android/`](./android) | `android/artifacts/MAIRON-Android-v0.2.0.apk` |
+| **Windows Desktop** (Electron GUI) | [`desktop/`](./desktop) | `desktop/artifacts/MAIRON-Code-Setup-0.2.0.exe` |
+
+The portable (no-installer) Windows build is attached to the
+[**v0.2.0 GitHub Release**](../../releases) (it exceeds the 100 MB git blob limit).
+
 ## License & Sovereignty
 
 Released under the **MIT License** - see [`LICENSE`](./LICENSE)
