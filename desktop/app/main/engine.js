@@ -161,7 +161,7 @@ ${memory}
   // main turn ----------------------------------------------------------------
   async start(payload) {
     if (this.running) throw new Error('a task is already running');
-    const { text: userText, cwd, yolo } = payload;
+    const { text: userText, cwd, yolo, model } = payload;
     let { history, transcript, sessionId } = payload;
     history = Array.isArray(history) ? history.slice() : [];
     transcript = Array.isArray(transcript) ? transcript.slice() : [];
@@ -182,7 +182,7 @@ ${memory}
     try {
       this.init();
       const cfg = this.config;
-      const lanes = llm.buildLanes(cfg.cascade.order, cfg.provider);
+      const lanes = llm.buildLanes(cfg.cascade.order, cfg.provider, model);
       if (!lanes.length) throw new Error('هیچ مسیر مدلی در دسترس نیست — config.toml را بررسی کنید');
       const maxSteps = Number(cfg.agent.max_steps) || 12;
       const maxTokens = Number(cfg.agent.max_tokens) || 4096;

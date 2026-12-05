@@ -21,18 +21,25 @@ echo "── aapt2 link"
   -A "$PROJ/assets" \
   --min-sdk-version 24 \
   --target-sdk-version 34 \
-  --version-code 2 \
-  --version-name 0.2.0 \
+  --version-code 3 \
+  --version-name 0.3.0 \
   "$OUT/res.zip"
 
 echo "── javac"
-export JAVA_HOME=/home/z/my-project/mairon-android/dl/jdk/usr/lib/jvm/java-21-openjdk-amd64
+if [ -x "$BASE/dl/jdk/usr/lib/jvm/java-21-openjdk-amd64/bin/javac" ]; then
+  export JAVA_HOME=$BASE/dl/jdk/usr/lib/jvm/java-21-openjdk-amd64
+else
+  export JAVA_HOME=$(dirname $(dirname $(readlink -f $(command -v javac))))
+fi
 export PATH=$JAVA_HOME/bin:$PATH
-export LD_LIBRARY_PATH=/usr/lib/jvm/java-21-openjdk-amd64/lib
+export LD_LIBRARY_PATH=$JAVA_HOME/lib:/usr/lib/jvm/java-21-openjdk-amd64/lib
 find "$PROJ/java" -name '*.java' > "$OUT/sources.txt"
-javac -encoding UTF-8 -source 1.8 -target 1.8 \
+if ! javac -encoding UTF-8 -source 1.8 -target 1.8 \
   -classpath "$AJAR" \
-  -d "$OUT/classes" @"$OUT/sources.txt" 2>&1 | grep -v "bootstrap class path\|deprecat\|warning" || true
+  -d "$OUT/classes" @"$OUT/sources.txt" > "$OUT/javac.log" 2>&1; then
+  grep -v "bootstrap class path\|deprecat" "$OUT/javac.log" || true
+  echo "JAVAC FAILED"; exit 1
+fi
 CLS_COUNT=$(find "$OUT/classes" -name '*.class' | wc -l)
 echo "   compiled classes: $CLS_COUNT"
 [ "$CLS_COUNT" -gt 0 ]
@@ -59,8 +66,8 @@ fi
 
 echo "── apksigner"
 "$BT/apksigner" sign --ks "$KEYSTORE" --ks-pass pass:mairon-code-2025 \
-  --out "$OUT/MAIRON-Android-v0.2.0.apk" "$OUT/aligned.apk"
-"$BT/apksigner" verify "$OUT/MAIRON-Android-v0.2.0.apk" && echo "signature OK"
+  --out "$OUT/MAIRON-Android-v0.3.0.apk" "$OUT/aligned.apk"
+"$BT/apksigner" verify "$OUT/MAIRON-Android-v0.3.0.apk" && echo "signature OK"
 
-ls -la "$OUT/MAIRON-Android-v0.2.0.apk"
+ls -la "$OUT/MAIRON-Android-v0.3.0.apk"
 echo "BUILD DONE"

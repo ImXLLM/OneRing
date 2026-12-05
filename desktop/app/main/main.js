@@ -1,6 +1,6 @@
 // MAIRON Code — Electron main process
 'use strict';
-const { app, BrowserWindow, ipcMain, dialog, Menu, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Menu, shell, protocol, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
@@ -10,7 +10,42 @@ const skillsMod = require('./skills');
 let win = null;
 let engine = null;
 
-const APP_VERSION = '0.2.0';
+const APP_VERSION = '0.3.0';
+
+// Serve the built React UI (Next.js static export) over a standard scheme so
+// absolute /_next/... asset paths resolve inside the packaged app.
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'mairon', privileges: { standard: true, secure: true, supportFetchAPI: true } },
+]);
+
+const MIME = {
+  '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
+  '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg',
+  '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff': 'font/woff',
+  '.woff2': 'font/woff2', '.txt': 'text/plain', '.map': 'application/json',
+};
+
+function serveRenderer(url) {
+  const root = path.join(__dirname, '..', 'renderer');
+  let pathname = decodeURIComponent((url.pathname || '/').replace(/^\//, ''));
+  if (!pathname || pathname.endsWith('/')) pathname += 'index.html';
+  const filePath = path.normalize(path.join(root, pathname));
+  if (!filePath.startsWith(root)) return new Response('forbidden', { status: 403 });
+  try {
+    const data = fs.readFileSync(filePath);
+    return new Response(data, {
+      headers: { 'content-type': MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream' },
+    });
+  } catch (e) {
+    // SPA-ish fallback to the shell entry
+    try {
+      const data = fs.readFileSync(path.join(root, 'index.html'));
+      return new Response(data, { headers: { 'content-type': 'text/html' } });
+    } catch (e2) {
+      return new Response('not found', { status: 404 });
+    }
+  }
+}
 
 function cliPath() {
   // CLI sidecar sits in app/bin/ both in dev and packaged (resources/app/bin)
@@ -37,7 +72,7 @@ function createWindow() {
     },
   });
   win.removeMenu();
-  win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
+  win.loadURL('mairon://app/index.html');
   win.once('ready-to-show', () => win.show());
   win.on('closed', () => { win = null; });
 }
@@ -51,6 +86,7 @@ if (!gotLock) {
   });
 
   app.whenReady().then(() => {
+    protocol.handle('mairon', serveRenderer);
     engine = new Engine(ev => {
       if (win && !win.isDestroyed()) win.webContents.send('mairon:event', ev);
     });

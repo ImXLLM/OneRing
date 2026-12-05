@@ -53,7 +53,19 @@ public final class Llm {
         return null;
     }
 
-    public static List<Lane> buildLanes(List<String> order, JSONObject provider) {
+    // UI model ids (MAIRON shell picker) -> preferred lane
+    private static String preferredLane(String modelId) {
+        if (modelId == null) return null;
+        switch (modelId) {
+            case "0x-alpha": return "ernie-flash";
+            case "0x-kia": return "nemotron-super";
+            case "0x-mairon": return "gpt-oss-120b";
+            default:
+                return laneById(modelId) != null ? modelId : null;
+        }
+    }
+
+    public static List<Lane> buildLanes(List<String> order, JSONObject provider, String preferredModel) {
         List<Lane> lanes = new ArrayList<>();
         if (provider != null) {
             String bu = provider.optString("base_url", "").trim();
@@ -64,7 +76,14 @@ public final class Llm {
                 lanes.add(new Lane("custom-provider", bu, mo, ak));
             }
         }
-        if (order != null) for (String id : order) {
+        List<String> ids = new ArrayList<>();
+        if (order != null) ids.addAll(order);
+        String pref = preferredLane(preferredModel);
+        if (pref != null) {
+            ids.remove(pref);
+            ids.add(0, pref);
+        }
+        for (String id : ids) {
             Lane l = laneById(id);
             if (l != null) lanes.add(l);
         }

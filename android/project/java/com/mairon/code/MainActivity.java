@@ -18,6 +18,7 @@ import android.webkit.JsPromptResult;
 import android.webkit.JsResult;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -26,8 +27,35 @@ import android.widget.FrameLayout;
 
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Map;
+
 /** MAIRON Code — main activity: hosts the renderer (WebView) + the engine bridge. */
 public class MainActivity extends Activity {
+    // Virtual origin the React bundle is served from (intercepted, never hits the network).
+    private static final String UI_HOST = "mairon.local";
+    private static final Map<String, String> MIME;
+    static {
+        MIME = new HashMap<>();
+        MIME.put("html", "text/html");
+        MIME.put("js", "text/javascript");
+        MIME.put("mjs", "text/javascript");
+        MIME.put("css", "text/css");
+        MIME.put("json", "application/json");
+        MIME.put("txt", "text/plain");
+        MIME.put("png", "image/png");
+        MIME.put("jpg", "image/jpeg");
+        MIME.put("jpeg", "image/jpeg");
+        MIME.put("svg", "image/svg+xml");
+        MIME.put("ico", "image/x-icon");
+        MIME.put("woff", "font/woff");
+        MIME.put("woff2", "font/woff2");
+        MIME.put("webmanifest", "application/manifest+json");
+    }
+
     private WebView web;
     private UISink sink;
     private Bridge bridge;
@@ -60,9 +88,19 @@ public class MainActivity extends Activity {
 
         web.setWebViewClient(new WebViewClient() {
             @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                Uri u = request.getUrl();
+                if (u != null && UI_HOST.equals(u.getHost())) {
+                    return serveAsset(u.getPath() == null ? "/index.html" : u.getPath());
+                }
+                return null;
+            }
+
+            @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri u = request.getUrl();
                 String scheme = u.getScheme() == null ? "" : u.getScheme();
+                if (UI_HOST.equals(u.getHost())) return false;
                 if ("file".equals(scheme)) return false;
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, u));
@@ -120,7 +158,7 @@ public class MainActivity extends Activity {
         sink.attach(web, ui);
         engine.setSink(sink);
         web.addJavascriptInterface(bridge, "MaironBridge");
-        web.loadUrl("file:///android_asset/www/renderer/index.html");
+        web.loadUrl("https://" + UI_HOST + "/index.html");
 
         KeepService.start(this);
         requestNotifications();
@@ -132,6 +170,40 @@ public class MainActivity extends Activity {
             try {
                 requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 7);
             } catch (Exception ignored) {}
+        }
+    }
+
+    /** Serves the Next.js static export from assets/www over the virtual UI origin. */
+    private WebResourceResponse serveAsset(String path) {
+        String clean = path == null ? "/index.html" : path;
+        while (clean.startsWith("//")) clean = clean.substring(1);
+        if (clean.isEmpty() || clean.equals("/")) clean = "/index.html";
+        String rel = "www" + clean;
+        InputStream is = null;
+        try {
+            try {
+                is = getAssets().open(rel);
+            } catch (IOException notFound) {
+                is = getAssets().open("www/index.html");
+            }
+            ByteArrayOutputStream buf = new ByteArrayOutputStream();
+            byte[] chunk = new byte[8192];
+            int n;
+            while ((n = is.read(chunk)) > 0) buf.write(chunk, 0, n);
+            is.close();
+            String ext = "";
+            int dot = clean.lastIndexOf('.');
+            if (dot >= 0) ext = clean.substring(dot + 1).toLowerCase();
+            String mime = MIME.getOrDefault(ext, "application/octet-stream");
+            Map<String, String> headers = new HashMap<>();
+            headers.put("Access-Control-Allow-Origin", "*");
+            return new WebResourceResponse(mime, "utf-8", 200, "OK", headers,
+                    new java.io.ByteArrayInputStream(buf.toByteArray()));
+        } catch (IOException e) {
+            return new WebResourceResponse("text/plain", "utf-8",
+                    new java.io.ByteArrayInputStream("asset missing".getBytes()));
+        } finally {
+            try { if (is != null) is.close(); } catch (Exception ignored) {}
         }
     }
 

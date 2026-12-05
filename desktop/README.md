@@ -1,11 +1,11 @@
-# MAIRON Code — نسخه دسکتاپ (Electron) v0.2.0
+# MAIRON Code — نسخه دسکتاپ (Electron) v0.3.0
 
 دستیار کدنویسی شخصی شما — با رابط کامل گفتگوی Claude-مانند، بدون نیاز به هیچ کلید API.
 
 ## 🚀 نصب
 
 ### روش ۱ — نصب‌کننده (پیشنهادی)
-`MAIRON-Code-Setup-0.2.0.exe` را اجرا کنید:
+`MAIRON-Code-Setup-0.3.0.exe` را اجرا کنید:
 - نصب در `%LOCALAPPDATA%\Programs\MAIRON Code` (بدون نیاز به دسترسی Administrator)
 - ساخت میان‌بر روی دسکتاپ و منوی استارت
 - افزودن به بخش «برنامه‌ها» ویندوز با قابلیت حذف کامل
@@ -14,7 +14,7 @@
 > `More info` → `Run anyway` بزنید. برنامه کاملاً آفلاین و محلی است.
 
 ### روش ۲ — قابل حمل (بدون نصب)
-`MAIRON-Code-0.2.0-portable-windows.zip` را باز کنید و پوشه `MAIRON Code` را هرجا خواستید بگذارید و `MAIRON-Code.exe` را اجرا کنید.
+`MAIRON-Code-0.3.0-portable-windows.zip` را باز کنید و پوشه `MAIRON Code` را هرجا خواستید بگذارید و `MAIRON-Code.exe` را اجرا کنید.
 
 ## ✨ امکانات
 

@@ -850,18 +850,21 @@ and the Railway boot never opted in.
 - `REA_FINAL_VERDICT.json` / `rea-scorecard.json` - machine-readable seal state with the
   `[EXEC_WEIGHT]` lineage table.
 
-## MAIRON Distributions (v0.2.0)
+## MAIRON Distributions (v0.3.0)
 
-The MAIRON Code personal coding agent ships in three native builds — no API keys, fully local:
+The MAIRON personal coding agent ships in three native builds — no API keys, fully local.
+v0.3.0 replaces the simple shell with the full **Claude-style MAIRON UI** (6 themes,
+16:9 desktop + 9:16 mobile surfaces with an in-app switch), 0xAlpha / 0xKia / 0xMairon
+model lanes, and a BYOK panel. UI source lives in [`mairon-ui/`](./mairon-ui).
 
 | Version | Path | Artifact |
 | --- | --- | --- |
-| **Terminal** (Rust CLI, Claude Code style) | [`terminal/`](./terminal) | `terminal/artifacts/MAIRON-Code.exe` |
-| **Android** (native port, offline agent loop) | [`android/`](./android) | `android/artifacts/MAIRON-Android-v0.2.0.apk` |
-| **Windows Desktop** (Electron GUI) | [`desktop/`](./desktop) | `desktop/artifacts/MAIRON-Code-Setup-0.2.0.exe` |
+| **Terminal** (Rust CLI) | [`terminal/`](./terminal) | `terminal/artifacts/MAIRON-Code.exe` |
+| **Android** (WebView + native Java engine) | [`android/`](./android) | `android/artifacts/MAIRON-Android-v0.3.0.apk` |
+| **Windows Desktop** (Electron) | [`desktop/`](./desktop) | `desktop/artifacts/MAIRON-Code-Setup-0.3.0.exe` |
 
 The portable (no-installer) Windows build is attached to the
-[**v0.2.0 GitHub Release**](../../releases) (it exceeds the 100 MB git blob limit).
+[**v0.3.0 GitHub Release**](../../releases) (it exceeds the 100 MB git blob limit).
 
 ## License & Sovereignty
 

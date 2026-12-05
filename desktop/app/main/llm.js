@@ -19,7 +19,14 @@ function laneById(id) {
   }
 }
 
-function buildLanes(order, provider) {
+// UI model ids (Claude-shell picker) -> preferred lane
+const MODEL_LANES = {
+  '0x-alpha': 'ernie-flash',
+  '0x-kia': 'nemotron-super',
+  '0x-mairon': 'gpt-oss-120b',
+};
+
+function buildLanes(order, provider, preferredModel) {
   const lanes = [];
   if (provider && provider.base_url && provider.api_key && provider.model) {
     lanes.push({
@@ -29,7 +36,14 @@ function buildLanes(order, provider) {
       api_key: provider.api_key,
     });
   }
-  for (const id of order || []) {
+  const ids = (order || []).slice();
+  const pref = MODEL_LANES[preferredModel] || (laneById(preferredModel) ? preferredModel : null);
+  if (pref) {
+    const idx = ids.indexOf(pref);
+    if (idx > 0) { ids.splice(idx, 1); ids.unshift(pref); }
+    else if (idx === -1) ids.unshift(pref);
+  }
+  for (const id of ids) {
     const l = laneById(id);
     if (l) lanes.push(l);
   }

@@ -313,6 +313,7 @@ public final class Engine {
         String cwdStr = payload.optString("cwd", "");
         boolean yolo = payload.optBoolean("yolo", false);
         String sessionId = payload.optString("sessionId", "");
+        final String prefModel = payload.optString("model", "");
 
         File cwd = currentCwd != null ? new File(currentCwd) : defaultWorkspace();
         if (!cwdStr.isEmpty()) cwd = new File(cwdStr);
@@ -390,7 +391,8 @@ public final class Engine {
             JSONObject cascade = cfg.config.optJSONObject("cascade");
             List<Llm.Lane> lanes = Llm.buildLanes(
                     MaironConfig.toStringList(cascade == null ? null : cascade.optJSONArray("order")),
-                    cfg.config.optJSONObject("provider"));
+                    cfg.config.optJSONObject("provider"),
+                    prefModel);
             if (lanes.isEmpty()) throw new Exception("هیچ مسیر مدلی در دسترس نیست — config.toml را بررسی کنید");
             int maxSteps = Math.max(1, agent == null ? 12 : agent.optInt("max_steps", 12));
             int maxTokens = Math.max(256, agent == null ? 4096 : agent.optInt("max_tokens", 4096));
